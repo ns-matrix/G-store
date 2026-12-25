@@ -3,7 +3,7 @@ const HCMotion = (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const small = matchMedia('(max-width: 760px)');
   let intro = null, introTimer = 0, introFrame = 0, routeKey = '', observer = null, zoomSource = null, replayNext = false;
-  function isHome(){return !location.hash || /^#home(?:\?|$)/.test(location.hash)}
+  function isHome(){return typeof parse==='function'?parse().page==='home':(!location.hash&&location.pathname==='/')}
   function seen(){try{return sessionStorage.getItem('heartcraft.motion.seen')==='1'}catch{return false}}
   function remember(){try{sessionStorage.setItem('heartcraft.motion.seen','1')}catch{}}
   function filmButton(video) {
@@ -39,12 +39,12 @@ const HCMotion = (() => {
     const root=document.createElement('div');
     root.className='hc-intro';
     root.setAttribute('role','region');
-    root.setAttribute('aria-label','HeartCraft opening animation');
+    root.setAttribute('aria-label','Giftoori opening animation');
     root.innerHTML=`
       <div class="hc-curtain hc-curtain-left"></div><div class="hc-curtain hc-curtain-right"></div>
       <div class="hc-intro-center" aria-hidden="true">
         <div class="hc-cutout-heart">♥</div>
-        <div class="hc-letter-grid">${[...'HEARTCRAFT'].map((letter,i)=>`<span style="--i:${i}">${letter}</span>`).join('')}</div>
+        <div class="hc-letter-grid">${[...'GIFTOORI'].map((letter,i)=>`<span style="--i:${i}">${letter}</span>`).join('')}</div>
         <div class="hc-intro-studio">STUDIO</div>
       </div>
       <div class="hc-intro-status" aria-hidden="true"><span class="hc-intro-counter">00</span><span class="hc-counter-percent">%</span><div class="hc-intro-progress"><i></i></div></div>
@@ -90,7 +90,7 @@ const HCMotion = (() => {
     });
   }
   function onRender(){
-    const key=location.hash.split('?')[0]||'#home';
+    const key=typeof parse==='function'?parse().page:(location.hash.split('?')[0]||'#home');
     const changed=key!==routeKey;routeKey=key;
     if(intro&&!isHome())closeIntro(true);
     const main=document.querySelector('#main');
@@ -144,8 +144,8 @@ const HCMotion = (() => {
   document.addEventListener('click',event=>{
     if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
     const card=event.target.closest('.product-card');
-    if(card&&event.target.closest('a[href^="#product"]'))zoomSource=card.querySelector('.product-image');
-    if(event.target.closest('[data-motion-replay]')){if(isHome()){window.scrollTo({top:0,behavior:'instant'});runIntro(true)}else{replayNext=true;location.hash='#home'}}
+    if(card&&event.target.closest('a[href^="#product"],a[href^="/gifts/"]'))zoomSource=card.querySelector('.product-image');
+    if(event.target.closest('[data-motion-replay]')){if(isHome()){window.scrollTo({top:0,behavior:'instant'});runIntro(true)}else{replayNext=true;nav('home')}}
   });
   document.addEventListener('keydown',e=>{if(!intro)return;if(e.key==='Escape'){e.preventDefault();closeIntro(true)}else if(e.key==='Tab'){e.preventDefault();intro.querySelector('button')?.focus()}});
   reduce.addEventListener?.('change',()=>{if(reduce.matches){closeIntro(true);document.querySelector('.hero-film video')?.pause();observer?.disconnect()}});
@@ -164,7 +164,7 @@ function motionHero(){
     </div>
     <div class="hero-visual hero-film">
       <div class="hero-film-mask">
-        <video muted playsinline preload="metadata" poster="./assets/heartcraft-film-poster.webp" aria-label="Silent montage of three sample gifts"><source src="./assets/heartcraft-film.webm" type="video/webm"></video>
+        <video muted playsinline preload="metadata" poster="/assets/heartcraft-film-poster.webp" aria-label="Silent montage of three sample gifts"><source src="/assets/heartcraft-film.webm" type="video/webm"></video>
       </div>
       <div class="film-controls"><span>Product photography · Demo collection</span><button type="button" data-film-toggle>Play film</button></div>
     </div>

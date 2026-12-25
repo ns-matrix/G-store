@@ -1,0 +1,20 @@
+# Giftoori — brand and launch plan
+
+## Identity
+- **Giftoori** / Gift-oor-ee — a coined, memorable name that starts with the category keyword "gift". Chosen over crowded HeartCraft names and gift-packaging names with obvious search collisions.
+- **Make every gift a little more you.** Personal selection, custom packaging and product inspection are the value proposition.
+- Warm cream, deep wine, blush and elegant editorial serif typography; photographic products, real textures, understated motion and a gift-bow monogram.
+- Audience: India-first, occasion-led gifting; Valentine’s, birthdays, anniversaries, thank-you gifts and custom hamper buyers.
+
+## Preliminary availability (25 Dec 2026)
+Vercel's domain availability lookup returned giftoori.com available for $11.90 registration and $11.90 renewal for one year; giftoori.store available for $1.49 first year and $44 renewal. giftoori.in was not confirmed available by this registrar. Approximate INR at $1 ≈ ₹92.87: .com ₹1,105/year; .store ₹138 introductory / ₹4,086 renewal. Tax, exchange rate and registrar fees may change. No domain purchased. Exact-name web searches did not identify an obvious competing gift storefront; this is not trademark or legal clearance. Search IP India and relevant trademark classes before registration and public commercial promotion.
+
+## SEO plan
+Focus on useful search-intent landing pages: personalised gifts, build-your-own hamper, chocolate and teddy hamper, rose and teddy bouquet, jewellery keepsake box, birthday and anniversary gift ideas. Publish real product details rather than keyword stuffing; verified descriptions, original photos, accurate alt text, product-specific titles and canonical URLs. Add occasion collection pages once real products exist.
+
+After registering a custom domain: update canonical host and sitemap; redirect previous host; verify Search Console and submit the sitemap; inspect indexing; add privacy/returns/support and real merchant details; configure analytics with consent as applicable. Do not claim ranking guarantees or index illustrative sample product detail pages.
+
+## Cost and production notes
+- Vercel Hobby preview $0; commercial usage requires an appropriate eligible plan, with Pro listed at $20/month before tax and usage as of the research date. No plan changed.
+- Supabase WACAM free project restored; free projects may pause with low activity. Customer registration locked because existing shared auth automatically provisions unrelated CRM accounts.
+- Automatic true photo-to-mesh reconstruction needs a reconstruction worker or approved provider, separate from photo-spin functionality. Do not present photo relief as genuine photogrammetry.

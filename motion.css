@@ -40,7 +40,7 @@
 .hc-curtain-left{left:0}.hc-curtain-right{right:0}
 .hc-intro-center{width:min(76vw,680px);display:grid;justify-items:center;gap:8px;transition:opacity .22s var(--motion-ease),transform .36s var(--motion-ease)}
 .hc-cutout-heart{font-family:Georgia,serif;font-size:clamp(105px,18vw,235px);line-height:.74;color:#f8cfd0;background-image:url('./assets/heartcraft-film-poster.webp');background-size:150%;background-position:center;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:hc-heart-cutout .62s var(--motion-ease) both;filter:drop-shadow(0 5px 20px #31031850)}
-.hc-letter-grid{font:500 clamp(28px,7vw,70px)/.98 var(--display);letter-spacing:-.035em;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));text-align:center;width:100%;gap:1px;overflow:hidden}
+.hc-letter-grid{font:500 clamp(28px,7vw,70px)/.98 var(--display);letter-spacing:-.035em;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));text-align:center;width:100%;gap:1px;overflow:hidden}
 .hc-letter-grid span{display:block;animation:hc-letter-in .48s var(--motion-ease) both;animation-delay:calc(90ms + var(--i)*35ms)}
 .hc-intro-studio{font-weight:700;letter-spacing:.65em;font-size:clamp(10px,1.4vw,13px);padding-left:.65em;margin-top:9px;animation:hc-letter-in .5s .34s var(--motion-ease) both}
 .hc-intro-status{position:absolute;bottom:clamp(26px,5vw,75px);left:clamp(22px,5vw,75px);font-variant-numeric:tabular-nums;line-height:1;transition:opacity .18s}

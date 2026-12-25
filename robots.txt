@@ -1,2 +1,4 @@
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /api/
+Sitemap: https://g-store-bice.vercel.app/sitemap.xml

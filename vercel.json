@@ -1,0 +1,98 @@
+{
+  "version": 2,
+  "functions": {
+    "api/render.js": {
+      "includeFiles": "index.html",
+      "maxDuration": 10
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/render?route=/"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/render?route=/sitemap.xml"
+    },
+    {
+      "source": "/gifts/:slug",
+      "destination": "/api/render?route=/gifts/:slug"
+    },
+    {
+      "source": "/shop",
+      "destination": "/api/render?route=/shop"
+    },
+    {
+      "source": "/builder",
+      "destination": "/api/render?route=/builder"
+    },
+    {
+      "source": "/story",
+      "destination": "/api/render?route=/story"
+    },
+    {
+      "source": "/policies",
+      "destination": "/api/render?route=/policies"
+    },
+    {
+      "source": "/bulk",
+      "destination": "/api/render?route=/bulk"
+    },
+    {
+      "source": "/admin",
+      "destination": "/api/render?route=/admin"
+    },
+    {
+      "source": "/cart",
+      "destination": "/api/render?route=/cart"
+    },
+    {
+      "source": "/wishlist",
+      "destination": "/api/render?route=/wishlist"
+    },
+    {
+      "source": "/track",
+      "destination": "/api/render?route=/track"
+    },
+    {
+      "source": "/checkout",
+      "destination": "/api/render?route=/checkout"
+    },
+    {
+      "source": "/credits",
+      "destination": "/api/render?route=/credits"
+    },
+    {
+      "source": "/demo-admin",
+      "destination": "/api/render?route=/demo-admin"
+    },
+    {
+      "source": "/payment",
+      "destination": "/api/render?route=/payment"
+    },
+    {
+      "source": "/complete",
+      "destination": "/api/render?route=/complete"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "geolocation=(), microphone=()"
+        }
+      ]
+    }
+  ]
+}

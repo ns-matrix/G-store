@@ -2,20 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#5B1630">
-<meta name="description" content="HeartCraft Studio — thoughtfully curated gifts, personalised hampers and beautiful keepsakes.">
-<title>HeartCraft Studio | Gifts with a little more heart</title>
+<meta name="description" content="Explore personalised gifts, build your own hampers, and discover thoughtful keepsakes at Giftoori."><meta name="robots" content="index,follow"><meta property="og:type" content="website"><meta property="og:site_name" content="Giftoori"><meta property="og:title" content="Giftoori | Make every gift a little more you"><meta property="og:description" content="Thoughtful gifts, custom hampers and interactive gift previews."><meta name="twitter:card" content="summary_large_image">
+<title>Giftoori | Make every gift a little more you</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css">
-<link rel="stylesheet" href="./studio3d.css">
-<link rel="stylesheet" href="./motion.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/studio3d.css">
+<link rel="stylesheet" href="/motion.css">
+<link rel="stylesheet" href="/cloud.css"><link rel="icon" href="/assets/giftoori-icon.svg" type="image/svg+xml"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="announcement">A little love goes a long way. <span>Valentine's collection</span> <span class="dot">·</span> Demo store — no real payments</div>
+<div class="announcement">Explore the sample collection · No real orders or payments</div>
 <header class="header">
 <div class="navbar">
-<a class="brand" href="#home" aria-label="HeartCraft Studio home"><span class="brandmark">♥</span><span>HeartCraft<small>STUDIO</small></span></a>
+<a class="brand" href="#home" aria-label="Giftoori home"><span class="brandmark">♥</span><span>Giftoori<small>GIFT STUDIO</small></span></a>
 <nav class="nav" aria-label="Main navigation"><a href="#shop">Shop gifts</a><a href="#builder">Build a hamper</a><a href="#track">Track order</a></nav>
 <div class="header-tools"><button class="icon-button" id="search-open" aria-label="Search products"><span data-icon="search"></span></button><a class="icon-button" href="#wishlist" aria-label="Wishlist"><span data-icon="heart"></span><span class="count" id="wish-count" hidden></span></a><a class="icon-button bag" href="#cart" aria-label="Shopping bag"><span data-icon="bag"></span><span class="count" id="cart-count">0</span></a><button id="menu-toggle" class="icon-button mobile-only" aria-label="Toggle navigation" aria-expanded="false"><span data-icon="menu"></span></button></div>
 </div>
@@ -23,7 +23,7 @@
 <div id="search-panel" hidden><form id="global-search" class="search-form"><label class="sr-only" for="search-input">Search gifts or SKU</label><span data-icon="search"></span><input id="search-input" placeholder="Search gifts, teddy bears, CH-01…" autocomplete="off"><button type="submit" class="button small">Search</button><button type="button" class="icon-button" id="search-close" aria-label="Close search"><span data-icon="x"></span></button></form></div>
 </header>
 <main id="main" tabindex="-1"></main>
-<footer class="footer"><div class="footgrid"><div><a class="brand foot-brand" href="#home"><span class="brandmark">♥</span><span>HeartCraft<small>STUDIO</small></span></a><p>Small moments. Beautifully wrapped.</p><p class="muted">India-first gifting, made personal.</p></div><div><h3>Explore</h3><a href="#shop">All gifts</a><a href="#builder">Build a hamper</a><a href="#bulk">Corporate gifting</a></div><div><h3>Help</h3><a href="#track">Track order</a><a href="#policies">Delivery & returns</a><a href="#policies">Privacy & support</a></div><div><h3>HeartCraft Studio</h3><a href="#story">Our story</a><a href="#admin">Demo admin</a><a href="#credits">Photo credits</a><button type="button" class="motion-replay" data-motion-replay>Replay intro</button></div></div><div class="footbottom"><span>© 2026 HeartCraft Studio</span><span>Preview only. Product photographs and prices are illustrative.</span></div></footer>
+<footer class="footer"><div class="footgrid"><div><a class="brand foot-brand" href="#home"><span class="brandmark">♥</span><span>Giftoori<small>GIFT STUDIO</small></span></a><p>Make every gift a little more you.</p><p class="muted">India-first gifting, made personal.</p></div><div><h3>Explore</h3><a href="#shop">All gifts</a><a href="#builder">Build a hamper</a><a href="#bulk">Corporate gifting</a></div><div><h3>Help</h3><a href="#track">Track order</a><a href="#policies">Delivery & returns</a><a href="#policies">Privacy & support</a></div><div><h3>Giftoori</h3><a href="#story">Our story</a><a href="#admin">Admin studio</a><a href="#credits">Photo credits</a><button type="button" class="motion-replay" data-motion-replay>Replay intro</button></div></div><div class="footbottom"><span>© 2026 Giftoori</span><span>Preview only. Product photographs and prices are illustrative.</span></div></footer>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="./catalog.js"></script><script src="./assets/cutouts.js"></script><script src="./studio-ui.js"></script><script src="./motion.js"></script><script src="./app.js"></script><script type="module" src="./scene3d.js"></script>
+<script src="/catalog.js"></script><script src="/assets/cutouts.js"></script><script src="/studio-ui.js"></script><script src="/motion.js"></script><script src="/cloud-config.js"></script><script src="/cloud.js"></script><script src="/app.js"></script><script type="module" src="/scene3d.js"></script>
 </body></html>

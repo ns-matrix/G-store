@@ -10,7 +10,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(BASE, wait_until="domcontentloaded")
     expect(page.locator(".hc-intro")).to_be_visible()
-    expect(page.locator(".hc-letter-grid span")).to_have_count(10)
+    expect(page.locator(".hc-letter-grid span")).to_have_count(8)
     page.get_by_role("button", name="Skip intro").click()
     expect(page.locator(".hc-intro")).to_have_count(0)
     expect(page.locator(".hero-film video")).to_be_visible()

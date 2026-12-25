@@ -1,54 +1,60 @@
-# HeartCraft Studio — G-store
-A complete test-mode, responsive gifting storefront with the eight planned SKUs, variant selection, search, combined filters, gift-builder, bag, coupon, test checkout, simulated UPI review, tracking, reviews, and demo administration.
+# Giftoori — G-store
 
-**Live test storefront**: https://g-store-bice.vercel.app
+**Make every gift a little more you.**
+
+Live preview: https://g-store-bice.vercel.app/  
+Secure administration: https://g-store-bice.vercel.app/admin
+
+Premium, India-first gifting storefront, interactive hamper studio and product capture/publishing workflow. The project is a **pre-launch storefront**: no real payment is collected and customer registration/orders are locked until the commercial launch gates are met.
 
 ## Start locally
+
 ```sh
 python -m http.server 8080
 ```
-Visit http://localhost:8080. No build step or dependencies are required for the storefront; static hosting is compatible with Vercel and GitHub Pages.
 
-## Test the complete order flow
-1. Add a gift or make a custom hamper.
-2. Try sample PINs 400001 (Mumbai, fresh and non-perishable), 110001 (Delhi), 560001 (Bengaluru), 411001 (Pune).
-3. Use demo coupon HEART10 and the displayed sample phone 9999999999. Test OTP: 123456.
-4. Pick a delivery date/slot, provide a test gift note or choose no card, then submit simulated payment. No payment URL/UPI address/SMS is generated.
-5. Copy the order number. Open #admin, verify the test payment, then advance through packing, shipped and delivered.
-6. Use #track with the order number and simulated OTP to see updates or write a demo delivered-order review.
+Use http://localhost:8080. Local static hosting uses hash routes; Vercel clean URLs and server-rendered SEO are implemented by `api/render.js` and `vercel.json`.
 
-## Design and content
-- docs/PRODUCT_REQUIREMENTS.md — original PRD, TRD and design supplied by project owner.
-- docs/DESIGN.md — original design tokens.
-- docs/admin-orders-reference.html — original supplied admin reference. The interactive admin is at #admin.
-- Pexels free stock reference photos are explicitly labelled. The Photo credits page lists sources. Replace them with verified merchant product images.
-- Admin can edit demo price, stock, coupons and PIN zones, add catalog products, and upload up to four real product reference views in each browser.
-- Local storage persists demo catalog, bag and sample orders. No real customer records or real payment processing are supported.
+## Shared Supabase setup
 
-## Production launch gates
-A public preview is not a production ecommerce system. Never use this local-storage demo to accept actual orders. Required before commercial launch:
-- Separate database instance, server-authoritative pricing and transactional stock/slot reservation, admin MFA and role permissions.
-- Authenticated guest OTP provider with rate limiting and actual order tracking authorization.
-- Approved payment gateway and reconciliation webhook/verification flow. No payment should become paid based only on a notification.
-- Approved shipping zones and capacity, verified product photos, supplier and pricing data, contact/returns/privacy/food business disclosures.
-- Server-side notification delivery, idempotency, concurrency tests and security review.
+Uses WACAM (restored), with its existing CRM untouched. The migration in `supabase/migrations/20261225_giftoori.sql` adds four `gstore_*` public tables, a private admin allowlist, a private capture bucket and public approved-media bucket. The public configuration uses a publishable, **not privileged**, API key. RLS enforces admin access, published-only public catalog reads and private order records.
 
-## Test
-Python Playwright smoke tests in tests/test_store.py. Start the local server, install Playwright and its Chromium browser, then run `python tests/test_store.py`.
+Only the owner's verified existing WACAM account is authorized. Sign in at /admin with the existing project's email/password; no credential was written to GitHub. Customer account registration is intentionally disabled: WACAM's existing auth signup trigger creates CRM accounts/profiles. Do not remove or change that trigger or enable customer signup until identity is isolated. The order gate is also locked at database level (customer_auth_ready=false; the admin client cannot change it).
 
-## Product and hamper 3D studio (v2)
-- Eight transparent WebP cutouts are traced from the original credited Pexels photographs, with source photographs available in the product gallery. No synthetic product image is generated.
-- The default product viewer builds a textured, shallow **3D relief** from each photo's alpha silhouette. It supports orbit, zoom, front and 3/4 views. This is not photogrammetry or a dimensionally accurate model; it deliberately does not fabricate the back of the object.
-- The hamper builder renders a real 3D box, paper interior, ribbon and moving lid. Selected relief meshes or attached GLB models appear inside the box. Fit and dimensions are illustrative.
-- In **Admin → Products & stock → Product photo & 3D studio**, upload up to four photos of the same object, preferably on a contrasting plain background. Background removal is edge-connected and optional; it may require a clean photo. Attach a self-contained, uncompressed glTF 2.0 binary (.glb, ≤25 MB) for accurate 360° viewing using the model's supplied geometry and textures. GLBs are stored in IndexedDB on the device, not in a shared database.
-- Three.js r160.1 is pinned to jsDelivr; if WebGL or the module is unavailable the interactive CSS photo preview still works. All cutouts are bundled locally in `assets/cutouts.js`. No user photos or models are sent to a reconstruction service.
+## Product capture workflow
 
-### Motion design
-Inspired by the seven animation techniques in [Kairvin's motion-design reel](https://www.instagram.com/reel/DhDqFyqyyON/), adapted independently to HeartCraft's existing brand and photographic catalog:
-- Photo-filled logo cutout and staggered letter-grid entry.
-- A timed 0–100 opening counter (not a network-speed indicator), followed by a two-panel curtain reveal. First homepage visit per session; skip with the button or Escape, replay from the footer.
-- Shared product-photo zoom transition on supported browsers, a short CSS entrance on others.
-- Intersection-driven rapid photo reveals in the catalog and collections.
-- Cinematic, silent, original 8.17s WebM montage assembled from existing credited product cutouts; an inline poster, play/pause/replay controls and no autoplay for reduced-motion users.
+1. Sign in to the secure admin. Choose **New product** and enter a unique SKU, real title, slug, price, stock, category and description.
+2. Photograph the **same physical object** on a contrasting plain background. Keep camera height, lighting, distance and framing consistent. Capture front, 45°, right, rear 45°, back, left and optional top/bottom.
+3. Upload real photos. Optional background removal removes only contiguous plain-background pixels; it does not invent missing sides. Original photos and processed cutouts remain in private storage. A product is saved as a draft.
+4. Review the cutouts. If inaccurate, mark for retake; otherwise explicitly approve and publish. Approved media is copied to public storage and the shared product row becomes published. All visitors see the published product. Older public file URLs can remain accessible after unpublishing; do not upload private personal images.
+5. Four or more side captures create an interactive **multi-angle photographic spin**. Eight evenly spaced captures look better. This is not a real mesh. For dimensionally accurate full-angle 3D, capture 30–80 overlapping photos from multiple heights and reconstruct using a genuine photogrammetry tool; export a self-contained glTF 2.0 GLB (max 25 MB) and attach it in the review workflow. Automatic dense reconstruction is not integrated or validated here. The studio renders the supplied real model.
+6. The hamper builder renders packaging geometry; product fit and scale are illustrative until merchant dimensions are supplied.
 
-All media is illustrative, keeps original product photography, and does not change cart, checkout, or model storage. The visual motion uses lightweight CSS/JS rather than adding a third-party animation library. Run `python tests/test_motion.py` with the same local-server setup as the store smoke test.
+Products are not pre-seeded as real stock. The original eight illustrative products are shown only while there are no published real products. Demo cart, simulated checkout and local admin are independent of shared records; local sandbox is #demo-admin (or /demo-admin) while the live catalog is empty.
+
+## SEO
+
+- Clean /shop, /builder, /story, /gifts/:slug routes and server-rendered crawlable HTML.
+- Product-specific title, description, canonical, Open Graph and Product JSON-LD for verified products; no fake ratings or sample product markup.
+- Dynamic /sitemap.xml includes published verified products, not demo SKUs; robots.txt permits public landing pages.
+- Admin, cart, requests and sample product detail pages are noindex. Search Console ownership, commercial name/trademark clearance and custom domain registration are not yet completed.
+- The canonical host is the existing Vercel URL; update `cloud-config.js` and `robots.txt` after registering a branded domain.
+
+## Launch gates
+
+- Real inventory, merchant business/contact information, commercial policies, food/product disclosures, delivery coverage and final shipping prices.
+- Isolated customer identity, verified email, server-side order request pricing and proper stock reservation, payment provider integration, signed webhook reconciliation, idempotency and fulfilment notifications. Request RPC calculates authoritative product subtotal, validates quantities and is idempotent; it does not reserve stock, process payment or confirm shipment. Database gate remains locked.
+- Admin password security/MFA, rate limiting, review of shared-project security and end-to-end testing with the actual administrator.
+- Verify Vercel commercial hosting eligibility; Hobby is personal/non-commercial. A Supabase Free project can pause with inactivity.
+- No domain or hosting-plan purchase was made.
+
+## Tests
+
+```sh
+node tests/test_seo.js
+node --check app.js
+node --check cloud.js
+node --check studio-ui.js
+```
+
+The Playwright scripts in tests/ cover the original demo flow and motion. Run with a local HTTP server and a working Chromium installation. The original design and supplied project specifications remain under docs/. Pexels photo credits remain accessible in the storefront.

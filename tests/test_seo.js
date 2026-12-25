@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const {pageHTML,makeSitemap}=require('../api/render.js');
+const rows=[{sku:'GIFT-001',slug:'real-teddy',name:'Verified teddy <test>',description:'A real physical teddy.',category:'plush',cloud:true,verified:true,status:'published',images:['GIFT-001/12345678-1234-1234-1234-123456789012/view-0.webp'],spin_paths:[],price:499,stock:3,contents:['Teddy'],updated_at:'2026-12-25T00:00:00Z',seo_title:'Real teddy gift | Giftoori',seo_description:'A genuine teddy gift.'}];
+let x=pageHTML('/',[],{},true);assert.equal(x.status,200);assert(!x.noindex);assert(x.template.includes('Make every gift a little more you'));assert(x.template.includes('rel="canonical"'));assert(x.template.includes('href="/shop"'));
+x=pageHTML('/gifts/ch-01',[],{},true);assert.equal(x.status,200);assert(x.noindex);assert(!x.template.includes('"@type":"Product"'));
+x=pageHTML('/admin',rows,{},true);assert(x.noindex);
+x=pageHTML('/gifts/missing',rows,{},true);assert.equal(x.status,404);
+x=pageHTML('/gifts/real-teddy',rows,{},true);assert(!x.noindex);assert(x.template.includes('"@type":"Product"'));assert(!x.template.includes('"offers"'));assert(x.template.includes('Verified teddy &lt;test&gt;'));
+x=pageHTML('/shop',rows,{},true,{search:'teddy'});assert(x.noindex);
+let sm=makeSitemap(rows);assert(sm.includes('/gifts/real-teddy'));assert(!sm.includes('/gifts/ch-01'));assert(!sm.includes('/admin'));console.log('PASS: 8 SEO scenarios (home, sample noindex, private admin, 404, published product markup, no false offers, filter noindex, sitemap).');

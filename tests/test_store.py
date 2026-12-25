@@ -56,7 +56,7 @@ with sync_playwright() as p:
     page.locator('input[name=otp]').fill('123456')
     page.get_by_role('button',name='Track order').click()
     assert page.get_by_text('We’re checking your payment.',exact=False).is_visible()
-    page.goto(BASE+'#admin')
+    page.goto(BASE+'#demo-admin')
     for label in ['Verify test payment','Start packing','Mark shipped','Mark delivered']:
         page.get_by_role('button',name=label).click()
     assert page.locator('.pill-status').inner_text()=='Delivered'
@@ -74,7 +74,7 @@ with sync_playwright() as p:
     assert page.locator('.hamper-studio[data-wrapped="true"]').count()==1
     page.get_by_role('button',name='Add custom hamper to bag').click()
     assert page.get_by_text('Your custom hamper').is_visible()
-    page.goto(BASE+'#admin?tab=products')
+    page.goto(BASE+'#demo-admin?tab=products')
     page.locator('tr[data-variant="CH-01"] input.edit-price').fill('1555')
     page.locator('tr[data-variant="CH-01"] button').click()
     page.goto(BASE+'#product?sku=CH-01')
@@ -82,7 +82,7 @@ with sync_playwright() as p:
     page.goto(BASE+'#bulk')
     page.locator('input[name=occasion]').fill('Team event')
     page.get_by_role('button',name='Save test enquiry').click()
-    page.goto(BASE+'#admin?tab=enquiries')
+    page.goto(BASE+'#demo-admin?tab=enquiries')
     assert page.get_by_text('Team event',exact=False).is_visible()
     assert not errors,errors
     mobile=browser.new_page(viewport={"width":390,"height":844},is_mobile=True,device_scale_factor=1)
