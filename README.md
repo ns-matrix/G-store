@@ -35,3 +35,10 @@ A public preview is not a production ecommerce system. Never use this local-stor
 
 ## Test
 Python Playwright smoke tests in tests/test_store.py. Start the local server, install Playwright and its Chromium browser, then run `python tests/test_store.py`.
+
+## Product and hamper 3D studio (v2)
+- Eight transparent WebP cutouts are traced from the original credited Pexels photographs, with source photographs available in the product gallery. No synthetic product image is generated.
+- The default product viewer builds a textured, shallow **3D relief** from each photo's alpha silhouette. It supports orbit, zoom, front and 3/4 views. This is not photogrammetry or a dimensionally accurate model; it deliberately does not fabricate the back of the object.
+- The hamper builder renders a real 3D box, paper interior, ribbon and moving lid. Selected relief meshes or attached GLB models appear inside the box. Fit and dimensions are illustrative.
+- In **Admin → Products & stock → Product photo & 3D studio**, upload up to four photos of the same object, preferably on a contrasting plain background. Background removal is edge-connected and optional; it may require a clean photo. Attach a self-contained, uncompressed glTF 2.0 binary (.glb, ≤25 MB) for accurate 360° viewing using the model's supplied geometry and textures. GLBs are stored in IndexedDB on the device, not in a shared database.
+- Three.js r160.1 is pinned to jsDelivr; if WebGL or the module is unavailable the interactive CSS photo preview still works. All cutouts are bundled locally in `assets/cutouts.js`. No user photos or models are sent to a reconstruction service.
