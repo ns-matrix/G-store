@@ -50,7 +50,7 @@ const HCMotion = (() => {
       <div class="hc-intro-status" aria-hidden="true"><span class="hc-intro-counter">00</span><span class="hc-counter-percent">%</span><div class="hc-intro-progress"><i></i></div></div>
       <button type="button" class="hc-intro-skip">Skip intro <span aria-hidden="true">↗</span></button>`;
     intro=root; document.body.append(root); document.body.classList.add('hc-intro-active');
-    document.querySelector('.hero-film video')?.pause();
+    const heroVideo=document.querySelector('.hero-film video');if(heroVideo){heroVideo.pause();if(force&&heroVideo.readyState>0)heroVideo.currentTime=0}
     root.querySelector('button').addEventListener('click',()=>closeIntro(true));
     const start=performance.now(),counter=root.querySelector('.hc-intro-counter'),bar=root.querySelector('.hc-intro-progress i');
     const tick=now=>{
@@ -108,11 +108,29 @@ const HCMotion = (() => {
     else if(isHome()&&!intro)playFilm();
     if(zoomSource && !document.contains(zoomSource))zoomSource=null;
   }
-  // A shared element transition zooms the selected product photography into the product studio.
+  // Zoom from the chosen photograph into the new product stage. Native when available;
+  // the independent floating photo animation provides the same interaction elsewhere.
+  function fallbackZoom(active,render){
+    const image=active.querySelector('img');
+    if(!image?.complete||!image.naturalWidth||!image.animate){render();return}
+    const start=image.getBoundingClientRect(),src=image.currentSrc||image.src;
+    render();
+    const target=document.querySelector('.product-studio .studio-viewport');
+    if(!target||start.width<1||start.height<1)return;
+    const end=(target.querySelector('.studio-fallback .product-cutout')||target).getBoundingClientRect();
+    if(end.width<1||end.height<1)return;
+    const ghost=document.createElement('img');ghost.className='hc-photo-zoom';ghost.src=src;ghost.alt='';ghost.setAttribute('aria-hidden','true');
+    Object.assign(ghost.style,{left:start.left+'px',top:start.top+'px',width:start.width+'px',height:start.height+'px'});
+    document.body.append(ghost);
+    const dx=end.left-start.left,dy=end.top-start.top,sx=end.width/start.width,sy=end.height/start.height;
+    const animation=ghost.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`,opacity:0.96,offset:.82},{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`,opacity:0}],{duration:440,easing:'cubic-bezier(.22,.75,.15,1)',fill:'both'});
+    const remove=()=>ghost.remove();animation.finished.then(remove,remove);setTimeout(remove,650);
+  }
   function renderRoute(render,route){
     const active=zoomSource;
     zoomSource=null;
-    if(reduce.matches||small.matches||!active?.isConnected||route.page!=='product'||!document.startViewTransition){render();return}
+    if(reduce.matches||!active?.isConnected||route.page!=='product'){render();return}
+    if(small.matches||!document.startViewTransition){fallbackZoom(active,render);return}
     active.style.viewTransitionName='hc-product-photo';
     const tx=document.startViewTransition(()=>{
       active.style.viewTransitionName='';
@@ -152,3 +170,10 @@ function motionHero(){
     </div>
   </section>`
 }
+
+function motionGiftComposition(){return `<div class="story-products" role="img" aria-label="Sample bouquet, ribbon-wrapped gift and teddy bear">
+<div class="story-shadow"></div>
+${cutoutImg(30592534,'','lazy')}
+${cutoutImg(5713625,'','lazy')}
+${cutoutImg(35579568,'','lazy')}
+</div>`}
