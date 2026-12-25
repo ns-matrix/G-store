@@ -74,6 +74,10 @@
     {
       "source": "/complete",
       "destination": "/api/render?route=/complete"
+    },
+    {
+      "source": "/account",
+      "destination": "/api/render?route=/account"
     }
   ],
   "headers": [

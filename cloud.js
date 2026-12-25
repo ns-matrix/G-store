@@ -3,7 +3,7 @@
 (() => {
   const cfg=window.GIFTOORI_CONFIG, key=cfg.key, base=cfg.url.replace(/\/$/,'');
   const SESSION='giftoori.session.v1'; let session=null, refreshTask=null, admin=false, busy=false, error='', ready=false;
-  let products=[], jobs=[], requests=[], settings={requests_open:false,public_support:'',delivery_terms:''}, activeSku='', activeJob='', previews=[], customerRequests=[], message='';
+  let products=[], jobs=[], requests=[], settings={requests_open:false,public_support:'',delivery_terms:''}, activeSku='', activeJob='', previews=[], customerRequests=[], message='', authMode='signin', currentUser=null, customerAccount=null;
   const views=['Front','Front right 45°','Right','Back right 45°','Back','Back left 45°','Left','Front left 45°','Top','Bottom'];
   const urlPath=p=>String(p).split('/').map(encodeURIComponent).join('/');
   const asset=p=>p&&/^[A-Z0-9_-]+\/[a-f0-9-]+\/[a-z0-9_.-]+$/i.test(p)?base+'/storage/v1/object/public/gstore-public/'+urlPath(p):'';
@@ -11,6 +11,14 @@
   const readSession=()=>{try{return JSON.parse(sessionStorage.getItem(SESSION))}catch{return null}};
   function saveSession(s){session=s;try{s?sessionStorage.setItem(SESSION,JSON.stringify(s)):sessionStorage.removeItem(SESSION)}catch{}}
   session=readSession();
+  if(location.pathname.replace(/\/$/,'')==='/account'){
+    const callback=new URLSearchParams(location.hash.slice(1));
+    if(callback.has('access_token')||callback.has('error')||callback.has('error_code')){
+      history.replaceState(null,'',location.pathname+location.search);
+      message=callback.has('error')||callback.has('error_code')?'The confirmation link is invalid or expired. Request a new email.':'Email confirmation completed. Sign in with your password.';
+    }else if(new URLSearchParams(location.search).has('confirmed'))message='If you confirmed your email, sign in with your password.';
+  }
+
   async function response(r){if(r.ok){if(r.status===204)return null;const t=await r.text();return t?JSON.parse(t):null}let d={};try{d=await r.json()}catch{}throw Error(d.msg||d.message||d.error_description||d.error||'Request failed ('+r.status+')')}
   async function authCall(path,data){if(!key)throw Error('Supabase connection is not configured.');return response(await fetch(base+'/auth/v1/'+path,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(data)}))}
   function accept(data){if(!data.access_token)return false;saveSession({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Math.floor(Date.now()/1000)+(data.expires_in||3600)});return true}
@@ -51,6 +59,8 @@
     const bottom=document.querySelector('.footbottom');if(bottom)bottom.lastElementChild.textContent=window.CloudStore.live?'Order requests only; final price and delivery confirmed by the store.':'Preview only. Product photographs and prices are illustrative.';
   }
   async function reloadCatalog(renderNow=true){try{const rows=await getCatalog();ready=true;setCatalog(rows)}catch(e){error=e.message;ready=false;window.CloudStore.live=false;catalog=read('catalog',CATALOG);if(read('liveCatalog',false)){cart=[];persistCart();save('liveCatalog',false)}}if(renderNow)render()}
+  async function getUser(){if(!session){currentUser=null;customerAccount=null;return;}currentUser=await response(await fetch(base+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+await token()},cache:'no-store'}));}
+  async function loadAccount(){await getUser();if(!currentUser?.id||admin){customerAccount=null;return}const a=await api('gstore_customer_accounts?select=display_name,email,verified_at,created_at&user_id=eq.'+encodeURIComponent(currentUser.id),{auth:true});customerAccount=a?.[0]||null;}
   async function checkAdmin(){
     admin=false;if(!session)return;
     try{admin=await api('rpc/gstore_is_admin',{method:'POST',auth:true,data:{}})===true}catch(e){error=e.message}
@@ -66,7 +76,17 @@
   }
   function clearPreviews(){for(const p of previews)if(p.url)URL.revokeObjectURL(p.url);previews=[]}
   const status=()=>message?'<p class="cloud-message" role="status">'+esc(message)+'</p>':'';
-  const authHTML=(what)=>'<div class="panel maxwidth form-stack"><h2>Sign in</h2><p>Use your verified email and password. Use the existing authorized WACAM account. This panel does not create new CRM users.</p><form id="cloud-signin" class="form-stack"><label>Email<input type="email" name="email" required autocomplete="email"></label><label>Password<input type="password" name="password" required minlength="8" autocomplete="current-password"></label><button class="button" type="submit">Sign in</button></form><p class="form-note">'+esc(what)+'</p>'+status()+'</div>';
+  const authHTML=(what,customer=false)=>{
+    const canRegister=customer&&settings.customer_auth_ready;
+    if(canRegister&&authMode==='signup')return '<div class="panel maxwidth form-stack"><h2>Create your account</h2><p>Join Giftoori with your email. Your customer account is private and separate from the seller workspace.</p><form id="cloud-signup" class="form-stack"><label>Name<input type="text" name="name" required maxlength="120" autocomplete="name"></label><label>Email<input type="email" name="email" required maxlength="320" autocomplete="email"></label><label>Password<input type="password" name="password" required minlength="8" autocomplete="new-password"></label><p class="form-note">We use your email for verification and account access. <a href="#policies" class="link">Privacy & support</a></p><button class="button" type="submit">Create account</button></form>'+status()+'<button class="button secondary" data-cloud="auth-signin">Already have an account? Sign in</button></div>';
+    if(canRegister&&authMode==='resend')return '<div class="panel maxwidth form-stack"><h2>Resend verification</h2><form id="cloud-resend" class="form-stack"><label>Email<input type="email" name="email" required autocomplete="email"></label><button class="button">Resend confirmation</button></form>'+status()+'<button class="button secondary" data-cloud="auth-signin">Back to sign in</button></div>';
+    return '<div class="panel maxwidth form-stack"><h2>Sign in</h2><p>'+esc(customer?'Use the email and password for your Giftoori account.':'Sign in with your verified Giftoori administrator email and password.')+'</p><form id="cloud-signin" class="form-stack"><label>Email<input type="email" name="email" required autocomplete="email"></label><label>Password<input type="password" name="password" required minlength="8" autocomplete="current-password"></label><button class="button" type="submit">Sign in</button></form><p class="form-note">'+esc(what)+'</p>'+status()+(canRegister?'<button class="button secondary" data-cloud="auth-signup">Create an account</button><button class="chip" data-cloud="auth-resend">Resend confirmation email</button>':'')+'</div>';
+  };
+  function accountHTML(){
+    if(!session)return '<div class="wrap">'+heading('My account','Manage your Giftoori account and gift requests.')+authHTML(settings.customer_auth_ready?'Create an account or sign in.':'Registration is temporarily unavailable.',true)+'</div>';
+    const name=customerAccount?.display_name||'Your account',email=customerAccount?.email||currentUser?.email||'';
+    return '<div class="wrap">'+heading('My account','Your Giftoori account and gift requests.')+'<div class="panel maxwidth form-stack"><h2>'+esc(name)+'</h2>'+(email?'<p>'+esc(email)+'</p>':'<p>Signed in. Refresh to load account details.</p>')+(customerAccount?'<p>'+esc(customerAccount.verified_at?'Email verified':'Confirm your email to submit requests.')+'</p>':'')+status()+'<a class="button" href="#shop">Explore gifts</a><a class="button secondary" href="#track">My order requests</a>'+(admin?'<a class="button secondary" href="#admin">Seller studio</a>':'')+'<button class="chip" data-cloud="account-refresh">Refresh account</button><button class="chip" data-cloud="signout">Sign out</button></div></div>';
+  }
   function adminHTML(){
     if(!key)return '<div class="seller-auth"><h1>Cloud setup unavailable</h1><p>Check your Supabase configuration.</p></div>';
     if(!session)return '<div class="seller-auth"><div class="seller-auth-aside"><img src="/assets/giftoori-icon.svg" alt="" width="64"><h1>Giftoori<br>Seller studio</h1><p>Manage your catalog, real product imagery, fulfilment and customer records.</p><a href="/">Back to storefront</a></div><div class="seller-auth-main">'+authHTML('Access is restricted to verified Giftoori administrators.')+'</div></div>';
@@ -77,12 +97,12 @@
     if(!window.CloudStore.live)return checkoutPage();
     if(!cart.length)return cartPage();
     if(!settings.requests_open)return '<div class="wrap">'+heading('Order requests are not open','Our collection is available to explore. Ordering will open once delivery and support are confirmed.')+'<a class="button" href="#shop">Keep exploring</a></div>';
-    if(!session)return '<div class="wrap">'+heading('Request your gift','Sign in to submit a private request to the store.')+authHTML('Your verified account is used to track your requests. No online payment is collected.')+'</div>';
+    if(!session)return '<div class="wrap">'+heading('Request your gift','Sign in to submit a private request to the store.')+authHTML('Your verified account is used to track your requests. No online payment is collected.',true)+'</div>';
     return '<div class="wrap">'+heading('Request your gift','The store confirms availability, packaging, shipping and final price before payment.')+'<form id="cloud-order" class="panel maxwidth form-stack"><label>Delivery PIN<input name="pin" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric"></label><label>Gift note / packaging request<textarea name="note" maxlength="350" rows="4"></textarea></label><p class="smalltext muted">Your verified email and PIN will be shared with the store for this request. No full address, payment or phone is collected here.</p><p>'+esc(settings.delivery_terms)+'</p><label class="inline-check"><input type="checkbox" required name="consent"> I agree to share these request details with Giftoori.</label><button class="button">Submit order request</button>'+status()+'</form><a class="link" href="#track">View my requests</a></div>';
   }
   function trackHTML(){
-    if(!window.CloudStore.live)return trackingPage(new URLSearchParams());
-    return '<div class="wrap">'+heading('Your order requests','Track quote and fulfilment discussions with the store.')+(session?'<div class="panel form-stack maxwidth">'+status()+(customerRequests.length?customerRequests.map(r=>'<div class="cloud-request"><div><b>'+esc(r.id.slice(0,8))+'</b><p>'+esc(r.status)+' · Product subtotal '+rupee(r.subtotal)+'</p><p>'+r.items.map(i=>esc(i.name)+' × '+i.qty).join(' · ')+'</p></div></div>').join(''):'<p>No order requests loaded.</p>')+'<button class="button secondary" data-cloud="track">Load my requests</button><button class="chip" data-cloud="signout">Sign out</button></div>':authHTML('Sign in to see only your own requests.'))+'</div>';
+    if(!window.CloudStore.live&&!settings.customer_auth_ready)return trackingPage(new URLSearchParams());
+    return '<div class="wrap">'+heading('Your order requests','Track quote and fulfilment discussions with the store.')+(session?'<div class="panel form-stack maxwidth">'+status()+(customerRequests.length?customerRequests.map(r=>'<div class="cloud-request"><div><b>'+esc(r.id.slice(0,8))+'</b><p>'+esc(r.status)+' · Product subtotal '+rupee(r.subtotal)+'</p><p>'+r.items.map(i=>esc(i.name)+' × '+i.qty).join(' · ')+'</p></div></div>').join(''):'<p>No order requests loaded.</p>')+'<button class="button secondary" data-cloud="track">Load my requests</button><button class="chip" data-cloud="signout">Sign out</button></div>':authHTML('Sign in to see only your own requests.',true))+'</div>';
   }
   async function processImage(file,remove){
     if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024||!file.size)throw Error('Use JPEG, PNG or WebP photos under 8 MB.');
@@ -141,8 +161,8 @@
     await api('gstore_capture_jobs?id=eq.'+id,{auth:true,method:'PATCH',data:{status:'published'}});
     await reloadAdmin();await reloadCatalog(false);clearPreviews();activeJob='';message='Product published across all devices.';
   }
-  async function signout(){try{if(session)await fetch(base+'/auth/v1/logout',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+await token()}})}catch{}saveSession(null);admin=false;products=[];jobs=[];requests=[];customerRequests=[];activeSku='';activeJob='';clearPreviews();window.SellerPanel?.clear();message='Signed out.'}
-  async function loadTracking(){customerRequests=await api('gstore_order_requests?select=id,items,subtotal,status,created_at&order=created_at.desc&limit=50',{auth:true})}
+  async function signout(){try{if(session)await fetch(base+'/auth/v1/logout',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+await token()}})}catch{}saveSession(null);admin=false;currentUser=null;customerAccount=null;authMode='signin';products=[];jobs=[];requests=[];customerRequests=[];activeSku='';activeJob='';clearPreviews();window.SellerPanel?.clear();message='Signed out.'}
+  async function loadTracking(){await getUser();customerRequests=currentUser?.id?await api('gstore_order_requests?select=id,items,subtotal,status,created_at&customer_id=eq.'+encodeURIComponent(currentUser.id)+'&order=created_at.desc&limit=50',{auth:true}):[]}
   async function run(f){
     if(busy)return;busy=true;message='Working…';const controls=[...document.querySelectorAll('[data-cloud],form[id^=cloud-] button,.seller-shell button')],states=controls.map(b=>b.disabled);
     controls.forEach(b=>b.disabled=true);const msg=document.querySelector('#seller-message,.cloud-message');if(msg){msg.hidden=false;msg.textContent=message}
@@ -150,7 +170,9 @@
   }
   document.addEventListener('submit',e=>{
     const f=e.target;if(!f.id?.startsWith('cloud-'))return;e.preventDefault();e.stopImmediatePropagation();
-    if(f.id==='cloud-signin')run(async()=>{const data=Object.fromEntries(new FormData(f));const result=await authCall('token?grant_type=password',{email:data.email.trim(),password:data.password});if(!accept(result)){message='Check your inbox and confirm your email, then return here and sign in.';return}await reloadAdmin();if(parse().page==='track')await loadTracking();message='Signed in.'});
+    if(f.id==='cloud-signin')run(async()=>{const data=Object.fromEntries(new FormData(f));const result=await authCall('token?grant_type=password',{email:data.email.trim(),password:data.password});if(!accept(result)){message='Check your inbox and confirm your email, then return here and sign in.';return}authMode='signin';await reloadAdmin();await loadAccount();if(parse().page==='track')await loadTracking();message='Signed in.'});
+    else if(f.id==='cloud-signup')run(async()=>{if(!settings.customer_auth_ready)throw Error('Customer registration is unavailable.');const d=Object.fromEntries(new FormData(f));const redirect=cfg.origin+'/account?confirmed=1';const r=await authCall('signup?redirect_to='+encodeURIComponent(redirect),{email:d.email.trim(),password:d.password,data:{display_name:d.name.trim()}});authMode='signin';if(r.access_token){accept(r);await reloadAdmin();await loadAccount();message='Account created. You are signed in.';}else message='Check your inbox for a verification email, confirm your address, then sign in. If you already registered, sign in instead.';});
+    else if(f.id==='cloud-resend')run(async()=>{if(!settings.customer_auth_ready)throw Error('Customer registration is unavailable.');const d=Object.fromEntries(new FormData(f));await authCall('resend?redirect_to='+encodeURIComponent(cfg.origin+'/account?confirmed=1'),{type:'signup',email:d.email.trim()});authMode='signin';message='If your account needs verification, check your inbox for a new email.';});
     else if(f.id==='cloud-product')run(()=>saveProduct(f));
     else if(f.id==='cloud-media')run(()=>uploadMedia(f));
     else if(f.id==='cloud-model-direct')run(()=>uploadModel(f));
@@ -165,14 +187,18 @@
     case 'retake':run(async()=>{await api('gstore_capture_jobs?id=eq.'+b.dataset.job,{auth:true,method:'PATCH',data:{status:'needs_retake'}});await reloadAdmin();message='Capture marked for retake.'});break;
     case 'republish':if(confirm('Republish this previously approved product and media?'))run(async()=>{const p=products.find(x=>x.sku===b.dataset.sku);if(!p?.images?.length)throw Error('Approve photos before republishing.');await api('gstore_products?sku=eq.'+encodeURIComponent(p.sku),{auth:true,method:'PATCH',data:{status:'published',verified:true,updated_at:new Date().toISOString()}});await reloadAdmin();await reloadCatalog(false);message='Product republished.'});break;
     case 'unpublish':if(confirm('Remove this product from the public catalog?'))run(async()=>{await api('gstore_products?sku=eq.'+encodeURIComponent(b.dataset.sku),{auth:true,method:'PATCH',data:{status:'draft',verified:false}});await reloadAdmin();await reloadCatalog(false);message='Product unpublished.'});break;
+    case 'auth-signup':if(settings.customer_auth_ready){authMode='signup';message='';render()}break;
+    case 'auth-signin':authMode='signin';message='';render();break;
+    case 'auth-resend':if(settings.customer_auth_ready){authMode='resend';message='';render()}break;
+    case 'account-refresh':run(async()=>{await loadAccount();message='Account refreshed.'});break;
     case 'signout':run(signout);break;
     case 'track':run(async()=>{await loadTracking();message='Requests refreshed.'});break;
     }},true);
   document.addEventListener('change',e=>{const el=e.target;if(el.matches('[data-cloud-request]'))run(async()=>{await api('gstore_order_requests?id=eq.'+el.dataset.cloudRequest,{auth:true,method:'PATCH',data:{status:el.value}});await reloadAdmin();message='Request status updated.'})},true);
   // SHA-free product photos come from an explicitly constrained storage origin, not arbitrary submitted URLs.
-  window.CloudStore={asset,isAsset,adminHTML,requestHTML,trackHTML,previewImage:processImage,selectProduct(sku){if(!admin)return;activeSku=sku;activeJob='';clearPreviews();message=''},async sellerAPI(path,opts={}){if(!admin)throw Error('Administrator access required');return api(path,{...opts,auth:true})},async sellerRefresh(){if(!admin)throw Error('Administrator access required');await reloadAdmin();await reloadCatalog(false);},live:false,booted:false,get ready(){return ready},get settings(){return settings},hydrate(){try{const raw=JSON.parse(document.getElementById('gstore-initial')?.textContent||'null');if(raw?.ok){settings=raw.settings||settings;setCatalog(mapRows(raw.rows));ready=true}}catch{}},async boot(){
+  window.CloudStore={asset,isAsset,adminHTML,requestHTML,trackHTML,accountHTML,previewImage:processImage,selectProduct(sku){if(!admin)return;activeSku=sku;activeJob='';clearPreviews();message=''},async sellerAPI(path,opts={}){if(!admin)throw Error('Administrator access required');return api(path,{...opts,auth:true})},async sellerRefresh(){if(!admin)throw Error('Administrator access required');await reloadAdmin();await reloadCatalog(false);},live:false,booted:false,get ready(){return ready},get settings(){return settings},hydrate(){try{const raw=JSON.parse(document.getElementById('gstore-initial')?.textContent||'null');if(raw?.ok){settings=raw.settings||settings;setCatalog(mapRows(raw.rows));ready=true}}catch{}},async boot(){
     if(window.CloudStore.booted)return;window.CloudStore.booted=true;const needRender=!ready||!!session;if(!ready)await reloadCatalog(false);
-    if(session){try{await reloadAdmin();if(parse().page==='track')await loadTracking()}catch(e){message=e.message}}
+    if(session){try{await reloadAdmin();await loadAccount();if(parse().page==='track')await loadTracking()}catch(e){message=e.message}}
     if(needRender)render();
   }};
 })();

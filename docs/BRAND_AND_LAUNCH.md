@@ -16,5 +16,5 @@ After registering a custom domain: update canonical host and sitemap; redirect p
 
 ## Cost and production notes
 - Vercel Hobby preview $0; commercial usage requires an appropriate eligible plan, with Pro listed at $20/month before tax and usage as of the research date. No plan changed.
-- Supabase WACAM free project restored; free projects may pause with low activity. Customer registration locked because existing shared auth automatically provisions unrelated CRM accounts.
+- Supabase WACAM free project restored; free projects may pause with low activity. The former CRM application schema has been retired and the project now has separate Giftoori customer accounts. Configure production verification email delivery and authorized redirect before public launch.
 - Automatic true photo-to-mesh reconstruction needs a reconstruction worker or approved provider, separate from photo-spin functionality. Do not present photo relief as genuine photogrammetry.

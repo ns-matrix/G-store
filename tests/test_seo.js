@@ -4,7 +4,8 @@ const rows=[{sku:'GIFT-001',slug:'real-teddy',name:'Verified teddy <test>',descr
 let x=pageHTML('/',[],{},true);assert.equal(x.status,200);assert(!x.noindex);assert(x.template.includes('Make every gift a little more you'));assert(x.template.includes('rel="canonical"'));assert(x.template.includes('href="/shop"'));
 x=pageHTML('/gifts/ch-01',[],{},true);assert.equal(x.status,200);assert(x.noindex);assert(!x.template.includes('"@type":"Product"'));
 x=pageHTML('/admin',rows,{},true);assert(x.noindex);
+x=pageHTML('/account',rows,{},true);assert.equal(x.status,200);assert(x.noindex);assert(x.template.includes('href="/account"'));
 x=pageHTML('/gifts/missing',rows,{},true);assert.equal(x.status,404);
 x=pageHTML('/gifts/real-teddy',rows,{},true);assert(!x.noindex);assert(x.template.includes('"@type":"Product"'));assert(!x.template.includes('"offers"'));assert(x.template.includes('Verified teddy &lt;test&gt;'));
 x=pageHTML('/shop',rows,{},true,{search:'teddy'});assert(x.noindex);
-let sm=makeSitemap(rows);assert(sm.includes('/gifts/real-teddy'));assert(!sm.includes('/gifts/ch-01'));assert(!sm.includes('/admin'));console.log('PASS: 8 SEO scenarios (home, sample noindex, private admin, 404, published product markup, no false offers, filter noindex, sitemap).');
+let sm=makeSitemap(rows);assert(sm.includes('/gifts/real-teddy'));assert(!sm.includes('/gifts/ch-01'));assert(!sm.includes('/admin'));assert(!sm.includes('/account'));console.log('PASS: 9 SEO scenarios (home, sample noindex, private admin/account, 404, published product markup, no false offers, filter noindex, sitemap).');

@@ -15,11 +15,13 @@ python -m http.server 8080
 
 Use http://localhost:8080. Local static hosting uses hash routes; Vercel clean URLs and server-rendered SEO are implemented by `api/render.js` and `vercel.json`.
 
-## Shared Supabase setup
+## Dedicated Giftoori Supabase setup
 
-Uses WACAM (restored), with its existing CRM untouched. The migration in `supabase/migrations/20261225_giftoori.sql` adds four `gstore_*` public tables, a private admin allowlist, a private capture bucket and public approved-media bucket. The public configuration uses a publishable, **not privileged**, API key. RLS enforces admin access, published-only public catalog reads and private order records.
+The restored former WACAM project is now repurposed for Giftoori. The migration in `supabase/migrations/20261225_giftoori.sql` adds the initial store tables, private admin allowlist, capture bucket and approved-media bucket; `20261225_seller_operations.sql` adds seller records. `20261225_giftoori_dedicated_project.sql` retires 37 legacy CRM tables, 40 functions, the old signup trigger and legacy storage policies. The existing verified administrator and all Giftoori records remain intact. The new customer signup trigger creates a store-only account record with owner/admin read isolation. The API key is publishable, never privileged.
 
-Only the owner's verified existing WACAM account is authorized. Sign in at /admin with the existing project's email/password; no credential was written to GitHub. Customer account registration is intentionally disabled: WACAM's existing auth signup trigger creates CRM accounts/profiles. Do not remove or change that trigger or enable customer signup until identity is isolated. The order gate is also locked at database level (customer_auth_ready=false; the admin client cannot change it).
+Sign in at `/admin` using the authorized, verified store administrator account. Customers can register, sign in and resend verification from `/account`; email confirmation must be configured correctly in Supabase Auth for real external users. Authorize `https://g-store-bice.vercel.app/account?confirmed=1` as an Auth redirect URL, set the store site URL, and configure a custom SMTP sender for production registration. The three retired CRM storage buckets were empty and their policies removed; delete their empty buckets through the Storage dashboard when authenticated. Do not remove the two `gstore-*` buckets.
+
+Customer registration is enabled in the store database. Order requests remain separately closed until the seller provides real support and delivery terms and deliberately enables requests. No actual online payment is collected.
 
 ## Product capture workflow
 
@@ -42,9 +44,9 @@ Sign in at `/admin` using the existing authorized Supabase administrator. The se
 - **Customers:** seller-managed directory with editable contact, shipping and notes fields; archive rather than delete to preserve order history.
 - **Orders:** record real phone, chat, in-person and other offline orders, choose published verified products, calculate totals and reserve stock in a single server transaction. Manage fulfilment, manually record external payments/refunds, cancel eligible orders with stock restoration, review website requests, print internal packing slips and export order summaries.
 - **Billing & print:** after completing the business profile, issue immutable numbered order bills or paid receipts, print on A4 or save as PDF. These are not GST tax invoices or courier-issued shipping labels.
-- **Settings:** seller billing identity plus public support/delivery terms. Public registration and online checkout remain gated.
+- **Settings:** seller billing identity plus public support/delivery terms. Customer registration is enabled; order requests are independently gated, and online payment is not configured.
 
-Database migration: `supabase/migrations/20261225_seller_operations.sql`. Adds private seller customers, business profile, sales ledger, events and issued bills; all new tables/RPCs are restricted to the existing Giftoori admin allowlist. WACAM CRM records and global authentication are unchanged. The seller records are not cached in local storage. Public payments and automated shipping are not connected. Manual actions record external events, not financial transfers.
+Database migration: `supabase/migrations/20261225_seller_operations.sql`. Adds private seller customers, business profile, sales ledger, events and issued bills; all new tables/RPCs are restricted to the existing Giftoori admin allowlist. The legacy CRM schema and signup trigger were retired; the existing merchant account was preserved. The seller records are not cached in local storage. Public payments and automated shipping are not connected. Manual actions record external events, not financial transfers.
 
 Model geometry uses the supplied GLB via the pinned Three.js viewer and needs WebGL; original photographs remain the fallback. No uploaded photos, products or orders are invented. Overview and tables use the newest 500 records (events up to 1000); pagination is a future scaling improvement.
 
@@ -59,8 +61,8 @@ Model geometry uses the supplied GLB via the pinned Three.js viewer and needs We
 ## Launch gates
 
 - Real inventory, merchant business/contact information, commercial policies, food/product disclosures, delivery coverage and final shipping prices.
-- Isolated customer identity, verified email, server-side order request pricing and public-checkout stock reservation, payment provider integration, signed webhook reconciliation, idempotency and fulfilment notifications. Request RPC calculates authoritative product subtotal, validates quantities and is idempotent; it does not reserve stock, process payment or confirm shipment. Database gate remains locked.
-- Admin password security/MFA, rate limiting, review of shared-project security and end-to-end testing with the actual administrator.
+- Production verification email delivery (custom SMTP and authorized redirect), public-checkout stock reservation, payment provider integration, signed webhook reconciliation, idempotency and fulfilment notifications. Request RPC calculates authoritative product subtotal, validates quantities and is idempotent; it does not reserve stock, process payment or confirm shipment. Order requests remain closed until the seller deliberately opens them.
+- Admin password security/MFA, rate limiting, review of project security and end-to-end testing with the actual administrator.
 - Verify Vercel commercial hosting eligibility; Hobby is personal/non-commercial. A Supabase Free project can pause with inactivity.
 - No domain or hosting-plan purchase was made.
 
@@ -69,6 +71,7 @@ Model geometry uses the supplied GLB via the pinned Three.js viewer and needs We
 ```sh
 node tests/test_seo.js
 node tests/test_seller.js
+node tests/test_customer_auth.js
 node --check app.js
 node --check cloud.js
 node --check studio-ui.js

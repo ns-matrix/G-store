@@ -39,7 +39,7 @@ function pageHTML(route,rows,settings,ok,query={}){
    if(route==='/')schema={'@context':'https://schema.org','@type':'WebSite',name:'Giftoori',url:base+'/',description:page.description};
   }else body='<p>'+escape(page.text)+'</p><a href="/shop">Explore gifts</a>';
  }else if(route.startsWith('/gifts/')){status=ok?404:503;noindex=true;page={heading:'Gift not found',title:'Gift not found | Giftoori',description:'Explore Giftoori’s gift collection.',text:'This gift may not be available.'};body='<a href="/shop">Explore all gifts</a>'}
- else{noindex=true;const names={'/admin':'Secure administration','/cart':'Shopping bag','/checkout':'Order request','/track':'Your requests','/wishlist':'Wishlist','/demo-admin':'Local demo administration','/credits':'Photo credits','/payment':'Payment preview','/complete':'Order preview'};page={title:(names[route]||'Page not found')+' | Giftoori',description:'Giftoori store.',heading:names[route]||'Page not found',text:'Open Giftoori to continue.'};if(!names[route])status=404;body='<p>'+escape(page.text)+'</p>'}
+ else{noindex=true;const names={'/account':'My account','/admin':'Secure administration','/cart':'Shopping bag','/checkout':'Order request','/track':'Your requests','/wishlist':'Wishlist','/demo-admin':'Local demo administration','/credits':'Photo credits','/payment':'Payment preview','/complete':'Order preview'};page={title:(names[route]||'Page not found')+' | Giftoori',description:'Giftoori store.',heading:names[route]||'Page not found',text:'Open Giftoori to continue.'};if(!names[route])status=404;body='<p>'+escape(page.text)+'</p>'}
  if(route==='/shop'&&Object.keys(query).some(k=>['search','category','occasion','budget','ready','sort'].includes(k)))noindex=true;
  const canonical=base+route, title=escape(page.title),description=escape(page.description), robots=noindex?'noindex,nofollow':'index,follow';
  let template=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
@@ -47,7 +47,7 @@ function pageHTML(route,rows,settings,ok,query={}){
  template=template.replace(/<!--seo:start-->[\s\S]*?<!--seo:end-->/,'<link rel="canonical" href="'+escape(canonical)+'"><meta property="og:url" content="'+escape(canonical)+'"><meta property="og:image" content="'+escape(socialImage)+'">'+(schema?'<script type="application/ld+json">'+jsonScript(schema)+'</script>':'')+'');
  template=template.replace(/<main id="main" tabindex="-1">[\s\S]*?<\/main>/,'<main id="main" tabindex="-1"><div class="wrap seo-initial"><h1>'+escape(page.heading)+'</h1>'+body+'</div></main><script id="gstore-initial" type="application/json">'+jsonScript({rows,settings,ok})+'</script>');
  // Links remain crawlable without JavaScript.
- template=template.replace(/href="#(home|shop|builder|story|policies|bulk|track|wishlist|cart|admin|credits)"/g,(_,p)=>'href="'+(p==='home'?'/':'/'+p)+'"');
+ template=template.replace(/href="#(home|shop|builder|story|policies|bulk|track|wishlist|cart|admin|account|credits)"/g,(_,p)=>'href="'+(p==='home'?'/':'/'+p)+'"');
  return {template,status,noindex};
 }
 module.exports=async(req,res)=>{
