@@ -42,3 +42,13 @@ Python Playwright smoke tests in tests/test_store.py. Start the local server, in
 - The hamper builder renders a real 3D box, paper interior, ribbon and moving lid. Selected relief meshes or attached GLB models appear inside the box. Fit and dimensions are illustrative.
 - In **Admin → Products & stock → Product photo & 3D studio**, upload up to four photos of the same object, preferably on a contrasting plain background. Background removal is edge-connected and optional; it may require a clean photo. Attach a self-contained, uncompressed glTF 2.0 binary (.glb, ≤25 MB) for accurate 360° viewing using the model's supplied geometry and textures. GLBs are stored in IndexedDB on the device, not in a shared database.
 - Three.js r160.1 is pinned to jsDelivr; if WebGL or the module is unavailable the interactive CSS photo preview still works. All cutouts are bundled locally in `assets/cutouts.js`. No user photos or models are sent to a reconstruction service.
+
+### Motion design
+Inspired by the seven animation techniques in [Kairvin's motion-design reel](https://www.instagram.com/reel/DhDqFyqyyON/), adapted independently to HeartCraft's existing brand and photographic catalog:
+- Photo-filled logo cutout and staggered letter-grid entry.
+- A timed 0–100 opening counter (not a network-speed indicator), followed by a two-panel curtain reveal. First homepage visit per session; skip with the button or Escape, replay from the footer.
+- Shared product-photo zoom transition on supported browsers, a short CSS entrance on others.
+- Intersection-driven rapid photo reveals in the catalog and collections.
+- Cinematic, silent, original 8.17s WebM montage assembled from existing credited product cutouts; an inline poster, play/pause/replay controls and no autoplay for reduced-motion users.
+
+All media is illustrative, keeps original product photography, and does not change cart, checkout, or model storage. The visual motion uses lightweight CSS/JS rather than adding a third-party animation library. Run `python tests/test_motion.py` with the same local-server setup as the store smoke test.

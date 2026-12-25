@@ -11,6 +11,7 @@ with sync_playwright() as p:
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto(BASE,wait_until='domcontentloaded')
     page.locator('.hero h1').wait_for()
+    page.locator('.hc-intro').wait_for(state='detached')
     page.screenshot(path='heartcraft-desktop.png',full_page=False)
     assert page.locator('.hero h1').inner_text().startswith('Love')
     page.goto(BASE+'#shop?search=ch01')
@@ -86,6 +87,7 @@ with sync_playwright() as p:
     assert not errors,errors
     mobile=browser.new_page(viewport={"width":390,"height":844},is_mobile=True,device_scale_factor=1)
     mobile.goto(BASE,wait_until='domcontentloaded')
+    mobile.locator('.hc-intro').wait_for(state='detached')
     mobile.screenshot(path='heartcraft-mobile.png',full_page=False)
     assert mobile.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
     mobile.goto(BASE+'#shop')

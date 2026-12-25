@@ -1,0 +1,154 @@
+/* HeartCraft's original motion system. The shopping flow never waits for animation. */
+const HCMotion = (() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const small = matchMedia('(max-width: 760px)');
+  let intro = null, introTimer = 0, introFrame = 0, routeKey = '', observer = null, zoomSource = null, replayNext = false;
+  function isHome(){return !location.hash || /^#home(?:\?|$)/.test(location.hash)}
+  function seen(){try{return sessionStorage.getItem('heartcraft.motion.seen')==='1'}catch{return false}}
+  function remember(){try{sessionStorage.setItem('heartcraft.motion.seen','1')}catch{}}
+  function filmButton(video) {
+    const button=video.closest('.hero-film')?.querySelector('[data-film-toggle]');
+    if(!button)return;
+    const playing=!video.paused&&!video.ended;
+    button.textContent=playing?'Pause film':video.ended?'Replay film':'Play film';
+    button.setAttribute('aria-label',button.textContent);
+  }
+  function playFilm(){
+    const video=document.querySelector('.hero-film video');
+    if(video&&!reduce.matches&&video.paused&&!video.ended)video.play().catch(()=>filmButton(video));
+  }
+  function closeIntro(immediate=false){
+    if(!intro)return;
+    const element=intro;
+    if(element.dataset.leaving==='true'&&!immediate)return;
+    cancelAnimationFrame(introFrame); clearTimeout(introTimer);
+    element.dataset.leaving='true';
+    const finish=()=>{
+      if(intro!==element)return;
+      const restoreFocus=element.contains(document.activeElement);
+      element.remove(); intro=null;
+      document.body.classList.remove('hc-intro-active');
+      if(restoreFocus)document.querySelector('#main')?.focus({preventScroll:true});
+      playFilm();
+    };
+    if(immediate)finish();else introTimer=setTimeout(finish,570);
+  }
+  function runIntro(force=false){
+    if(reduce.matches||intro||(!force&&seen())||(!force&&!isHome()))return false;
+    remember(); 
+    const root=document.createElement('div');
+    root.className='hc-intro';
+    root.setAttribute('role','region');
+    root.setAttribute('aria-label','HeartCraft opening animation');
+    root.innerHTML=`
+      <div class="hc-curtain hc-curtain-left"></div><div class="hc-curtain hc-curtain-right"></div>
+      <div class="hc-intro-center" aria-hidden="true">
+        <div class="hc-cutout-heart">♥</div>
+        <div class="hc-letter-grid">${[...'HEARTCRAFT'].map((letter,i)=>`<span style="--i:${i}">${letter}</span>`).join('')}</div>
+        <div class="hc-intro-studio">STUDIO</div>
+      </div>
+      <div class="hc-intro-status" aria-hidden="true"><span class="hc-intro-counter">00</span><span class="hc-counter-percent">%</span><div class="hc-intro-progress"><i></i></div></div>
+      <button type="button" class="hc-intro-skip">Skip intro <span aria-hidden="true">↗</span></button>`;
+    intro=root; document.body.append(root); document.body.classList.add('hc-intro-active');
+    document.querySelector('.hero-film video')?.pause();
+    root.querySelector('button').addEventListener('click',()=>closeIntro(true));
+    const start=performance.now(),counter=root.querySelector('.hc-intro-counter'),bar=root.querySelector('.hc-intro-progress i');
+    const tick=now=>{
+      if(intro!==root)return;
+      const p=Math.min(1,(now-start)/1210),v=Math.round(100*(1-Math.pow(1-p,1.7)));
+      counter.textContent=String(v).padStart(2,'0');bar.style.width=v+'%';
+      if(p<1)introFrame=requestAnimationFrame(tick);else closeIntro();
+    };
+    introFrame=requestAnimationFrame(tick);
+    // Fail closed even in throttled tabs or if requestAnimationFrame is suspended.
+    introTimer=setTimeout(()=>closeIntro(true),2300);
+    return true;
+  }
+  function bindFilm(){
+    const video=document.querySelector('.hero-film video');
+    if(!video)return;
+    for(const event of ['play','pause','ended','error'])video.addEventListener(event,()=>filmButton(video));
+    const button=video.closest('.hero-film').querySelector('[data-film-toggle]');
+    button.addEventListener('click',()=>{
+      if(video.error){video.load();}
+      if(video.paused||video.ended){if(video.ended)video.currentTime=0;video.play().catch(()=>filmButton(video))}
+      else video.pause();
+    });
+    filmButton(video);
+  }
+  function watchImages(){
+    observer?.disconnect();
+    if(reduce.matches||!('IntersectionObserver' in window))return;
+    // Observe only visual cards, not whole sections or interaction controls.
+    observer=new IntersectionObserver(entries=>{
+      for(const entry of entries)if(entry.isIntersecting){
+        entry.target.classList.add('hc-reveal');observer.unobserve(entry.target);
+      }
+    },{threshold:.12});
+    [...document.querySelectorAll('.category-card,.product-card,.builder-banner')].forEach((item,i)=>{
+      if(!item.classList.contains('hc-reveal')){item.style.setProperty('--reveal-delay',Math.min(i%4,3)*61+'ms');observer.observe(item)}
+    });
+  }
+  function onRender(){
+    const key=location.hash.split('?')[0]||'#home';
+    const changed=key!==routeKey;routeKey=key;
+    if(intro&&!isHome())closeIntro(true);
+    const main=document.querySelector('#main');
+    if(changed&&!reduce.matches) {
+      main.classList.remove('hc-page-enter'); 
+      // A new content subtree is already in the DOM; animate it without delaying navigation.
+      main.classList.add('hc-page-enter');
+      const head=main.querySelector('.page-head');
+      if(head)head.classList.add('hc-heading-reveal');
+      const studio=main.querySelector('.pdp .studio-viewport');
+      if(studio)studio.classList.add('hc-zoom-enter');
+    }
+    bindFilm();watchImages();
+    if(isHome()&&changed){const replay=replayNext;replayNext=false;if(!runIntro(replay))playFilm()}
+    else if(isHome()&&!intro)playFilm();
+    if(zoomSource && !document.contains(zoomSource))zoomSource=null;
+  }
+  // A shared element transition zooms the selected product photography into the product studio.
+  function renderRoute(render,route){
+    const active=zoomSource;
+    zoomSource=null;
+    if(reduce.matches||small.matches||!active?.isConnected||route.page!=='product'||!document.startViewTransition){render();return}
+    active.style.viewTransitionName='hc-product-photo';
+    const tx=document.startViewTransition(()=>{
+      active.style.viewTransitionName='';
+      render();
+      const target=document.querySelector('.product-studio .studio-viewport');
+      if(target)target.style.viewTransitionName='hc-product-photo';
+    });
+    const clear=()=>{active.style.viewTransitionName='';const target=document.querySelector('.product-studio .studio-viewport');if(target)target.style.viewTransitionName=''};
+    tx.finished.then(clear,clear);tx.ready.catch(()=>{});
+  }
+  document.addEventListener('click',event=>{
+    if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    const card=event.target.closest('.product-card');
+    if(card&&event.target.closest('a[href^="#product"]'))zoomSource=card.querySelector('.product-image');
+    if(event.target.closest('[data-motion-replay]')){if(isHome()){window.scrollTo({top:0,behavior:'instant'});runIntro(true)}else{replayNext=true;location.hash='#home'}}
+  });
+  document.addEventListener('keydown',e=>{if(!intro)return;if(e.key==='Escape'){e.preventDefault();closeIntro(true)}else if(e.key==='Tab'){e.preventDefault();intro.querySelector('button')?.focus()}});
+  reduce.addEventListener?.('change',()=>{if(reduce.matches){closeIntro(true);document.querySelector('.hero-film video')?.pause();observer?.disconnect()}});
+  document.addEventListener('heartcraft:render',onRender);
+  document.addEventListener('heartcraft:results',watchImages);
+  return {renderRoute};
+})();
+
+function motionHero(){
+  return `<section class="hero cinematic-hero">
+    <div class="hero-copy">
+      <span class="eyebrow">The Valentine's edit</span>
+      <h1><span class="hero-line"><span>Love,</span></span><span class="hero-line"><span><em> beautifully</em></span></span><span class="hero-line"><span>wrapped.</span></span></h1>
+      <p>Thoughtful gifts for the people who make your world a little brighter. Find a favourite or make something entirely theirs.</p>
+      <div class="hero-cta"><a class="button" href="#shop">Explore gifts ${icon('arrow')}</a><a class="button secondary" href="#builder">Build your own hamper</a></div>
+    </div>
+    <div class="hero-visual hero-film">
+      <div class="hero-film-mask">
+        <video muted playsinline preload="metadata" poster="./assets/heartcraft-film-poster.webp" aria-label="Silent montage of three sample gifts"><source src="./assets/heartcraft-film.webm" type="video/webm"></video>
+      </div>
+      <div class="film-controls"><span>Product photography · Demo collection</span><button type="button" data-film-toggle>Play film</button></div>
+    </div>
+  </section>`
+}
