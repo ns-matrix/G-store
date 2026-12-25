@@ -16,6 +16,12 @@ with sync_playwright() as p:
     page.goto(BASE+'#shop?search=ch01')
     assert page.locator('.product-card').count()==1
     page.locator('a.product-image').click()
+    page.locator('.product-studio').wait_for()
+    assert page.locator('.product-studio .product-cutout').count()==1
+    page.get_by_role('button',name='Zoom in',exact=True).click()
+    page.get_by_role('button',name='View photograph 1').click()
+    assert page.locator('.original-gallery').count()==1
+    page.get_by_role('button',name='Open 3D product studio').click()
     page.locator('input.addon-check[value="card"]').check()
     page.get_by_role('button',name=re.compile('Add to bag')).click()
     page.goto(BASE+'#cart')
@@ -64,7 +70,7 @@ with sync_playwright() as p:
     page.goto(BASE+'#builder')
     page.locator('.build-item').first.click()
     page.get_by_role('button',name='Preview wrapped box').click()
-    assert page.locator('.box-model.closed').count()==1
+    assert page.locator('.hamper-studio[data-wrapped="true"]').count()==1
     page.get_by_role('button',name='Add custom hamper to bag').click()
     assert page.get_by_text('Your custom hamper').is_visible()
     page.goto(BASE+'#admin?tab=products')
