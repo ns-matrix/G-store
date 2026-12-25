@@ -32,6 +32,22 @@ Only the owner's verified existing WACAM account is authorized. Sign in at /admi
 
 Products are not pre-seeded as real stock. The original eight illustrative products are shown only while there are no published real products. Demo cart, simulated checkout and local admin are independent of shared records; local sandbox is #demo-admin (or /demo-admin) while the live catalog is empty.
 
+## Seller studio (production admin)
+
+Sign in at `/admin` using the existing authorized Supabase administrator. The seller workspace contains seven sections:
+
+- **Overview:** real recorded orders, payments, inventory, fulfilment and restock summaries.
+- **Catalog & inventory:** create and edit product drafts, adjust stock with conflict checking, unpublish or republish approved content.
+- **Photo & 3D studio:** choose a saved product, preview processed photographs locally, submit private captures for review, or select a self-contained GLB and inspect the actual model before upload. The direct upload can publish updated model media on an already approved listing after confirmation. A new listing requires an approved front photo. Four or more side photographs support a multi-angle photo spin; dense mesh reconstruction is not automatic.
+- **Customers:** seller-managed directory with editable contact, shipping and notes fields; archive rather than delete to preserve order history.
+- **Orders:** record real phone, chat, in-person and other offline orders, choose published verified products, calculate totals and reserve stock in a single server transaction. Manage fulfilment, manually record external payments/refunds, cancel eligible orders with stock restoration, review website requests, print internal packing slips and export order summaries.
+- **Billing & print:** after completing the business profile, issue immutable numbered order bills or paid receipts, print on A4 or save as PDF. These are not GST tax invoices or courier-issued shipping labels.
+- **Settings:** seller billing identity plus public support/delivery terms. Public registration and online checkout remain gated.
+
+Database migration: `supabase/migrations/20261225_seller_operations.sql`. Adds private seller customers, business profile, sales ledger, events and issued bills; all new tables/RPCs are restricted to the existing Giftoori admin allowlist. WACAM CRM records and global authentication are unchanged. The seller records are not cached in local storage. Public payments and automated shipping are not connected. Manual actions record external events, not financial transfers.
+
+Model geometry uses the supplied GLB via the pinned Three.js viewer and needs WebGL; original photographs remain the fallback. No uploaded photos, products or orders are invented. Overview and tables use the newest 500 records (events up to 1000); pagination is a future scaling improvement.
+
 ## SEO
 
 - Clean /shop, /builder, /story, /gifts/:slug routes and server-rendered crawlable HTML.
@@ -43,7 +59,7 @@ Products are not pre-seeded as real stock. The original eight illustrative produ
 ## Launch gates
 
 - Real inventory, merchant business/contact information, commercial policies, food/product disclosures, delivery coverage and final shipping prices.
-- Isolated customer identity, verified email, server-side order request pricing and proper stock reservation, payment provider integration, signed webhook reconciliation, idempotency and fulfilment notifications. Request RPC calculates authoritative product subtotal, validates quantities and is idempotent; it does not reserve stock, process payment or confirm shipment. Database gate remains locked.
+- Isolated customer identity, verified email, server-side order request pricing and public-checkout stock reservation, payment provider integration, signed webhook reconciliation, idempotency and fulfilment notifications. Request RPC calculates authoritative product subtotal, validates quantities and is idempotent; it does not reserve stock, process payment or confirm shipment. Database gate remains locked.
 - Admin password security/MFA, rate limiting, review of shared-project security and end-to-end testing with the actual administrator.
 - Verify Vercel commercial hosting eligibility; Hobby is personal/non-commercial. A Supabase Free project can pause with inactivity.
 - No domain or hosting-plan purchase was made.
@@ -52,6 +68,7 @@ Products are not pre-seeded as real stock. The original eight illustrative produ
 
 ```sh
 node tests/test_seo.js
+node tests/test_seller.js
 node --check app.js
 node --check cloud.js
 node --check studio-ui.js
