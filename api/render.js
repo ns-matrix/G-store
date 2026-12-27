@@ -20,7 +20,7 @@ const staticPages={
 async function catalog(){
  if(!cfg.key)return {rows:[],settings:{},ok:false};
  const get=async p=>{const r=await fetch(cfg.url+'/rest/v1/'+p,{headers:{apikey:cfg.key},signal:AbortSignal.timeout(4500),cache:'no-store'});if(!r.ok)throw Error('Catalog unavailable');return r.json()};
- try{const [rows,setting]=await Promise.all([get('gstore_products?select=*&status=eq.published&verified=eq.true&order=updated_at.desc'),get('gstore_settings?select=*&id=eq.1')]);return {rows:rows.filter(p=>p.verified&&p.status==='published').map(p=>({...p,cloud:true})),settings:setting[0]||{},ok:true}}catch{return {rows:[],settings:{},ok:false}}
+ try{const [rows,setting]=await Promise.all([get('gstore_products?select=*&status=eq.published&verified=eq.true&order=updated_at.desc'),get('gstore_settings?select=*&id=eq.1')]);if(setting?.length!==1)throw Error('Store settings unavailable');return {rows:rows.filter(p=>p.verified&&p.status==='published').map(p=>({...p,cloud:true})),settings:setting[0]||{},ok:true}}catch{return {rows:[],settings:{},ok:false}}
 }
 function makeSitemap(rows){return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[...Object.keys(staticPages).map(p=>({p})),...rows.map(p=>({p:href(p),date:p.updated_at?.slice(0,10)}))].map(({p,date})=>'<url><loc>'+XML(base+p)+'</loc>'+(date?'<lastmod>'+XML(date)+'</lastmod>':'')+'</url>').join('')+'</urlset>'}
 const jsonScript=o=>JSON.stringify(o).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');

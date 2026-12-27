@@ -49,7 +49,7 @@
   }
   const mapRows=rows=>(rows||[]).map(p=>({...p,cloud:true,photo:asset(p.images[0]),images:p.images.map(asset).filter(Boolean),spin:p.spin_paths.map(asset).filter(Boolean),model:asset(p.model_path),variants:[{sku:p.sku,name:'Standard',price:p.price,stock:p.stock,perishable:p.perishable}]}));
   async function getCatalog(){
-    const [rows,conf]=await Promise.all([api('gstore_products?select=*&status=eq.published&verified=eq.true&order=updated_at.desc'),api('gstore_settings?select=*&id=eq.1')]);settings=conf?.[0]||settings;
+    const [rows,conf]=await Promise.all([api('gstore_products?select=*&status=eq.published&verified=eq.true&order=updated_at.desc'),api('gstore_settings?select=*&id=eq.1')]);if(conf?.length!==1)throw Error('Store settings unavailable.');settings=conf[0];
     return mapRows(rows);
   }
   function setCatalog(rows){
@@ -197,7 +197,24 @@
     else if(f.id==='cloud-product')run(()=>saveProduct(f));
     else if(f.id==='cloud-media')run(()=>uploadMedia(f));
     else if(f.id==='cloud-model-direct')run(()=>uploadModel(f));
-    else if(f.id==='cloud-settings')run(async()=>{const d=Object.fromEntries(new FormData(f));if(d.requests_open&&!confirm('Open private order requests to verified customers? No payments are handled.')){message='Settings not changed.';return}await api('gstore_settings?id=eq.1',{auth:true,method:'PATCH',data:{public_support:d.public_support.trim(),delivery_terms:d.delivery_terms.trim(),requests_open:!!d.requests_open}});await reloadCatalog(false);message='Launch settings saved.'});
+    else if(f.id==='cloud-settings')run(async()=>{
+      if(!admin)throw Error('Administrator access required.');
+      // Read the current readiness flag from the server, not a stale HTML snapshot.
+      const current=await api('gstore_settings?select=id,customer_auth_ready,requests_open,public_support,delivery_terms&id=eq.1',{auth:true});
+      if(current?.length!==1)throw Error('Store settings could not be loaded. Please refresh and try again.');
+      const values=Object.fromEntries(new FormData(f));
+      const validation=window.GiftooriStatus.validateSettings({...values,requests_open:f.elements.requests_open.checked},current[0].customer_auth_ready);
+      const fields=['public_support','delivery_terms','requests_open'];
+      for(const name of fields){f.elements[name].removeAttribute('aria-invalid');const hint=f.querySelector('[data-settings-error="'+name+'"]');if(hint)hint.textContent=validation.errors[name]||'';if(validation.errors[name])f.elements[name].setAttribute('aria-invalid','true');}
+      if(!validation.valid){f.elements[fields.find(name=>validation.errors[name])]?.focus();throw Error('Settings not saved. '+Object.values(validation.errors).join(' ')+' To save a draft, turn off order requests.');}
+      if(validation.data.requests_open&&!current[0].requests_open&&!confirm('Open private order requests to verified customers? No online payments are handled.')){message='Settings not changed.';return}
+      let updated;
+      try{updated=await api('gstore_settings?id=eq.1',{auth:true,method:'PATCH',headers:{Prefer:'return=representation'},data:validation.data});}
+      catch(e){if(/gstore_settings_check|check constraint/i.test(e.message))throw Error('Settings not saved: customer registration, a real support contact and delivery terms must be ready before opening order requests. Refresh and check the launch checklist, or save with requests paused.');throw e;}
+      if(updated?.length!==1)throw Error('Store settings could not be saved. Refresh and check administrator access.');
+      settings=updated[0];await reloadCatalog(false);
+      message=ready?(settings.requests_open?'Store settings saved. Order requests are open; no online payments.':'Store settings saved. Order requests remain paused.'):'Settings saved, but the public catalogue could not be refreshed. Please reload.';
+    });
     else if(f.id==='cloud-order')run(async()=>{if(!ready||!window.CloudStore.live||!settings.requests_open||!customerAccount?.verified_at||admin)throw Error('Verified customer account and live ordering required.');const d=Object.fromEntries(new FormData(f));let items=[],pack=[];for(const l of cart){if(l.type==='builder'){pack.push(l.package+' packaging × '+l.qty);for(const sku of l.items)items.push({sku,qty:l.qty})}else items.push({sku:l.sku,qty:l.qty})}const note=[d.note,...pack].filter(Boolean).join('\n');const payload=new TextEncoder().encode(JSON.stringify({customer:currentUser.id,items,pin:d.pin,note}));const signature=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',payload)),b=>b.toString(16).padStart(2,'0')).join('');let existing;try{existing=JSON.parse(sessionStorage.getItem('giftoori.last-request')||'null')}catch{}const p_key=existing?.signature===signature?existing.key:crypto.randomUUID();sessionStorage.setItem('giftoori.last-request',JSON.stringify({signature,key:p_key}));const id=await api('rpc/gstore_create_request',{auth:true,method:'POST',data:{p_key,p_items:items,p_pin:d.pin,p_note:note}});cart=[];persistCart();sessionStorage.removeItem('giftoori.last-request');await loadTracking();message='Request received: '+id.slice(0,8)+'. No payment was collected.';nav('track')});
   },true);
   document.addEventListener('click',e=>{const b=e.target.closest('[data-cloud]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();switch(b.dataset.cloud){
