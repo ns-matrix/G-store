@@ -4,8 +4,8 @@ const HCMotion = (() => {
   const small = matchMedia('(max-width: 760px)');
   let intro = null, introTimer = 0, introFrame = 0, routeKey = '', observer = null, zoomSource = null, replayNext = false;
   function isHome(){return typeof parse==='function'?parse().page==='home':(!location.hash&&location.pathname==='/')}
-  function seen(){try{return sessionStorage.getItem('heartcraft.motion.seen')==='1'}catch{return false}}
-  function remember(){try{sessionStorage.setItem('heartcraft.motion.seen','1')}catch{}}
+  function seen(){try{return sessionStorage.getItem('giftoori.motion.seen.v2')==='1'}catch{return false}}
+  function remember(){try{sessionStorage.setItem('giftoori.motion.seen.v2','1')}catch{}}
   function filmButton(video) {
     const button=video.closest('.hero-film')?.querySelector('[data-film-toggle]');
     if(!button)return;
@@ -31,10 +31,10 @@ const HCMotion = (() => {
       if(restoreFocus)document.querySelector('#main')?.focus({preventScroll:true});
       playFilm();
     };
-    if(immediate)finish();else introTimer=setTimeout(finish,570);
+    if(immediate)finish();else introTimer=setTimeout(finish,280);
   }
   function runIntro(force=false){
-    if(reduce.matches||intro||!force)return false;
+    if(reduce.matches||intro||(!force&&seen()))return false;
     remember(); 
     const root=document.createElement('div');
     root.className='hc-intro';
@@ -43,25 +43,25 @@ const HCMotion = (() => {
     root.innerHTML=`
       <div class="hc-curtain hc-curtain-left"></div><div class="hc-curtain hc-curtain-right"></div>
       <div class="hc-intro-center" aria-hidden="true">
-        <img class="intro-logo" src="/assets/brand/giftoori-mark-v2.webp" width="160" height="160" alt="">
+        <img class="intro-logo" src="/assets/brand/giftoori-gold-v2.webp" width="160" height="160" alt="">
         <div class="hc-letter-grid">${[...'GIFTOORI'].map((letter,i)=>`<span style="--i:${i}">${letter}</span>`).join('')}</div>
-        <div class="hc-intro-studio">STUDIO</div>
+        <div class="hc-intro-studio">PERSONALISED GIFTING</div>
       </div>
-      <div class="hc-intro-status" aria-hidden="true"><span class="hc-intro-counter">00</span><span class="hc-counter-percent">%</span><div class="hc-intro-progress"><i></i></div></div>
+      <div class="hc-intro-status" aria-hidden="true"><span class="hc-intro-caption">Opening your gift studio</span><div class="hc-intro-progress"><i></i></div></div>
       <button type="button" class="hc-intro-skip">Skip intro <span aria-hidden="true">↗</span></button>`;
     intro=root; document.body.append(root); document.body.classList.add('hc-intro-active');
     const heroVideo=document.querySelector('.hero-film video');if(heroVideo){heroVideo.pause();if(force&&heroVideo.readyState>0)heroVideo.currentTime=0}
     root.querySelector('button').addEventListener('click',()=>closeIntro(true));
-    const start=performance.now(),counter=root.querySelector('.hc-intro-counter'),bar=root.querySelector('.hc-intro-progress i');
+    const start=performance.now(),bar=root.querySelector('.hc-intro-progress i');
     const tick=now=>{
       if(intro!==root)return;
-      const p=Math.min(1,(now-start)/1210),v=Math.round(100*(1-Math.pow(1-p,1.7)));
-      counter.textContent=String(v).padStart(2,'0');bar.style.width=v+'%';
+      const p=Math.min(1,(now-start)/780),v=Math.round(100*(1-Math.pow(1-p,1.7)));
+      bar.style.width=v+'%';
       if(p<1)introFrame=requestAnimationFrame(tick);else closeIntro();
     };
     introFrame=requestAnimationFrame(tick);
     // Fail closed even in throttled tabs or if requestAnimationFrame is suspended.
-    introTimer=setTimeout(()=>closeIntro(true),2300);
+    introTimer=setTimeout(()=>closeIntro(true),1300);
     return true;
   }
   function bindFilm(){

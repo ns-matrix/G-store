@@ -25,7 +25,8 @@ async function catalog(){
 function makeSitemap(rows){return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[...Object.keys(staticPages).map(p=>({p})),...rows.map(p=>({p:href(p),date:p.updated_at?.slice(0,10)}))].map(({p,date})=>'<url><loc>'+XML(base+p)+'</loc>'+(date?'<lastmod>'+XML(date)+'</lastmod>':'')+'</url>').join('')+'</urlset>'}
 const jsonScript=o=>JSON.stringify(o).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
 function pageHTML(route,rows,settings,ok,query={}){
- const list=rows.length?rows:CATALOG, live=rows.length>0;
+ const live=rows.length>0||settings.sample_mode===false;
+ const list=rows.length?rows:(ok&&!live?CATALOG:[]);
  let status=200, noindex=false, page, body='', schema=null, socialImage=base+'/assets/brand/giftoori-social-v2.webp';
  const product=route.startsWith('/gifts/')?list.find(p=>href(p)===route):null;
  if(product){
@@ -35,11 +36,11 @@ function pageHTML(route,rows,settings,ok,query={}){
   if(real){schema={'@context':'https://schema.org','@type':'Product',name:p.name,description:p.description,image:p.images.map(asset).filter(Boolean),sku:p.sku,brand:{'@type':'Brand',name:'Giftoori'},url:base+route};if(settings.requests_open)schema.offers={'@type':'Offer',price:p.price,priceCurrency:'INR',availability:p.stock?'https://schema.org/InStock':'https://schema.org/OutOfStock',url:base+route};}
  }else if(staticPages[route]){
   page=staticPages[route];if(route==='/'||route==='/shop'){
-   body='<p>'+escape(page.text)+'</p><p>'+escape(live?'Verified product collection.':'Browse our illustrative gift collection while we prepare real inventory.')+'</p><ul>'+list.map(p=>'<li><a href="'+href(p)+'">'+escape(p.name)+'</a><p>'+escape(p.description)+'</p></li>').join('')+'</ul><a href="/builder">Build your own gift hamper</a>';
+   body='<p>'+escape(page.text)+'</p><p>'+escape(!ok?'Collection temporarily unavailable.':live?'Verified product collection.':'Browse our illustrative gift collection while we prepare real inventory.')+'</p><ul>'+list.map(p=>'<li><a href="'+href(p)+'">'+escape(p.name)+'</a><p>'+escape(p.description)+'</p></li>').join('')+'</ul><a href="/builder">Build your own gift hamper</a>';
    if(route==='/')schema={'@context':'https://schema.org','@type':'WebSite',name:'Giftoori',url:base+'/',description:page.description,publisher:{'@type':'Organization',name:'Giftoori',logo:base+'/assets/brand/giftoori-mail-v2.png'}};
   }else body='<p>'+escape(page.text)+'</p><a href="/shop">Explore gifts</a>';
  }else if(route.startsWith('/gifts/')){status=ok?404:503;noindex=true;page={heading:'Gift not found',title:'Gift not found | Giftoori',description:'Explore Giftoori’s gift collection.',text:'This gift may not be available.'};body='<a href="/shop">Explore all gifts</a>'}
- else{noindex=true;const names={'/account':'My account','/admin':'Secure administration','/cart':'Shopping bag','/checkout':'Order request','/track':'Your requests','/wishlist':'Wishlist','/demo-admin':'Local demo administration','/credits':'Photo credits','/payment':'Payment preview','/complete':'Order preview'};page={title:(names[route]||'Page not found')+' | Giftoori',description:'Giftoori store.',heading:names[route]||'Page not found',text:'Open Giftoori to continue.'};if(!names[route])status=404;body='<p>'+escape(page.text)+'</p>'}
+ else{noindex=true;const names={'/account':'My account','/admin':'Secure administration','/cart':'Shopping bag','/checkout':'Order request','/track':'Your requests','/wishlist':'Wishlist','/credits':'Photo credits','/payment':'Payment preview','/complete':'Order preview'};page={title:(names[route]||'Page not found')+' | Giftoori',description:'Giftoori store.',heading:names[route]||'Page not found',text:'Open Giftoori to continue.'};if(!names[route])status=404;body='<p>'+escape(page.text)+'</p>'}
  if(route==='/shop'&&Object.keys(query).some(k=>['search','category','occasion','budget','ready','sort'].includes(k)))noindex=true;
  const canonical=base+route, title=escape(page.title),description=escape(page.description), robots=noindex?'noindex,nofollow':'index,follow';
  let template=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
@@ -54,6 +55,6 @@ module.exports=async(req,res)=>{
  const provided=String(req.query?.route||'/'), route=provided.startsWith('/')?provided:'/'+provided;
  const {rows,settings,ok}=await catalog();
  if(route==='/sitemap.xml'){res.setHeader('Content-Type','application/xml; charset=utf-8');res.setHeader('Cache-Control','public, s-maxage=60, stale-while-revalidate=120');return res.status(200).send(makeSitemap(rows))}
- const {template,status,noindex}=pageHTML(route,rows,settings,ok,req.query||{});res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control',noindex||!ok?'no-store':'public, s-maxage=30, stale-while-revalidate=60');if(noindex)res.setHeader('X-Robots-Tag','noindex, nofollow');return res.status(status).send(template);
+ const {template,status,noindex}=pageHTML(route,rows,settings,ok,req.query||{});res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control',noindex||!ok||settings.sample_mode!==false?'no-store':'public, s-maxage=15, stale-while-revalidate=30');if(noindex)res.setHeader('X-Robots-Tag','noindex, nofollow');return res.status(status).send(template);
 };
 module.exports.pageHTML=pageHTML;module.exports.makeSitemap=makeSitemap;

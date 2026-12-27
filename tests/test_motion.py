@@ -8,7 +8,11 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={"width":1440,"height":900})
     errors=[]
     page.on("pageerror", lambda e: errors.append(str(e)))
+    page.route("**/rest/v1/gstore_products?**", lambda r:r.fulfill(json=[],headers={"access-control-allow-origin":"*"}))
+    page.route("**/rest/v1/gstore_settings?**", lambda r:r.fulfill(json=[{"id":1,"customer_auth_ready":True,"sample_mode":True,"requests_open":False}],headers={"access-control-allow-origin":"*"}))
     page.goto(BASE, wait_until="domcontentloaded")
+    expect(page.locator(".hc-intro")).to_be_visible()
+    page.keyboard.press("Escape")
     expect(page.locator(".hc-intro")).to_have_count(0)
     expect(page.locator(".brand-hero-image")).to_be_visible()
     assert page.locator(".hero-film video").evaluate("(v)=>v.paused && v.preload==='none'")
