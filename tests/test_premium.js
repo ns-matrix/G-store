@@ -11,5 +11,5 @@ assert(!html.includes('href="#admin"'));assert(html.includes('premium.css'));
 const motion=fs.readFileSync(require.resolve('../motion.js'),'utf8');
 assert(motion.includes('(!force&&seen())'));assert(motion.includes('giftoori-gold-v2.webp'));assert(!motion.includes('!force)return false'));
 const cloud=fs.readFileSync(require.resolve('../cloud.js'),'utf8');
-assert(cloud.includes('sample_mode===false'));assert(cloud.includes('delivery_pin:pin'));assert(cloud.includes("crypto.subtle.digest('SHA-256',payload)"));
+assert(cloud.includes('sample_mode===false'));assert(cloud.includes('GiftooriCommerce.profilePatch(a)'));assert(cloud.includes("crypto.subtle.digest('SHA-256',payload)"));
 console.log('PASS: sample visibility, retirement, unavailable backend, retired URL 404, demo admin 404, hidden seller link, auto-intro, saved profile, idempotency digest.');

@@ -95,3 +95,11 @@ The Seller studio includes **Brand & stationery**: approved logo downloads (full
 * Print at 100%; gold is a digital colour, not a foil or CMYK separation. The current Vercel store URL is used; no invented contact details. Rebuild PDF artwork with `python scripts/generate_brand_print.py` (ReportLab and ImageMagick).
 * Store-generated bills and paid receipts remain immutable historical data snapshots, not GST tax invoices. Private order details are never embedded into public kit files.
 * Tests: `node tests/test_brand.js`, `node tests/test_seller.js`, `node tests/test_customer_auth.js`, `node tests/test_recovery.js`, `node tests/test_seo.js`.
+
+## Customer delivery, bills and verified reviews
+- Customers can save one delivery address/recipient/phone/PIN and optional coordinates in their verified account. Browser autofill is supported. Location is collected only on the customer's explicit click; no geocoding or background tracking.
+- Seller studio → Delivery zones: add enabled six-digit PIN start/end and estimated day ranges. Perishable products require a fresh-enabled range. The public lookup returns only eligibility and estimated days; no ranges are seeded. Actual checkout validates the PIN on the server.
+- Seller studio → Orders: review website requests, confirm a quote with the buyer, mark quoted and convert to an unpaid order with agreed shipping and discount. Stock is reserved using the existing atomic seller order workflow; the customer can view their linked order and print seller-issued bills/receipts from My orders. Bills are not GST invoices.
+- Paid, delivered linked orders allow one review per product. Seller studio → Product reviews approves or rejects submissions. Only approved, anonymous verified-purchase reviews display publicly. No sample reviews are published.
+- FamApp tunnel health is checked via the read-only Vercel endpoint. Reachability does not establish payment authenticity. Auto-capture and live payment verification remain disabled; seller records actual externally confirmed payments manually.
+- Migrations: `20261227_customer_delivery_reviews.sql`, `20261227_delivery_readiness.sql`. Test JavaScript with `node tests/test_customer_commerce.js`; SQL fixture `tests/test_customer_commerce.sql` is rollback-only on the dedicated store DB.

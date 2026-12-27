@@ -23,7 +23,7 @@
     const state=offline||unavailable?'unavailable':ready?'connected':'checking';
     return {state,code:state==='connected'?'01':state==='unavailable'?'02':'00',
       connection:state==='connected'?'Catalogue loaded successfully':state==='unavailable'?'Store connection unavailable':'Checking store connection',
-      orders:state==='connected'?(settings.requests_open===true?'Open · request only':'Paused'):'Not verified',
+      orders:state==='connected'?(settings.requests_open===true?(settings.delivery_configured===false?'Awaiting delivery setup':'Open · request only'):'Paused'):'Not verified',
       payment:gateway.label};
   }
   const status={gateway,validateSettings,publicStatus};
