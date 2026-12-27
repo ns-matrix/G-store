@@ -12,5 +12,6 @@ function click(action){listeners.click({target:{closest:()=>({dataset:{cloud:act
 click('auth-signup');assert(cloud.accountHTML().includes('id="cloud-signup"'));assert(cloud.accountHTML().includes('autocomplete="new-password"'));
 click('auth-signin');assert(cloud.accountHTML().includes('id="cloud-signin"'));
 click('auth-resend');assert(cloud.accountHTML().includes('id="cloud-resend"'));
+click('auth-forgot');assert(cloud.accountHTML().includes('id="cloud-forgot"'));
 assert(!cloud.settings.requests_open);
 console.log('PASS: customer registration, sign-in, resend, separate admin gate and closed order requests');

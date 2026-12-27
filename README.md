@@ -78,3 +78,10 @@ node --check studio-ui.js
 ```
 
 The Playwright scripts in tests/ cover the original demo flow and motion. Run with a local HTTP server and a working Chromium installation. The original design and supplied project specifications remain under docs/. Pexels photo credits remain accessible in the storefront.
+
+### Giftoori identity and email preferences (27 Dec 2026)
+The supplied brand identity is applied across storefront, seller sign-in, admin/printed bills, favicon and email artwork: deep burgundy #782E42, ivory #FAF5EB, champagne gold #C5A46D, blush #E7C2C6 and espresso #292321. The brand banner and generated ribbon-G mark are optimized WebP/PNG files; app icons are generated in multiple PNG sizes. The local fonts are OFL-licensed (licenses in assets/fonts). Product cutouts now load as separate WebP assets, video and intro are opt-in, and Three.js is imported only when a product/hamper 3D studio or signed-in seller workspace is visible. Public HTML has a short CDN cache; private and failed catalog responses remain uncached.
+
+The account screen supports forgot password using the Supabase Auth recovery flow. Allowlist the exact `https://g-store-bice.vercel.app/account?recovery=1` recovery redirect in Supabase; the callback clears the fragment, uses a memory-only recovery token, updates the Supabase password, and returns to sign-in. Test the flow with a dedicated QA account before public launch.
+
+`supabase/migrations/20261227_giftoori_email_preferences.sql` adds optional marketing consent (default off). Only verified account owners can change their own subscription status. Customers can unsubscribe in My account and the admin can read consent status in the registered accounts table. Essential security and transactional email is separate. No promotional mailing campaign or newsletter sender has been connected. If one is added, respect consent and include an actual unsubscribe link and headers. The email HTML templates in `supabase/templates/` are for hosted Supabase Auth; their logo is served from the deployed Giftoori origin. Gmail remains an initial low-volume sender, not a high-volume transactional provider.

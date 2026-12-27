@@ -9,10 +9,10 @@ with sync_playwright() as p:
     errors=[]
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(BASE, wait_until="domcontentloaded")
-    expect(page.locator(".hc-intro")).to_be_visible()
-    expect(page.locator(".hc-letter-grid span")).to_have_count(8)
-    page.get_by_role("button", name="Skip intro").click()
     expect(page.locator(".hc-intro")).to_have_count(0)
+    expect(page.locator(".brand-hero-image")).to_be_visible()
+    assert page.locator(".hero-film video").evaluate("(v)=>v.paused && v.preload==='none'")
+    page.get_by_role("button",name="Play film").click()
     expect(page.locator(".hero-film video")).to_be_visible()
     page.wait_for_function("document.querySelector('.hero-film video').readyState >= 2")
     assert page.locator(".hero-film video").evaluate("(v)=>v.duration > 7 && v.duration < 10 && v.muted")

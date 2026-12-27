@@ -13,7 +13,7 @@ with sync_playwright() as p:
     page.locator('.hero h1').wait_for()
     page.locator('.hc-intro').wait_for(state='detached')
     page.screenshot(path='heartcraft-desktop.png',full_page=False)
-    assert page.locator('.hero h1').inner_text().startswith('Love')
+    assert page.locator('.hero h1').inner_text().startswith('Make every gift')
     page.goto(BASE+'#shop?search=ch01')
     assert page.locator('.product-card').count()==1
     page.locator('a.product-image').click()

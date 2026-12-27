@@ -15,7 +15,7 @@ const HCMotion = (() => {
   }
   function playFilm(){
     const video=document.querySelector('.hero-film video');
-    if(video&&!reduce.matches&&video.paused&&!video.ended)video.play().catch(()=>filmButton(video));
+    if(video?.closest('.hero-film')?.classList.contains('show-film')&&!reduce.matches&&video.paused&&!video.ended)video.play().catch(()=>{filmButton(video);video.closest('.hero-film')?.classList.remove('show-film')});
   }
   function closeIntro(immediate=false){
     if(!intro)return;
@@ -34,7 +34,7 @@ const HCMotion = (() => {
     if(immediate)finish();else introTimer=setTimeout(finish,570);
   }
   function runIntro(force=false){
-    if(reduce.matches||intro||(!force&&seen())||(!force&&!isHome()))return false;
+    if(reduce.matches||intro||!force)return false;
     remember(); 
     const root=document.createElement('div');
     root.className='hc-intro';
@@ -43,7 +43,7 @@ const HCMotion = (() => {
     root.innerHTML=`
       <div class="hc-curtain hc-curtain-left"></div><div class="hc-curtain hc-curtain-right"></div>
       <div class="hc-intro-center" aria-hidden="true">
-        <div class="hc-cutout-heart">♥</div>
+        <img class="intro-logo" src="/assets/brand/giftoori-mark.webp" width="160" height="160" alt="">
         <div class="hc-letter-grid">${[...'GIFTOORI'].map((letter,i)=>`<span style="--i:${i}">${letter}</span>`).join('')}</div>
         <div class="hc-intro-studio">STUDIO</div>
       </div>
@@ -67,11 +67,11 @@ const HCMotion = (() => {
   function bindFilm(){
     const video=document.querySelector('.hero-film video');
     if(!video)return;
-    for(const event of ['play','pause','ended','error'])video.addEventListener(event,()=>filmButton(video));
+    for(const event of ['play','pause','ended','error'])video.addEventListener(event,()=>{filmButton(video);if(event==='error')video.closest('.hero-film')?.classList.remove('show-film')});
     const button=video.closest('.hero-film').querySelector('[data-film-toggle]');
     button.addEventListener('click',()=>{
-      if(video.error){video.load();}
-      if(video.paused||video.ended){if(video.ended)video.currentTime=0;video.play().catch(()=>filmButton(video))}
+      video.closest('.hero-film').classList.add('show-film');if(video.error){video.load();}
+      if(video.paused||video.ended){if(video.ended)video.currentTime=0;video.play().catch(()=>{filmButton(video);video.closest('.hero-film')?.classList.remove('show-film')})}
       else video.pause();
     });
     filmButton(video);
@@ -157,16 +157,16 @@ const HCMotion = (() => {
 function motionHero(){
   return `<section class="hero cinematic-hero">
     <div class="hero-copy">
-      <span class="eyebrow">The Valentine's edit</span>
-      <h1><span class="hero-line"><span>Love,</span></span><span class="hero-line"><span><em> beautifully</em></span></span><span class="hero-line"><span>wrapped.</span></span></h1>
-      <p>Thoughtful gifts for the people who make your world a little brighter. Find a favourite or make something entirely theirs.</p>
+      <span class="eyebrow">Thoughtfully made. Beautifully gifted.</span>
+      <h1>Make every gift a little more you.</h1>
+      <p>Personalised gifts, beautifully curated hampers and an interactive gift studio. Create something as special as the person receiving it.</p>
       <div class="hero-cta"><a class="button" href="#shop">Explore gifts ${icon('arrow')}</a><a class="button secondary" href="#builder">Build your own hamper</a></div>
     </div>
     <div class="hero-visual hero-film">
       <div class="hero-film-mask">
-        <video muted playsinline preload="metadata" poster="/assets/heartcraft-film-poster.webp" aria-label="Silent montage of three sample gifts"><source src="/assets/heartcraft-film.webm" type="video/webm"></video>
+        <img class="brand-hero-image" src="/assets/brand/giftoori-banner.webp" width="2048" height="640" fetchpriority="high" decoding="async" alt="Burgundy gift box with champagne ribbon, curated hamper and framed keepsake"><video muted playsinline preload="none" poster="/assets/heartcraft-film-poster.webp" aria-label="Silent montage of three sample gifts"><source src="/assets/heartcraft-film.webm" type="video/webm"></video>
       </div>
-      <div class="film-controls"><span>Product photography · Demo collection</span><button type="button" data-film-toggle>Play film</button></div>
+      <div class="film-controls"><span>Giftoori gifting collection · illustrative imagery</span><button type="button" data-film-toggle>Play film</button></div>
     </div>
   </section>`
 }
