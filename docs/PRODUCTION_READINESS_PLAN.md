@@ -6,6 +6,20 @@ This is the delivery plan and current evidence for the requested 30 controls. It
 
 **Not ready for public commerce or real online payment.** The Vercel storefront can be deployed as a pre-launch catalogue, customer account and seller workflow. Public order requests are gated by delivery configuration. FamApp reports process health only; it does not provide a verified payment callback to Giftoori. Do not show a payment as paid from an email notification or gateway health response.
 
+## Work completed in this pass
+
+| Check or fix | Result |
+|---|---|
+| Revoked-session recovery | Supabase auth logs showed `/auth/v1/user` returning 403 `Session not found`; the stale client session is now cleared and the customer is asked to sign in again. |
+| Login text | Wrong credentials, unverified account and a non-admin account at `/admin` now share a generic sign-in failure message. |
+| Gateway health | Fixed destination, no caller-controlled URL, redirect rejection, 3.5 second timeout, `private, no-store`, JSON-only health interpretation; health never sets `paymentVerification` true. |
+| Public indicator | Verbose catalogue/order panel removed. It is green only for reachable + verified, yellow for reachable but unverified, and red when unavailable. Current live result is yellow. |
+| Supabase RLS query plan | Combined public/admin product read and wrapped auth identity checks. Migration applied to the dedicated Giftoori project; the two matching performance warnings cleared. |
+| Supabase current issues | Leaked password protection remains disabled. No other warning appeared in the post-migration advisor result. |
+| Automated checks | All 10 JavaScript tests pass; six application JavaScript files pass `node --check`. Python tests compile, but browser execution is blocked here because Chromium is not installed. |
+| Live responsive QA | Vercel QA page reports no horizontal overflow and no broken loaded images for home at 305px, shop at 305px, admin at 320px and builder at 1009px, admin at 320px and 1440px. |
+| Deploy | Commit `22c6f5c5d15b0ac8105d6cc60a8fe5cfbeaf04cc` deployed to production and reached `READY`; canonical alias is `g-store-bice.vercel.app`. |
+
 ## Delivery phases and acceptance criteria
 
 ### Phase 0 — contain and verify (this release)
