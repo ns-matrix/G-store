@@ -5,7 +5,7 @@
 Live preview: https://g-store-bice.vercel.app/  
 Secure administration: https://g-store-bice.vercel.app/admin
 
-Premium, India-first gifting storefront, interactive hamper studio and product capture/publishing workflow. The project is a **pre-launch storefront**: no real payment is collected and customer registration/orders are locked until the commercial launch gates are met.
+Premium, India-first gifting storefront, interactive hamper studio and product capture/publishing workflow. The project is a **pre-launch storefront**: no real payment is collected and customer registration is enabled, but public verification email delivery requires production SMTP; order requests remain locked until commercial launch gates are met.
 
 ## Start locally
 
@@ -17,9 +17,9 @@ Use http://localhost:8080. Local static hosting uses hash routes; Vercel clean U
 
 ## Dedicated Giftoori Supabase setup
 
-The restored former WACAM project is now repurposed for Giftoori. The migration in `supabase/migrations/20261225_giftoori.sql` adds the initial store tables, private admin allowlist, capture bucket and approved-media bucket; `20261225_seller_operations.sql` adds seller records. `20261225_giftoori_dedicated_project.sql` retires 37 legacy CRM tables, 40 functions, the old signup trigger and legacy storage policies. The existing verified administrator and all Giftoori records remain intact. The new customer signup trigger creates a store-only account record with owner/admin read isolation. The API key is publishable, never privileged.
+The restored former WACAM project has been renamed **Giftoori** and is dedicated to the store. The migration in `supabase/migrations/20261225_giftoori.sql` adds the initial store tables, private admin allowlist, capture bucket and approved-media bucket; `20261225_seller_operations.sql` adds seller records. `20261225_giftoori_dedicated_project.sql` retires 37 legacy CRM tables, 40 functions, the old signup trigger and legacy storage policies. The existing verified administrator and all Giftoori records remain intact. The new customer signup trigger creates a store-only account record with owner/admin read isolation. The API key is publishable, never privileged.
 
-Sign in at `/admin` using the authorized, verified store administrator account. Customers can register, sign in and resend verification from `/account`; email confirmation must be configured correctly in Supabase Auth for real external users. Authorize `https://g-store-bice.vercel.app/account?confirmed=1` as an Auth redirect URL, set the store site URL, and configure a custom SMTP sender for production registration. The three retired CRM storage buckets were empty and their policies removed; delete their empty buckets through the Storage dashboard when authenticated. Do not remove the two `gstore-*` buckets.
+Sign in at `/admin` using the authorized, verified store administrator account. Customers can register, sign in and resend verification from `/account`; email confirmation must be configured correctly in Supabase Auth for real external users. Auth signup and email confirmation are enabled. The Site URL is `https://g-store-bice.vercel.app` and the exact redirect URL `https://g-store-bice.vercel.app/account?confirmed=1` is authorized. Configure a custom SMTP sender before public launch: the default Supabase mail service is intended for restricted testing and is not sufficient for arbitrary customer addresses. All three empty retired CRM storage buckets have been deleted. Only `gstore-captures` (private) and `gstore-public` (public approved media) remain.
 
 Customer registration is enabled in the store database. Order requests remain separately closed until the seller provides real support and delivery terms and deliberately enables requests. No actual online payment is collected.
 
@@ -61,7 +61,7 @@ Model geometry uses the supplied GLB via the pinned Three.js viewer and needs We
 ## Launch gates
 
 - Real inventory, merchant business/contact information, commercial policies, food/product disclosures, delivery coverage and final shipping prices.
-- Production verification email delivery (custom SMTP and authorized redirect), public-checkout stock reservation, payment provider integration, signed webhook reconciliation, idempotency and fulfilment notifications. Request RPC calculates authoritative product subtotal, validates quantities and is idempotent; it does not reserve stock, process payment or confirm shipment. Order requests remain closed until the seller deliberately opens them.
+- Production verification email delivery (custom SMTP; authorized redirect already configured), public-checkout stock reservation, payment provider integration, signed webhook reconciliation, idempotency and fulfilment notifications. Request RPC calculates authoritative product subtotal, validates quantities and is idempotent; it does not reserve stock, process payment or confirm shipment. Order requests remain closed until the seller deliberately opens them.
 - Admin password security/MFA, rate limiting, review of project security and end-to-end testing with the actual administrator.
 - Verify Vercel commercial hosting eligibility; Hobby is personal/non-commercial. A Supabase Free project can pause with inactivity.
 - No domain or hosting-plan purchase was made.
