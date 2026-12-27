@@ -47,3 +47,17 @@
 @media(prefers-reduced-motion:reduce){.product-card,.product-card .product-cutout{transition:none!important;transform:none!important}}
 .foot-brand .brandmark{background:transparent;padding:0;border-radius:0}
 @media(max-width:360px){.brand{font-size:17px;gap:4px}.brandmark{width:30px;height:30px}.brand small{letter-spacing:.07em}.navbar{gap:5px;padding-inline:3%}.header-tools .icon-button{min-width:35px;width:35px}}
+/* Keep all three package choices and the studio controls inside narrow viewports. */
+@media(max-width:760px){
+ .studio-builder-layout{grid-template-columns:minmax(0,1fr)}
+ .studio-builder-layout>.panel,.hamper-summary,.hamper-studio,.package-option{min-width:0;max-width:100%}
+ .package-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .package-option{overflow-wrap:anywhere;padding-inline:5px}
+ .package-option .swatch{max-width:100%}
+ .studio-controls{flex-wrap:wrap;justify-content:center}
+ .studio-views,.studio-tools{min-width:0;max-width:100%;flex-wrap:wrap;justify-content:center}
+ .studio-top{flex-wrap:wrap}
+ .hamper-summary .sum-row{min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:360px){.package-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-builder-layout>.panel{padding:12px}.studio-builder-layout .hamper-summary{padding:12px}.studio-builder-layout .hamper-summary .button{white-space:normal}}
+.collection-loading{min-height:160px;padding:30px;text-align:center;border:1px solid var(--border);border-radius:14px;color:var(--muted);background:#fffaf4}
