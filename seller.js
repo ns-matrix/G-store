@@ -55,18 +55,20 @@
   const v=(k,d='')=>p?.[k]??d;
   return '<section class="seller-panel seller-product-editor"><div class="seller-panel-head"><div><h2>'+E(p?'Edit product · '+p.sku:'New product')+'</h2><p>'+E(p?.status==='published'?'Metadata changes update the live listing; new media remains in review until approved.':'Save a draft and approve real product images before publishing.')+'</p></div>'+
    (p?.status==='published'?'<button class="seller-btn secondary" data-cloud="unpublish" data-sku="'+E(p.sku)+'">Unpublish</button>':p?.images?.length?'<button class="seller-btn secondary" data-cloud="republish" data-sku="'+E(p.sku)+'">Republish</button>':'')+'</div>'+
+   '<details class="seller-details" open><summary>Quick start · Add a product in 3 steps</summary><p>1. Enter a name, category, price and stock. Generate a SKU and slug automatically.</p><p>2. Save the draft, then open the media studio and upload a clear front photo.</p><p>3. Review the photo and approve publication. Check the storefront after publishing.</p><p class="seller-footnote">Keep stock at zero until inventory is ready. Never publish sample photos as real products.</p></details>'+
    '<form id="cloud-product" class="seller-form"><div class="seller-form-grid">'+
    label('SKU',input('sku',v('sku'),(p?'readonly ':'')+'required pattern="[A-Z0-9][A-Z0-9_-]{1,39}" placeholder="GIFT-001"'))+
-   label('Product name',input('name',v('name'),'required maxlength="120"'))+
+   label('Product name',input('name',v('name'),'required maxlength="120" placeholder="e.g. Birthday chocolate hamper"'))+
    label('Product slug',input('slug',v('slug'),'pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="Auto-generated when blank"'))+
+   (p?'':'<div><button type="button" class="seller-btn secondary" data-product-autofill>Generate SKU &amp; slug</button><p class="seller-footnote">Enter the product name first. Existing values are preserved.</p></div>')+
    label('Category','<select name="category">'+CATEGORIES.map(c=>opt2(c.id,c.name,v('category','chocolate'))).join('')+'</select>')+
-   label('Price (₹)',input('price',v('price'),'type="number" min="1" max="1000000" required'))+
+   label('Price (₹)',input('price',v('price'),'type="number" min="1" max="1000000" step="0.01" inputmode="decimal" required'))+
    label('Available stock',input('stock',v('stock',0),'type="number" min="0" max="100000" required'))+
    '</div>'+label('Description',textarea('description',v('description'),'required minlength="5" maxlength="2000" rows="3"'))+
    '<div class="seller-form-grid">'+label('Contents (one per line)',textarea('contents',(p?.contents||[]).join('\n'),'rows="3"'))+label('Occasions (one per line)',textarea('occasions',(p?.occasions||[]).join('\n'),'rows="3"'))+'</div>'+
    '<label class="seller-check"><input type="checkbox" name="perishable" '+(p?.perishable?'checked':'')+'> Perishable product</label>'+
    '<details class="seller-details"><summary>SEO settings</summary><div class="seller-form-grid">'+label('SEO title',input('seo_title',v('seo_title'),'maxlength="70"'))+label('SEO description',textarea('seo_description',v('seo_description'),'maxlength="170" rows="2"'))+'</div></details>'+
-   '<div class="seller-editor-bottom"><button class="seller-btn primary" type="submit">'+ico('check')+' Save product</button><button class="seller-btn secondary" type="button" data-seller-nav="studio">Open media studio '+ico('arrow')+'</button></div></form></section>';
+   '<div class="seller-editor-bottom"><button class="seller-btn primary" type="submit">'+ico('check')+' '+(p?'Save changes':'Save draft')+'</button><button class="seller-btn secondary" type="button" data-seller-nav="studio">Open media studio '+ico('arrow')+'</button></div></form></section>';
  }
  function catalog(){
   const p=ctx.products.find(x=>x.sku===ctx.activeSku);
@@ -164,6 +166,7 @@
    case 'export-orders':exportOrders();break;
   }
  });
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-product-autofill]');if(!b||!ctx)return;const f=b.closest('form');const name=f.elements.name.value.trim();if(!name){f.elements.name.focus();f.elements.name.reportValidity();return}const slug=name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');if(!slug){f.elements.slug.focus();return}if(!f.elements.slug.value)f.elements.slug.value=slug;if(!f.elements.sku.value){const prefix=slug.toUpperCase().slice(0,28).replace(/-$/,'');let sku=prefix+'-'+crypto.randomUUID().slice(0,8).toUpperCase();while(ctx.products.some(p=>p.sku===sku))sku=prefix+'-'+crypto.randomUUID().slice(0,8).toUpperCase();f.elements.sku.value=sku}});
  document.addEventListener('input',e=>{if(!ctx)return;const el=e.target;if(el.matches('[data-seller-filter]')){filter=el.value;const k=el.dataset.sellerFilter,target=document.querySelector('#seller-'+(k==='customers'?'customer':k==='orders'?'order':'catalog')+'-results');if(target)target.innerHTML=k==='customers'?customersTable(customerRows()):k==='orders'?orderTable(orderRows()):catalogTable(catalogRows())}if(el.closest('[data-seller-form=sale]'))estimate();if(el.matches('[data-seller-spin]')){const cuts=ctx.previews.filter(p=>p.kind==='cutout'),im=document.querySelector('#seller-spin-photo');if(im&&cuts[Number(el.value)])im.src=cuts[Number(el.value)].url}});
  document.addEventListener('change',async e=>{if(!ctx)return;const el=e.target;
   if(el.matches('[data-seller-studio-select]')){switchSection('studio');CloudStore.selectProduct(el.value);render()}
