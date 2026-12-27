@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {validateSettings,publicStatus,gateway}=require('../store-status.js');
+const {validateSettings,publicStatus,gateway,paymentState}=require('../store-status.js');
 const valid={public_support:' support@example.invalid ',delivery_terms:'  Delivery dates confirmed after request.  ',requests_open:true};
 assert.equal(validateSettings(valid,true).valid,true);
 assert.equal(validateSettings(valid,true).data.public_support,'support@example.invalid');
@@ -17,4 +17,8 @@ assert.equal(publicStatus({ready:true}).code,'01');
 assert.equal(publicStatus({ready:true,offline:true}).code,'02');
 assert.equal(publicStatus({unavailable:true}).orders,'Not verified');
 assert.equal(gateway.state,'not_configured');
+assert.equal(paymentState({reachable:false,paymentVerification:false}),'unavailable');
+assert.equal(paymentState({reachable:true,paymentVerification:false}),'unverified');
+assert.equal(paymentState({reachable:true,paymentVerification:true}),'connected');
+assert.equal(paymentState({reachable:false,paymentVerification:true}),'unavailable');
 console.log('PASS launch validation, draft and opening boundaries, public health states, payment truthfulness');

@@ -2,7 +2,7 @@
    fabricated provider health: online payment has not been integrated. */
 (function(root){
   'use strict';
-  const gateway=Object.freeze({state:'not_configured',label:'Not configured',detail:'No online payment provider is connected. Manual payment recording is available.'});
+  const gateway=Object.freeze({state:'not_configured',label:'Not configured',detail:'FamApp is reachable only as a health probe. Payment verification is not connected; do not mark a payment paid from this status.'});
   const length=s=>Array.from(s).length;
   const clean=v=>String(v??'').trim();
   function validateSettings(values={},customerAuthReady=false){
@@ -26,22 +26,31 @@
       orders:state==='connected'?(settings.requests_open===true?(settings.delivery_configured===false?'Awaiting delivery setup':'Open · request only'):'Paused'):'Not verified',
       payment:gateway.label};
   }
-  const status={gateway,validateSettings,publicStatus};
+  function paymentState(data){return data?.reachable===true&&data?.paymentVerification===true?'connected':data?.reachable===true?'unverified':'unavailable'}
+  const status={gateway,validateSettings,publicStatus,paymentState};
   if(typeof module==='object'&&module.exports)module.exports=status;
   if(!root)return;
   root.GiftooriStatus=status;
   function update(){
     const widget=document.getElementById('store-connection');
     if(!widget)return;
-    const cloud=root.CloudStore;
-    const s=publicStatus({ready:cloud?.ready,unavailable:cloud?.unavailable,offline:root.navigator?.onLine===false,settings:cloud?.settings});
-    widget.dataset.state=s.state;
-    document.getElementById('store-status-code').textContent=s.code;
-    document.getElementById('store-status-connection').textContent=s.connection;
-    document.getElementById('store-status-orders').textContent=s.orders;
-    document.getElementById('store-status-payment').textContent=s.payment;
-    widget.querySelector('summary').setAttribute('aria-label','Store availability: '+s.connection);
-    if(document.body.classList.contains('seller-admin-mode'))widget.open=false;
+    const label=widget.dataset.state==='connected'?'Online payment ready':widget.dataset.state==='unverified'?'Payment service reachable; verification unavailable':'Online payment unavailable';
+    widget.setAttribute('aria-label',label);
+    widget.title=label;
+    const code=document.getElementById('store-status-code');
+    if(code)code.textContent=label;
+  }
+  let healthBusy=false;
+  async function updatePayment(){
+    const widget=document.getElementById('store-connection');
+    if(!widget||healthBusy)return;
+    healthBusy=true;
+    try{
+      const response=await fetch('/api/gateway-health',{cache:'no-store',credentials:'omit',headers:{Accept:'application/json'}});
+      const data=response.ok?await response.json():null;
+      widget.dataset.state=paymentState(data);
+    }catch{widget.dataset.state='unavailable'}
+    finally{healthBusy=false;update()}
   }
   function updateChecklist(form){
     if(!form?.elements)return;
@@ -56,6 +65,7 @@
     if(help)help.textContent=v.ready?'Ready to accept customer order requests.':v.data.requests_open?'Complete all requirements before opening order requests.':'You can save these settings as a draft while order requests are paused.';
   }
   document.addEventListener('heartcraft:render',()=>{update();updateChecklist(document.getElementById('cloud-settings'));});
+  document.addEventListener('DOMContentLoaded',()=>{updatePayment();root.setInterval(updatePayment,60000)});
   for(const type of ['input','change'])document.addEventListener(type,e=>{const f=e.target.closest?.('#cloud-settings');if(f)updateChecklist(f);});
   root.addEventListener('online',update);
   root.addEventListener('offline',update);

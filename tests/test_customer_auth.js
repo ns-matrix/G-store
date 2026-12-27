@@ -5,6 +5,10 @@ const context={URLSearchParams,URL,console,Date,JSON,encodeURIComponent,location
 vm.createContext(context);vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../cloud.js'),'utf8'),context);
 const cloud=context.window.CloudStore;
 cloud.hydrate();
+const source=fs.readFileSync(require('node:path').join(__dirname,'../cloud.js'),'utf8');
+assert(source.includes("/session not found|session_not_found|invalid jwt|jwt expired|token has expired/i"));
+assert(source.includes("clearAuthState();throw Error('Your session expired. Sign in again.')"));
+assert(source.includes("Unable to sign in. Check your details and try again."));
 assert(cloud.accountHTML().includes('Create an account'));
 assert(!cloud.adminHTML().includes('Create an account'));
 assert(!cloud.adminHTML().includes('WACAM'));

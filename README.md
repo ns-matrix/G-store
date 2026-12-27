@@ -66,6 +66,16 @@ Model geometry uses the supplied GLB via the pinned Three.js viewer and needs We
 - Verify Vercel commercial hosting eligibility; Hobby is personal/non-commercial. A Supabase Free project can pause with inactivity.
 - No domain or hosting-plan purchase was made.
 
+## Production readiness and payment gateway
+
+See [the staged production readiness plan](docs/PRODUCTION_READINESS_PLAN.md) for acceptance criteria across the requested 30 security, reliability and UX controls. The plan distinguishes app code from host-level controls that require configuration and load/failover evidence.
+
+The FamApp endpoint used by the small storefront status indicator is a fixed, read-only health probe. A green indicator requires a future payment-verification capability; reachable health alone appears yellow and unavailable health appears red. The inspected FamApp project uses Gmail/Android notification parsing and does not supply a documented provider-signed webhook contract. Do not trust notifications or `/health` as proof of payment. Seller offline orders can still be reconciled manually with an admin-entered reference after external verification.
+
+The client now discards a revoked Supabase session when `/auth/v1/user` or an authenticated REST request reports `Session not found`, and requests a fresh sign-in. This is the cause of the prior session-ID error: the JWT referred to a Supabase auth session row that no longer existed. Supabase's current security advisor still reports **Leaked Password Protection Disabled**; enable it in the Supabase Auth password security settings before a public signup launch.
+
+The `20261227_rls_policy_plan.sql` migration combines public/admin product reads and wraps customer/admin identity lookups so Supabase can evaluate them once per query. It was applied to the dedicated Giftoori Supabase project and rechecked with the project advisor.
+
 ## Tests
 
 ```sh
