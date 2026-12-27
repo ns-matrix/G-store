@@ -61,3 +61,10 @@
 }
 @media(max-width:360px){.package-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-builder-layout>.panel{padding:12px}.studio-builder-layout .hamper-summary{padding:12px}.studio-builder-layout .hamper-summary .button{white-space:normal}}
 .collection-loading{min-height:160px;padding:30px;text-align:center;border:1px solid var(--border);border-radius:14px;color:var(--muted);background:#fffaf4}
+/* Product detail columns must be shrinkable, including long SKU and studio labels. */
+.pdp{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+.pdp>div,.pdp .info,.pdp .info>*,.product-studio,.gallery-main,.gallery-thumbs,.studio-viewport{min-width:0;max-width:100%}
+.pdp .eyebrow,.pdp .info p,.crumb{overflow-wrap:anywhere}
+.pdp .crumb,.crumb{flex-wrap:wrap}
+.pdp .info .button{white-space:normal}
+@media(max-width:900px){.pdp{grid-template-columns:minmax(0,1fr);gap:24px}.pdp .studio-controls{flex-wrap:wrap;justify-content:center}.pdp .studio-views,.pdp .studio-tools{flex-wrap:wrap;justify-content:center;min-width:0}.pdp .studio-top{flex-wrap:wrap}.pdp .panel{min-width:0}.pdp .info .check-inline{min-width:0}.pdp .price{overflow-wrap:anywhere}}
