@@ -19,6 +19,11 @@ This is the delivery plan and current evidence for the requested 30 controls. It
 | Automated checks | All 10 JavaScript tests pass; six application JavaScript files pass `node --check`. Python tests compile, but browser execution is blocked here because Chromium is not installed. |
 | Live responsive QA | Vercel QA page reports no horizontal overflow and no broken loaded images for home at 305px, shop at 305px, admin at 320px and builder at 1009px, admin at 320px and 1440px. |
 | Deploy | Commit `22c6f5c5d15b0ac8105d6cc60a8fe5cfbeaf04cc` deployed to production and reached `READY`; canonical alias is `g-store-bice.vercel.app`. |
+| Customer order journey | Checkout records COD or UPI-after-confirmation as a preference; it never marks payment paid. Admin status changes move request/order milestones, and customer tracking polls every 15 seconds while open. |
+| Digital documents | Customers can print/save seller-issued order bills and paid receipts from their own order page. Admin still issues documents from the billing panel. |
+| Transactional email | Not yet connected. The configured Gmail SMTP is for Supabase Auth templates; the app has no server-side sender credential or deployed order-notification function. Order and billing email automation stays gated until a server-side Gmail credential is configured. |
+| Database integration | Added payment-method and request update-time fields, transferred preference on seller conversion, and exposed owner-safe tracking/payment/shipping fields. Rollback-only Supabase integration fixture passed. |
+| UI checks | Commerce and seller JS tests pass with progress, payment preference, status and shipment-reference assertions. |
 
 ## Delivery phases and acceptance criteria
 

@@ -12,7 +12,8 @@ begin
  update public.gstore_settings set requests_open=true,public_support='qa@example.invalid',delivery_terms='Internal QA fixture; rollback only.' where id=1;
  insert into public.gstore_products(sku,slug,name,description,category,price,stock,images,status,verified) values(testsku,lower(testsku),'QA gift','Validation fixture only','plush',100,10,array[testsku||'/fixture/front.webp'],'published',true);
  perform set_config('request.jwt.claim.sub',customer::text,true);
- request_id:=public.gstore_create_delivery_request(gen_random_uuid(),jsonb_build_array(jsonb_build_object('sku',testsku,'qty',1)),'999995','QA',jsonb_build_object('recipient','QA buyer','phone','9999999999','address','Fixture street','city','Fixture City','state','Fixture State','lat',null,'lng',null));
+ request_id:=public.gstore_create_delivery_request(gen_random_uuid(),jsonb_build_array(jsonb_build_object('sku',testsku,'qty',1)),'999995','QA',jsonb_build_object('recipient','QA buyer','phone','9999999999','address','Fixture street','city','Fixture City','state','Fixture State','lat',null,'lng',null),'upi_manual');
+ if (select payment_method from public.gstore_order_requests where id=request_id)<>'upi_manual' then raise exception 'Customer payment choice not saved';end if;
  begin perform public.gstore_submit_review(gen_random_uuid(),testsku,5,'QA early review'); exception when others then blocked:=true;end;
  if not blocked then raise exception 'Unverified review not blocked';end if;
  perform set_config('request.jwt.claim.sub',admin_id::text,true);
@@ -24,7 +25,7 @@ begin
  update public.gstore_sales set status='delivered',payment='paid' where id=sale;
  perform set_config('request.jwt.claim.sub',customer::text,true);
  data:=public.gstore_my_orders();
- if not exists(select 1 from jsonb_array_elements(data) x where x->>'id'=sale::text and jsonb_array_length(x->'bills')=1) then raise exception 'Owner order/bill missing';end if;
+ if not exists(select 1 from jsonb_array_elements(data) x where x->>'id'=sale::text and jsonb_array_length(x->'bills')=1 and x->>'payment_method'='upi_manual' and x->>'status'='delivered' and x->>'payment'='paid') then raise exception 'Owner order/bill/payment/tracking missing';end if;
  review:=public.gstore_submit_review(sale,testsku,5,'QA verified reviewer');
  if (public.gstore_product_reviews(testsku)->>'count')::integer<>0 then raise exception 'Pending review leaked';end if;
  perform set_config('request.jwt.claim.sub',stranger::text,true);
