@@ -85,3 +85,13 @@ The supplied brand identity is applied across storefront, seller sign-in, admin/
 The account screen supports forgot password using the Supabase Auth recovery flow. Allowlist the exact `https://g-store-bice.vercel.app/account?recovery=1` recovery redirect in Supabase; the callback clears the fragment, uses a memory-only recovery token, updates the Supabase password, and returns to sign-in. Test the flow with a dedicated QA account before public launch.
 
 `supabase/migrations/20261227_giftoori_email_preferences.sql` adds optional marketing consent (default off). Only verified account owners can change their own subscription status. Customers can unsubscribe in My account and the admin can read consent status in the registered accounts table. Essential security and transactional email is separate. No promotional mailing campaign or newsletter sender has been connected. If one is added, respect consent and include an actual unsubscribe link and headers. The email HTML templates in `supabase/templates/` are for hosted Supabase Auth; their logo is served from the deployed Giftoori origin. Gmail remains an initial low-volume sender, not a high-volume transactional provider.
+
+### Brand & stationery (approved ribbon G)
+
+The Seller studio includes **Brand & stationery**: approved logo downloads (full colour, four mono variants, wordmark, website/email logos and favicon/app icons), preview and print-ready PDF downloads, custom A6 thank-you card printing, and order-aware thank-you, confirmation, dispatch, payment and delivery customer email drafts. The order-details page opens this workspace with the selected sale. Drafts are reviewed and sent manually; the existing Supabase Gmail SMTP integration handles account/security emails. The five auth templates use the new versioned email logo.
+
+* Brand kit: `/assets/brand/kit/giftoori-brand-kit.zip`
+* Press artwork: 85 × 55 mm business card, 105 × 148 mm thank-you card, 50 × 80 mm gift tag (3 mm bleed, PDF TrimBox), A4 sticker sheet and letterhead, and brand guide.
+* Print at 100%; gold is a digital colour, not a foil or CMYK separation. The current Vercel store URL is used; no invented contact details. Rebuild PDF artwork with `python scripts/generate_brand_print.py` (ReportLab and ImageMagick).
+* Store-generated bills and paid receipts remain immutable historical data snapshots, not GST tax invoices. Private order details are never embedded into public kit files.
+* Tests: `node tests/test_brand.js`, `node tests/test_seller.js`, `node tests/test_customer_auth.js`, `node tests/test_recovery.js`, `node tests/test_seo.js`.

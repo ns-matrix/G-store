@@ -43,7 +43,7 @@ const HCMotion = (() => {
     root.innerHTML=`
       <div class="hc-curtain hc-curtain-left"></div><div class="hc-curtain hc-curtain-right"></div>
       <div class="hc-intro-center" aria-hidden="true">
-        <img class="intro-logo" src="/assets/brand/giftoori-mark.webp" width="160" height="160" alt="">
+        <img class="intro-logo" src="/assets/brand/giftoori-mark-v2.webp" width="160" height="160" alt="">
         <div class="hc-letter-grid">${[...'GIFTOORI'].map((letter,i)=>`<span style="--i:${i}">${letter}</span>`).join('')}</div>
         <div class="hc-intro-studio">STUDIO</div>
       </div>

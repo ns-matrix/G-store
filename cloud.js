@@ -98,7 +98,7 @@
   }
   function adminHTML(){
     if(!key)return '<div class="seller-auth"><h1>Cloud setup unavailable</h1><p>Check your Supabase configuration.</p></div>';
-    if(!session)return '<div class="seller-auth"><div class="seller-auth-aside"><img src="/assets/brand/giftoori-mark.webp" alt="" width="64"><h1>Giftoori<br>Seller studio</h1><p>Manage your catalog, real product imagery, fulfilment and customer records.</p><a href="/">Back to storefront</a></div><div class="seller-auth-main">'+authHTML('Access is restricted to verified Giftoori administrators.')+'</div></div>';
+    if(!session)return '<div class="seller-auth"><div class="seller-auth-aside"><img src="/assets/brand/giftoori-mark-v2.webp" alt="" width="64"><h1>Giftoori<br>Seller studio</h1><p>Manage your catalog, real product imagery, fulfilment and customer records.</p><a href="/">Back to storefront</a></div><div class="seller-auth-main">'+authHTML('Access is restricted to verified Giftoori administrators.')+'</div></div>';
     if(!admin)return '<div class="seller-auth"><div class="seller-auth-main"><div class="panel form-stack"><h1>Restricted administration</h1><p>Sign in with the verified store administrator account.</p>'+status()+'<button class="button secondary" data-cloud="signout">Sign out</button></div></div></div>';
     return window.SellerPanel.render({products,jobs,requests,settings,activeSku,activeJob,previews,message,views,asset});
   }

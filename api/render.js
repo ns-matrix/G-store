@@ -26,7 +26,7 @@ function makeSitemap(rows){return '<?xml version="1.0" encoding="UTF-8"?>\n<urls
 const jsonScript=o=>JSON.stringify(o).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
 function pageHTML(route,rows,settings,ok,query={}){
  const list=rows.length?rows:CATALOG, live=rows.length>0;
- let status=200, noindex=false, page, body='', schema=null, socialImage=base+'/assets/brand/giftoori-banner.webp';
+ let status=200, noindex=false, page, body='', schema=null, socialImage=base+'/assets/brand/giftoori-social-v2.webp';
  const product=route.startsWith('/gifts/')?list.find(p=>href(p)===route):null;
  if(product){
   const p=product, real=!!p.cloud; noindex=!real;page={title:p.seo_title||p.name+' | Giftoori',description:p.seo_description||p.description,heading:p.name,text:p.description};socialImage=image(p);
@@ -36,7 +36,7 @@ function pageHTML(route,rows,settings,ok,query={}){
  }else if(staticPages[route]){
   page=staticPages[route];if(route==='/'||route==='/shop'){
    body='<p>'+escape(page.text)+'</p><p>'+escape(live?'Verified product collection.':'Browse our illustrative gift collection while we prepare real inventory.')+'</p><ul>'+list.map(p=>'<li><a href="'+href(p)+'">'+escape(p.name)+'</a><p>'+escape(p.description)+'</p></li>').join('')+'</ul><a href="/builder">Build your own gift hamper</a>';
-   if(route==='/')schema={'@context':'https://schema.org','@type':'WebSite',name:'Giftoori',url:base+'/',description:page.description,publisher:{'@type':'Organization',name:'Giftoori',logo:base+'/assets/brand/giftoori-mail.png'}};
+   if(route==='/')schema={'@context':'https://schema.org','@type':'WebSite',name:'Giftoori',url:base+'/',description:page.description,publisher:{'@type':'Organization',name:'Giftoori',logo:base+'/assets/brand/giftoori-mail-v2.png'}};
   }else body='<p>'+escape(page.text)+'</p><a href="/shop">Explore gifts</a>';
  }else if(route.startsWith('/gifts/')){status=ok?404:503;noindex=true;page={heading:'Gift not found',title:'Gift not found | Giftoori',description:'Explore Giftoori’s gift collection.',text:'This gift may not be available.'};body='<a href="/shop">Explore all gifts</a>'}
  else{noindex=true;const names={'/account':'My account','/admin':'Secure administration','/cart':'Shopping bag','/checkout':'Order request','/track':'Your requests','/wishlist':'Wishlist','/demo-admin':'Local demo administration','/credits':'Photo credits','/payment':'Payment preview','/complete':'Order preview'};page={title:(names[route]||'Page not found')+' | Giftoori',description:'Giftoori store.',heading:names[route]||'Page not found',text:'Open Giftoori to continue.'};if(!names[route])status=404;body='<p>'+escape(page.text)+'</p>'}
