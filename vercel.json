@@ -12,6 +12,10 @@
       "destination": "/api/render?route=/"
     },
     {
+      "source": "/gift-guide",
+      "destination": "/api/render?route=/gift-guide"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/render?route=/sitemap.xml"
     },
@@ -135,6 +139,11 @@
   ],
   "redirects": [
     {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
       "source": "/supabase/:path*",
       "destination": "/",
       "permanent": false
@@ -154,5 +163,7 @@
       "destination": "/",
       "permanent": false
     }
-  ]
+  ],
+  "buildCommand": "node scripts/build-public.js",
+  "outputDirectory": "public"
 }
