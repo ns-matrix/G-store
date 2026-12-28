@@ -2,7 +2,7 @@
 // No service role, no auth/session data, no customer information.
 const fs=require('node:fs'), path=require('node:path');
 const cfg=require('../cloud-config.js');
-const {CATALOG,CATEGORIES}=require('../catalog.js');
+const {CATALOG,PACKAGES}=require('../catalog.js');
 const base=cfg.origin.replace(/\/$/,'');
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const XML=escape;
@@ -31,12 +31,19 @@ function pageHTML(route,rows,settings,ok,query={}){
  }else if(Object.hasOwn(staticPages,route)){
   noindex=route==='/bulk';
   page=staticPages[route];if(route==='/'||route==='/shop'){
-   body='<p>'+escape(page.text)+'</p><p>'+escape(!ok?'Collection temporarily unavailable.':live?(list.some(seo.eligible)?'Explore the collection.':'Visit the shop for the latest previews.'):'Browse our illustrative gift collection while we prepare real inventory.')+'</p><ul>'+list.filter(p=>!live||seo.eligible(p)).map(p=>'<li><a href="'+href(p)+'">'+escape(p.name)+'</a><p>'+escape(p.description)+'</p></li>').join('')+'</ul><a href="/builder">Build your own gift hamper</a>';
-   schema=seo.schema(route,null,settings,base);
+   const published=list.filter(p=>!live||seo.eligible(p));
+   const message=!ok?'Collection temporarily unavailable.':!live?'Browse our illustrative gift collection while we prepare real inventory.':'';
+   body='<p>'+escape(page.text)+'</p>'+(message?'<p>'+message+'</p>':'')+
+    (published.length?'<ul>'+published.map(p=>'<li><a href="'+href(p)+'">'+escape(p.name)+'</a><p>'+escape(p.description)+'</p></li>').join('')+'</ul>':'')+
+    '<a href="/builder">Build your own gift hamper</a>';
   }else if(route==='/gift-guide')body=seo.guide;
+  else if(route==='/policies'&&live)body=seo.policy;
   else body='<p>'+escape(page.text)+'</p><a href="/shop">Explore gifts</a>';
+  body+=seo.answers(route,PACKAGES);
+  schema=seo.schema(route,null,settings,base);
  }else if(route.startsWith('/gifts/')){status=ok?404:503;noindex=true;page={heading:'Gift not found',title:'Gift not found | Giftoori',description:'Explore Giftoori’s gift collection.',text:'This gift may not be available.'};body='<a href="/shop">Explore all gifts</a>'}
  else{noindex=true;const names={'/account':'My account','/admin':'Secure administration','/cart':'Shopping bag','/checkout':'Order request','/track':'Your requests','/wishlist':'Wishlist','/credits':'Photo credits','/payment':'Payment preview','/complete':'Order preview'};page={title:(names[route]||'Page not found')+' | Giftoori',description:'Giftoori store.',heading:names[route]||'Page not found',text:'Open Giftoori to continue.'};if(!names[route])status=404;body='<p>'+escape(page.text)+'</p>'}
+ if(route==='/shop'&&!ok)status=503;
  if(route==='/shop'&&Object.keys(query).some(k=>seo.filters.includes(k)))noindex=true;
  const canonical=base+route, title=escape(page.title),description=escape(page.description), robots=noindex?'noindex,nofollow':'index,follow';
  let template=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');

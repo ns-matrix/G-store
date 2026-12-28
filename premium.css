@@ -122,3 +122,11 @@ body.seller-admin-mode .store-connection{display:none}
  @keyframes gift-heart{0%,15%{opacity:0;transform:translateY(11px)}45%,60%{opacity:1;transform:translate(-5px,-2px)}80%,100%{opacity:0;transform:translate(-7px,-12px)}}
 }
 @media(max-width:520px){.gift-choice{padding:16px}.gift-choice h2{font-size:19px}.gift-choice button{font-size:13px}}
+
+.gift-answers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:clamp(24px,6vw,92px);padding-block:clamp(36px,6vw,80px);border-top:1px solid #e9dacd}
+.gift-answers h2{font-size:clamp(29px,3.4vw,45px);margin:12px 0;line-height:1.14;color:#782e42}
+.gift-answers h3{margin:0 0 8px;font-size:clamp(20px,2vw,25px);line-height:1.25}
+.gift-answers p{margin:0;color:#574948;line-height:1.65;max-width:65ch}
+.gift-answers section+section{border-top:1px solid #e9dacd;margin-top:22px;padding-top:22px}
+.gift-answers a{color:#782e42;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){.gift-answers{grid-template-columns:1fr;gap:14px}}

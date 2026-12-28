@@ -30,15 +30,45 @@
   if(!Object.hasOwn(pages,route))return null;
   const [title,description,heading,text]=pages[route];return {title,description,heading,text};
  };
+ // A single source of visible answers for direct requests and client-side navigation.
+ function answers(route,packages){
+  const costs=packages.map(p=>p.name+' ₹'+p.price).join(' · ');
+  const sections={
+   '/':['Gifting in Mumbai','How does Giftoori work?',[
+    ['Where does Giftoori deliver?','Giftoori serves eligible PIN codes in Mumbai Suburban district, Maharashtra. Enter the recipient’s six-digit PIN on the home page to check eligibility before choosing a date.'],
+    ['Can I put together my own hamper?','Yes. In the <a href="/builder">hamper builder</a>, choose a box or basket and add up to four gifts. Preview the arrangement before adding it to your bag. For help choosing a combination, read the <a href="/gift-guide">gift guide</a>.'],
+    ['When will I know the final price?','Your bag shows an estimate. The seller confirms availability, packaging, delivery and the final amount after you submit a request. You can follow the request in <a href="/track">My orders</a>.']
+   ]],
+   '/shop':['Shopping guide','Choosing a personalised gift',[
+    ['What should I check before ordering?','Check the contents, price and stock on the product page. Use the recipient’s delivery PIN and include any colour, wrapping or gift note requests at checkout. The seller will confirm what is available.'],
+    ['How do I compare a single gift with a hamper?','Start with the item price. In the <a href="/builder">hamper builder</a>, the estimate adds packaging to the prices of your selected gifts. Allow for delivery when planning your budget.'],
+    ['What works for a birthday or anniversary?','Choose a keepsake tied to a shared memory, then add a short note about that moment. See <a href="/gift-guide">three gift combinations by occasion</a> for ideas.']
+   ]],
+   '/builder':['Inside the studio','Planning your custom hamper',[
+    ['How much does packaging cost?',costs+'. The studio adds your selected items to this estimate. The seller confirms the final amount including delivery.'],
+    ['How many items can I add?','Choose one to four different gifts. Select an item again to remove it. Use the wrapped preview to see the presentation. The seller checks the physical fit.'],
+    ['How can I include a message?','Add your hamper to your bag and sign in. Enter the message in the gift note field at checkout. Include the recipient’s name exactly as you want it written.']
+   ]],
+   '/story':['Our process','From an idea to an order',[
+    ['Why build a box item by item?','Giftoori lets you start with one detail about the recipient, such as a favourite colour or something you do together. Pick the contents in the <a href="/builder">studio</a> and see the estimate change with each choice.'],
+    ['Who checks my request?','The seller reviews the items, delivery details and packing instructions. Check <a href="/track">My orders</a> for the latest status and any bills issued for a confirmed order.']
+   ]]
+  };
+  const section=sections[route];if(!section)return '';
+  const [label,heading,entries]=section;
+  return '<section class="gift-answers wrap" aria-labelledby="answer-title"><header><span class="eyebrow">'+label+'</span><h2 id="answer-title">'+heading+'</h2></header><div>'+entries.map(([q,a])=>'<section><h3>'+q+'</h3><p>'+a+'</p></section>').join('')+'</div></section>';
+ }
+ const policy=`<article class="panel policy maxwidth"><h2>Delivery in Mumbai</h2><p>Enter your six-digit PIN to check eligibility in Mumbai Suburban district. The seller confirms the final amount and delivery arrangements after you send a request.</p><h2>Orders and changes</h2><p>Check <a href="/track">My orders</a> for progress and bills. Confirm cancellation, replacement and return terms with the seller before agreeing to an order. Use the contact on your bill and include the order number for help.</p><h2>Privacy and storage</h2><p>We use account and delivery details to process requests and manage orders. The store uses browser storage for sign-in, your bag, wishlist and delivery preferences. With your permission, it also remembers up to four recently viewed gifts on this device.</p><button type="button" class="chip" data-privacy>Cookie settings</button><h2>Email preferences</h2><p>Manage optional promotions in <a href="/account?email=preferences">your account</a>. Essential account and order updates are separate.</p></article>`;
  const filters=['search','category','occasion','budget','ready','sort'];
  function schema(route,p,settings,base,images=[]){
   const url=base+route,context='https://schema.org';
   if(route==='/')return {'@context':context,'@type':'WebSite',name:'Giftoori',url,description:page('/').description,publisher:{'@type':'Organization',name:'Giftoori',url,logo:base+'/assets/brand/giftoori-mail-v2.png',areaServed:'Mumbai Suburban, Maharashtra, India'}};
+  if(route==='/gift-guide')return {'@context':context,'@type':'Article',headline:page(route).heading,description:page(route).description,mainEntityOfPage:url,url,inLanguage:'en-IN',author:{'@type':'Organization',name:'Giftoori',url:base+'/story'}};
   if(!p||!eligible(p))return null;
   const item={'@context':context,'@type':'Product',name:p.name,description:p.description,image:images,sku:p.sku,brand:{'@type':'Brand',name:'Giftoori'},url};
   if(settings.requests_open&&Number(p.price)>0)item.offers={'@type':'Offer',price:p.price,priceCurrency:'INR',availability:Number(p.stock)>0?'https://schema.org/InStock':'https://schema.org/OutOfStock',url};
   return [item,{'@context':context,'@type':'BreadcrumbList',itemListElement:['Home','Shop gifts',p.name].map((name,i)=>({'@type':'ListItem',position:i+1,name,item:[base+'/',base+'/shop',url][i]}))}];
  }
- const api={pages,page,eligible,schema,guide,filters};
+ const api={pages,page,eligible,schema,guide,filters,answers,policy};
  if(typeof module!=='undefined')module.exports=api;else root.GiftSEO=api;
 })(globalThis);

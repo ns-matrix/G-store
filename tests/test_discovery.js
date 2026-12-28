@@ -39,3 +39,21 @@ const order={id:'test',payment:'unpaid',payment_method:'upi_manual',status:'conf
 assert(ordersHTML([order]).includes('upi://pay?pa=store%40example&amp;pn=Giftoori&amp;cu=INR&amp;am=82.50'));
 for(const diff of [{seller_upi_id:''},{payment:'paid'},{payment_method:'cod'},{status:'cancelled'},{upi_submission:{status:'pending'}}])assert(!ordersHTML([{...order,...diff}]).includes('upi://'));
 console.log('PASS sitemap, metadata, product offers, breadcrumbs, Search Console CSV, UPI guards');
+
+const {PACKAGES}=require('../catalog.js');
+for(const route of ['/','/shop','/builder','/story']){
+ const fragment=seo.answers(route,PACKAGES);
+ const html=pageHTML(route,[],{sample_mode:false},true).template;
+ assert(fragment.includes('<h3>')&&html.includes(fragment));
+ assert(!html.includes('<ul></ul>'));
+ assert.equal((html.match(/<h1>/g)||[]).length,1);
+}
+assert(pageHTML('/policies',[],{sample_mode:false},true).template.includes(seo.policy));
+assert(pageHTML('/builder',[],{},true).template.includes('Classic cream box ₹199'));
+assert.equal(pageHTML('/shop',[],{},false).status,503);
+assert.equal(seo.schema('/gift-guide',null,{},'https://example.org')['@type'],'Article');
+process.env.GOOGLE_SITE_VERIFICATION='QA_only-website-verification';
+assert(pageHTML('/',[],{},false).template.includes('name="google-site-verification" content="QA_only-website-verification"'));
+assert(!pageHTML('/admin',[],{},true).template.includes('QA_only-website-verification'));
+delete process.env.GOOGLE_SITE_VERIFICATION;
+console.log('PASS pre-rendered answers, linked content, packaging, temporary service failure and verification tag');
