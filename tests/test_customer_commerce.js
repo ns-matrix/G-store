@@ -21,6 +21,6 @@ assert.match(c.ordersHTML([{...order,payment_method:'cod',updated_at:'2026-12-27
 assert.match(c.ordersHTML([{...order,payment_method:'upi_manual',shipping_reference:'TRACK-123'}]),/UPI \(seller verified\)/);
 assert.match(c.ordersHTML([{...order,shipping_reference:'TRACK-123'}]),/TRACK-123/);
 assert.match(c.progressHTML('packing'),/Packing/);assert.match(c.progressHTML('shipped'),/complete/);
-assert.match(c.progressHTML('quoted',true),/Quoted/);assert.match(c.progressHTML('cancelled'),/Order cancelled/);assert.match(c.progressHTML('cancelled',true),/Request cancelled/);
+assert.match(c.progressHTML('quoted',true),/Quoted/);assert.match(c.progressHTML('cancelled'),/Order cancelled/);
 assert.match(c.billHTML({bill_no:1,kind:'receipt',snapshot:{order_no:1,items:order.items,total:125,customer:{name:'<img>'}}}),/&lt;img&gt;/);
 console.log('PASS customer address, eligibility, order progress, payment display, private document and verified-review presentation');

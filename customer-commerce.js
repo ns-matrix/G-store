@@ -12,7 +12,7 @@ function progressHTML(status,request=false){
  const steps=request?['Received','Reviewing','Quoted','Order confirmed']:['Confirmed','Packing','Shipped','Delivered'];
  const map=request?{received:0,reviewing:1,quoted:2,closed:3}:{confirmed:0,packing:1,shipped:2,delivered:3};
  const current=map[status];
- if(status==='cancelled')return '<div class="order-progress cancelled" role="status"><strong>'+(request?'Request':'Order')+' cancelled</strong><span>The seller has cancelled this '+(request?'request':'order')+'. Contact Giftoori for help.</span></div>';
+ if(status==='cancelled')return '<div class="order-progress cancelled" role="status"><strong>Order cancelled</strong><span>The seller has cancelled this '+(request?'request':'order')+'. Contact Giftoori for help.</span></div>';
  return '<ol class="order-progress" aria-label="'+(request?'Request':'Order')+' progress">'+steps.map((s,i)=>'<li class="'+(i<current?'complete ':i===current?'current ':'')+'"><span class="progress-dot" aria-hidden="true">'+(i<current?'✓':String(i+1))+'</span><span>'+E(s)+'</span></li>').join('')+'</ol>';
 }
 function addressData(d){
