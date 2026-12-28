@@ -9,7 +9,7 @@
 Live preview: https://g-store-bice.vercel.app/  
 Secure administration: https://g-store-bice.vercel.app/admin
 
-Premium, India-first gifting storefront, interactive hamper studio and product capture/publishing workflow. The project is a **pre-launch storefront**: no real payment is collected and customer registration is enabled and Gmail SMTP has passed a test email delivery; order requests remain locked until commercial launch gates are met.
+G-store is an India-first gifting storefront with a hamper studio, seller inventory, verified checkout and private order tracking.
 
 ## Start locally
 
@@ -25,7 +25,7 @@ The restored former WACAM project is dedicated to the store. The migration in `s
 
 Sign in at `/admin` using the authorized, verified store administrator account. Customers can register, sign in and resend verification from `/account`; customer email confirmation is configured in Supabase Auth. Auth signup and email confirmation are enabled. The Site URL is `https://g-store-bice.vercel.app` and the exact redirect URL `https://g-store-bice.vercel.app/account?confirmed=1` is authorized. Custom Gmail SMTP is enabled with the G-store sender name and port 587. On 27 Dec 2026 a Supabase magic-link email was sent to the authorized administrator and received in Gmail's inbox; no sign-in link was used or password changed. Branded signup confirmation and password reset templates have been saved. Gmail is suitable for initial low-volume testing; plan for a dedicated transactional sender as volume grows. Full external customer signup and the storefront password-recovery UI still require end-to-end verification and implementation respectively. Never put SMTP app passwords in this repository. All three empty retired CRM storage buckets have been deleted. Only `gstore-captures` (private) and `gstore-public` (public approved media) remain.
 
-Customer registration is enabled in the store database. Order requests remain separately closed until the seller provides real support and delivery terms and deliberately enables requests. No actual online payment is collected.
+Customer registration and ordering are separate settings. Open requests only after configuring delivery ranges, support details and terms.
 
 ## Product capture workflow
 
@@ -74,7 +74,7 @@ Model geometry uses the supplied GLB via the pinned Three.js viewer and needs We
 
 See [the staged production readiness plan](docs/PRODUCTION_READINESS_PLAN.md) for acceptance criteria across the requested 30 security, reliability and UX controls. The plan distinguishes app code from host-level controls that require configuration and load/failover evidence.
 
-The FamApp endpoint used by the small storefront status indicator is a fixed, read-only health probe. A green indicator requires a future payment-verification capability; reachable health alone appears yellow and unavailable health appears red. The inspected FamApp project uses Gmail/Android notification parsing and does not supply a documented provider-signed webhook contract. Do not trust notifications or `/health` as proof of payment. Seller offline orders can still be reconciled manually with an admin-entered reference after external verification.
+Direct UPI uses the merchant address in Settings. The amber indicator means seller verification. The optional FamApp health probe is independent of checkout. A reference, screenshot, email or server health check cannot establish receipt of funds.
 
 The client now discards a revoked Supabase session when `/auth/v1/user` or an authenticated REST request reports `Session not found`, and requests a fresh sign-in. This is the cause of the prior session-ID error: the JWT referred to a Supabase auth session row that no longer existed. Supabase's current security advisor still reports **Leaked Password Protection Disabled**; enable it in the Supabase Auth password security settings before a public signup launch.
 
@@ -115,5 +115,16 @@ The Seller studio includes **Brand & stationery**: approved logo downloads (full
 - Seller studio → Delivery zones: add enabled six-digit PIN start/end and estimated day ranges. Perishable products require a fresh-enabled range. The public lookup returns only eligibility and estimated days; no ranges are seeded. Actual checkout validates the PIN on the server.
 - Seller studio → Orders: review website requests, confirm a quote with the buyer, mark quoted and convert to an unpaid order with agreed shipping and discount. Stock is reserved using the existing atomic seller order workflow; the customer can view their linked order and print seller-issued bills/receipts from My orders. Bills are not GST invoices.
 - Paid, delivered linked orders allow one review per product. Seller studio → Product reviews approves or rejects submissions. Only approved, anonymous verified-purchase reviews display publicly. No sample reviews are published.
-- FamApp tunnel health is checked via the read-only Vercel endpoint. Reachability does not establish payment authenticity. Auto-capture and live payment verification remain disabled; seller records actual externally confirmed payments manually.
+- Buyers choose COD or UPI during checkout. The seller checks external credits manually. No tunnel, payment API key or email polling process is required.
 - Migrations: `20261227_customer_delivery_reviews.sql`, `20261227_delivery_readiness.sql`. Test JavaScript with `node tests/test_customer_commerce.js`; SQL fixture `tests/test_customer_commerce.sql` is rollback-only on the dedicated store DB.
+
+## Verified checkout and handover
+
+1. Deploy the migrations through `20270104_payment_review_guards.sql`. Use the confirmation and magic-link templates in `supabase/templates` with the subjects in `subjects.json`. Both need the Supabase token field. Keep email confirmation enabled.
+2. Buyers sign in or verify a one-time email code, enter a delivery phone and address, and choose COD or direct UPI. The phone is for delivery. The store does not send SMS codes.
+3. In Orders, check the request and agree on delivery costs. Set it to Quoted, then convert it once to reserve stock. The buyer can follow the order under My orders.
+4. For UPI, the buyer opens the app or scans the order QR and submits a reference. Match the exact credit and reference in the merchant bank app before recording payment. Reject a mismatch with a reason. Resolve open UPI sales before changing the payee.
+5. Pack the order, then enter its dispatch reference. For COD, record cash at delivery. Ask for the six-digit handover code displayed under My orders only when handing over the package. Never ask for a sign-in OTP or UPI PIN.
+6. Issue the bill or paid receipt in Orders. Buyers can print these privately. Refund entries record money returned externally.
+
+The rollback fixture in `tests/test_customer_commerce.sql` exercises both payment paths with temporary records. Use an isolated test database when real orders are in progress. The fixture sends no email and transfers no money.

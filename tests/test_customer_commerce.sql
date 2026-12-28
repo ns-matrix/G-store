@@ -14,6 +14,7 @@ begin
  perform set_config('request.jwt.claim.sub',customer::text,true);
  update public.gstore_seller_profile set upi_id='qa@fixture' where id=1;
  update public.gstore_settings set cod_enabled=true where id=1;
+ set local role authenticated;
  request_id:=public.gstore_create_delivery_request(gen_random_uuid(),jsonb_build_array(jsonb_build_object('sku',testsku,'qty',1)),'999995','QA',jsonb_build_object('recipient','QA buyer','phone','9999999999','address','Fixture street','city','Fixture City','state','Fixture State','lat',null,'lng',null),'upi_manual');
  if (select payment_method from public.gstore_order_requests where id=request_id)<>'upi_manual' then raise exception 'Customer payment choice not saved';end if;
  begin perform public.gstore_submit_review(gen_random_uuid(),testsku,5,'QA early review'); exception when others then blocked:=true;end;
@@ -22,7 +23,9 @@ begin
  update public.gstore_order_requests set status='quoted' where id=request_id;
  sale:=public.gstore_convert_website_request(request_id,25,0);
  if public.gstore_convert_website_request(request_id,25,0)<>sale then raise exception 'Sale conversion not idempotent';end if;
+ reset role;
  update public.gstore_seller_profile set address='QA address only',contact='QA support' where id=1;
+ set local role authenticated;
  bill:=public.gstore_seller_issue_bill(sale,'order_summary');
  perform public.gstore_seller_change_sale(sale,'packing','');
  begin perform public.gstore_seller_change_sale(sale,'shipped','TRK');raise exception 'Dispatched before payment';exception when others then if sqlerrm not like '%Verify payment%' then raise;end if;end;
@@ -30,8 +33,10 @@ begin
  begin perform public.gstore_submit_upi_reference(sale,'BADREF');raise exception 'Cross-user payment';exception when others then if sqlerrm not like '%Order not found%' then raise;end if;end;
  perform set_config('request.jwt.claim.sub',customer::text,true);
  perform public.gstore_submit_upi_reference(sale,'QA123456789');
+ begin perform public.gstore_submit_upi_reference(sale,'OTHER1234');raise exception 'Pending claim replaced';exception when others then if sqlerrm not like '%awaiting verification%' then raise;end if;end;
  if (public.gstore_my_orders()->0->>'payment')<>'unpaid' then raise exception 'Reference credited automatically'; end if;
  perform set_config('request.jwt.claim.sub',admin_id::text,true);
+ begin update public.gstore_seller_profile set upi_id='other@fixture' where id=1;raise exception 'Payee swapped';exception when others then if sqlerrm not like '%Resolve unpaid%' then raise;end if;end;
  perform public.gstore_reject_upi(sale,'QA123456789','Amount mismatch');
  perform set_config('request.jwt.claim.sub',customer::text,true);
  perform public.gstore_submit_upi_reference(sale,'QA123456788');
@@ -54,6 +59,8 @@ begin
  update public.gstore_reviews set status='approved' where id=review;
  if (public.gstore_product_reviews(testsku)->>'count')::integer<>1 then raise exception 'Verified review not published';end if;
  if has_table_privilege('anon','public.gstore_delivery_zones','SELECT') or has_table_privilege('anon','public.gstore_reviews','SELECT') then raise exception 'Private table exposed';end if;
+ reset role;
+ if has_function_privilege('anon','public.gstore_my_orders()','EXECUTE') then raise exception 'Guest RPC access';end if;
  perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
  begin  request_id:=public.gstore_create_delivery_request(gen_random_uuid(),jsonb_build_array(jsonb_build_object('sku',testsku,'qty',1)),'999995','QA',jsonb_build_object('recipient','QA buyer','phone','9999999999','address','Fixture street','city','Fixture City','state','Fixture State','lat',null,'lng',null),'cod'); raise exception 'Unverified order allowed'; exception when others then if sqlerrm not like '%Verified customer%' then raise;end if;end;
  perform set_config('request.jwt.claim.sub',customer::text,true);
@@ -65,6 +72,7 @@ begin
  update public.gstore_order_requests set status='quoted' where id=request_id;
  sale:=public.gstore_convert_website_request(request_id,0,0);
  perform public.gstore_seller_change_sale(sale,'packing','');
+ begin perform public.gstore_seller_change_sale(sale,'paid','early');raise exception 'COD marked paid before dispatch';exception when others then if sqlerrm not like '%after dispatch%' then raise;end if;end;
  perform public.gstore_seller_change_sale(sale,'shipped','COD-123');
  begin perform public.gstore_seller_change_sale(sale,'delivered','bad');raise exception 'Handed over without COD';exception when others then if sqlerrm not like '%Record collection%' then raise;end if;end;
  perform public.gstore_seller_change_sale(sale,'paid','cash');

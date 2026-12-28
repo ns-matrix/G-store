@@ -20,8 +20,8 @@
       history.replaceState(null,'',location.pathname+location.search);
       if(query.get('recovery')==='1'&&callback.get('type')==='recovery'&&callback.get('access_token')&&!callback.has('error')&&!callback.has('error_code')){
         saveSession(null);recoveryToken=callback.get('access_token');authMode='reset';message='Choose a new password for your G-store account.';
-      }else message=callback.has('error')||callback.has('error_code')||query.has('recovery')?'The authentication link is invalid or expired. Request a new email.':'Email confirmation completed. Sign in with your password.';
-    }else if(query.has('confirmed'))message='If you confirmed your email, sign in with your password.';
+      }else message=callback.has('error')||callback.has('error_code')||query.has('recovery')?'The authentication link is invalid or expired. Request a new email.':'Email confirmation completed. Use your password or request a fresh email code.';
+    }else if(query.has('confirmed'))message='If you confirmed your email, sign in with your password or request a fresh code.';
     else if(query.has('recovery'))message='Open the password reset link from your email or request a new one.';
 
   }

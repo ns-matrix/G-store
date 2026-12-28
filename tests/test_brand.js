@@ -27,7 +27,8 @@ for(const route of ['/','/shop','/builder','/gift-guide','/story','/admin','/acc
 const templates=path.resolve(__dirname,'../supabase/templates');
 for(const [name,subject] of Object.entries(JSON.parse(fs.readFileSync(templates+'/subjects.json')))){
  const markup=fs.readFileSync(templates+'/'+name+'.html','utf8');
- assert(subject.includes('G-store')&&markup.includes('G-store')&&markup.includes('Make every gift a little more you.')&&markup.includes('g-store-mail-v2.png')&&markup.includes('.ConfirmationURL')&&!/G[ ]store|giftoori|snehfetti/i.test(markup),name);
+ if(name==='confirmation')assert(markup.includes('{{ .Token }}'));
+ assert(subject.includes('G-store')&&markup.includes('G-store')&&markup.includes('Make every gift a little more you.')&&markup.includes('g-store-mail-v2.png')&&(name==='magic_link'?markup.includes('{{ .Token }}')&&!markup.includes('.ConfirmationURL'):markup.includes('.ConfirmationURL'))&&!/G[ ]store|giftoori|snehfetti/i.test(markup),name);
 }
 assert.equal(JSON.parse(fs.readFileSync(path.resolve(__dirname,'../manifest.webmanifest'))).short_name,'G-store');
 assert(!/snehfetti|giftoori/i.test(html));
