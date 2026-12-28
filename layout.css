@@ -263,3 +263,8 @@
 .product-grid>.product-card:only-child .product-body{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .product-grid>.product-card:only-child h3{min-height:0}
 .product-grid>.product-card:only-child .product-bottom{gap:10px;margin:0}
+.delivery-fields .address-tip,.address-pin .address-tip{font-size:12px;line-height:1.45;font-weight:400;color:#68534f}
+.address-pin .address-tip a{text-decoration:underline}
+.delivery-fields .address-error{font-size:14px;color:#98213c;font-weight:600;line-height:1.4}
+.delivery-fields [aria-invalid=true]{border-color:#98213c;box-shadow:0 0 0 1px #98213c;scroll-margin-block:110px}
+.address-pin .address-pin-actions [data-cloud="locate-address"]{color:#782e42;font-weight:600;background:#fff7ef}

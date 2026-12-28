@@ -110,7 +110,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.pexels.com https://usxrunyyvgvlvcfjgoyq.supabase.co; connect-src 'self' https://usxrunyyvgvlvcfjgoyq.supabase.co https://cdn.jsdelivr.net https://images.pexels.com data: blob:; font-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' blob: data:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.pexels.com https://usxrunyyvgvlvcfjgoyq.supabase.co; connect-src 'self' https://photon.komoot.io https://usxrunyyvgvlvcfjgoyq.supabase.co https://cdn.jsdelivr.net https://images.pexels.com data: blob:; font-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' blob: data:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
         }
       ]
     },

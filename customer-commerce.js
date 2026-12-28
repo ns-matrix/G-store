@@ -19,18 +19,40 @@ function addressData(d){
  const coord=v=>v===''||v==null?null:Number(v);
  return {recipient:String(d.recipient||'').trim(),phone:String(d.phone||'').trim(),address:String(d.address||'').trim(),city:String(d.city||'').trim(),state:String(d.state||'').trim(),pin:String(d.pin||'').trim(),lat:coord(d.lat),lng:coord(d.lng)};
 }
-function addressError(a,required=false){
- if(a.pin&&!/^[1-9][0-9]{5}$/.test(a.pin))return 'Enter a valid six-digit India PIN.';
- if(a.phone&&(!/^[+]?[0-9 ()-]{7,20}$/.test(a.phone)||a.phone.replace(/\D/g,'').length<7||a.phone.replace(/\D/g,'').length>15))return 'Enter a valid delivery phone.';
- if((a.lat===null)!==(a.lng===null)||a.lat!==null&&(!Number.isFinite(a.lat)||!Number.isFinite(a.lng)||Math.abs(a.lat)>90||Math.abs(a.lng)>180))return 'Choose valid map coordinates or clear the map pin.';
- if(required&&(!a.pin||a.recipient.length<2||!a.phone||a.address.length<5||a.city.length<2||a.state.length<2))return 'Complete the recipient, phone, street, city, state and PIN.';
- return '';
+// Match the server's trimmed character limits, including multi-byte names.
+function addressIssues(a,required=false){
+ const errors={},size=v=>Array.from(v).length;
+ if((required||a.recipient)&&(size(a.recipient)<2||size(a.recipient)>120))errors.recipient='Enter the recipient’s name (2–120 characters).';
+ if((required||a.phone)&&(!/^[+]?[0-9 ()-]{7,20}$/.test(a.phone)||!/^\d{7,15}$/.test(a.phone.replace(/\D/g,''))))errors.phone='Enter a delivery phone number with 7–15 digits.';
+ if((required||a.address)&&(size(a.address)<5||size(a.address)>350))errors.address='Complete the street address with your building and road (5–350 characters).';
+ if((required||a.city)&&(size(a.city)<2||size(a.city)>100))errors.city='Enter your city or district (2–100 characters).';
+ if((required||a.state)&&(size(a.state)<2||size(a.state)>100))errors.state='Enter your state (2–100 characters).';
+ if((required||a.pin)&&!/^[1-9][0-9]{5}$/.test(a.pin))errors.pin='Enter a six-digit delivery PIN.';
+ if((a.lat===null)!==(a.lng===null)||a.lat!==null&&(!Number.isFinite(a.lat)||!Number.isFinite(a.lng)||Math.abs(a.lat)>90||Math.abs(a.lng)>180)){
+  const key=a.lat===null||!Number.isFinite(a.lat)||Math.abs(a.lat)>90?'lat':'lng';
+  errors[key]='Enter both map coordinates or clear the pin.';
+ }
+ return errors;
 }
+function addressError(a,required=false){return Object.values(addressIssues(a,required))[0]||''}
 function profilePatch(a){return {delivery_recipient:a.recipient,delivery_phone:a.phone,delivery_address:a.address,delivery_city:a.city,delivery_state:a.state,delivery_pin:a.pin,delivery_lat:a.lat,delivery_lng:a.lng}}
 function fields(a={},required=false){
- const req=required?' required':'';
- const val=k=>E(a['delivery_'+k]??'');
- return '<div class="delivery-fields"><label>Recipient name<input name="recipient" autocomplete="shipping name" maxlength="120" value="'+E(a.delivery_recipient||a.display_name||'')+'"'+req+'></label><label>Delivery phone<input name="phone" type="tel" autocomplete="shipping tel" maxlength="20" value="'+val('phone')+'"'+req+'></label><label class="address-wide">House, building and street<textarea name="address" autocomplete="shipping street-address" maxlength="350" rows="2"'+req+'>'+val('address')+'</textarea></label><label>City / district<input name="city" autocomplete="shipping address-level2" maxlength="100" value="'+val('city')+'"'+req+'></label><label>State<input name="state" autocomplete="shipping address-level1" maxlength="100" value="'+val('state')+'"'+req+'></label><label>Delivery PIN<input name="pin" autocomplete="shipping postal-code" maxlength="6" pattern="[1-9][0-9]{5}" inputmode="numeric" value="'+val('pin')+'"'+req+'></label></div><div class="address-pin"><details class="address-coordinate-fields"><summary>Enter coordinates manually</summary><div class="delivery-fields"><label>Latitude<input name="lat" type="number" step="any" min="-90" max="90" value="'+val('lat')+'"></label><label>Longitude<input name="lng" type="number" step="any" min="-180" max="180" value="'+val('lng')+'"></label></div></details><div><strong>Map pin (optional)</strong><p class="form-note" data-pin-message>'+((a.delivery_lat!=null&&a.delivery_lng!=null)?'Map coordinates saved.':'Attach your current location to help the seller find your address.')+'</p></div><div class="address-pin-actions"><button type="button" class="chip" data-cloud="locate-address">Use current location</button><button type="button" class="chip" data-cloud="clear-address-pin">Clear pin</button></div></div>';
+ const prefix=required?'ship':'profile';
+ function field(key,title,attrs,wide=false){
+  const value=E(key==='recipient'?(a.delivery_recipient||a.display_name||''):a['delivery_'+key]);
+  const id=prefix+'-'+key,street=key==='address',manual=key==='lat'||key==='lng';
+  const common='name="'+key+'" '+attrs+' aria-describedby="'+id+'-error'+(street?' '+id+'-help':'')+'"'+(required&&!manual?' required':'');
+  const control=street?'<textarea '+common+' rows="2" placeholder="Flat 12, Rose Building, Main Road">'+value+'</textarea>':'<input '+common+' value="'+value+'">';
+  return '<label'+(wide?' class="address-wide"':'')+'>'+title+control+(street?'<small id="'+id+'-help" class="address-tip">Include flat or house number and street · minimum 5 characters.</small>':'')+'<small data-address-error="'+key+'" id="'+id+'-error" class="address-error" role="alert" hidden></small></label>';
+ }
+ const pin=a.delivery_lat!=null&&a.delivery_lng!=null;
+ return '<div class="delivery-fields">'+field('recipient','Recipient name','autocomplete="shipping name" maxlength="120"')+
+ field('phone','Delivery phone','type="tel" autocomplete="shipping tel" maxlength="20"')+'</div>'+
+ '<div class="address-pin"><div class="address-pin-actions"><button type="button" class="chip" data-cloud="locate-address">Use current location</button><button type="button" class="chip" data-cloud="clear-address-pin">Clear pin</button></div>'+
+ '<p class="form-note" data-pin-message role="status">'+(pin?'Map pin saved. Confirm the street and flat number.':'Optional · Fill nearby address details from GPS.')+'</p>'+
+ '<small class="address-tip">Tapping location shares rounded coordinates with Photon. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>.</small>'+
+ '<details class="address-coordinate-fields"><summary>Enter coordinates manually</summary><div class="delivery-fields">'+field('lat','Latitude','type="number" step="any" min="-90" max="90"')+field('lng','Longitude','type="number" step="any" min="-180" max="180"')+'</div></details></div>'+
+ '<div class="delivery-fields">'+field('address','House, building and street','autocomplete="shipping street-address" maxlength="350"',true)+field('city','City / district','autocomplete="shipping address-level2" maxlength="100"')+field('state','State','autocomplete="shipping address-level1" maxlength="100"')+field('pin','Delivery PIN','autocomplete="shipping postal-code" maxlength="6" pattern="[1-9][0-9]{5}" inputmode="numeric"')+'</div>';
 }
 function deliveryResult(r){
  if(r?.eligible===true){const min=Number(r.min_days),max=Number(r.max_days);return {ok:true,dates:[],message:'Delivery available · estimated '+(min===max?min:min+'–'+max)+' day'+(max===1?'':'s')+'. Final date and shipping confirmed by the store.'};}
@@ -80,7 +102,7 @@ function billHTML(b){
   '<div class="doc-payment"><b>'+E(pretty(s.payment))+' at issue</b>'+(method?' · '+E(method):'')+credit+'</div>'+
   '<footer>Thank you for choosing G-store.<small>Seller-issued document. Not a GST tax invoice.</small></footer></section>';
 }
-const api={addressData,addressError,profilePatch,fields,deliveryResult,reviewHTML,progressHTML,paymentName,date,ordersHTML,billHTML};
+const api={addressData,addressIssues,addressError,profilePatch,fields,deliveryResult,reviewHTML,progressHTML,paymentName,date,ordersHTML,billHTML};
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.GStoreCommerce=api;
 })(typeof window!=='undefined'?window:null);
