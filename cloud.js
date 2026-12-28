@@ -59,7 +59,7 @@
     const old=read('liveCatalog',false);
     window.CloudStore.live=rows.length>0||settings.sample_mode===false;save('liveCatalog',window.CloudStore.live);
     catalog=window.CloudStore.live?rows:CATALOG.slice();
-    if(old!==window.CloudStore.live){cart=[];wish=[];save('wishlist',wish);coupon='';builder.items=[];selection={variant:'',addons:[],image:0,mode:'studio'};persistCart();save('coupon','')}
+    if(old!==window.CloudStore.live){cart=[];wish=[];save('wishlist',wish);coupon='';builder.items=[];selection={variant:'',addons:[],image:0,mode:'auto'};persistCart();save('coupon','')}
     if(window.CloudStore.live){
       cart=cart.filter(l=>l.type==='builder'?l.items.every(s=>variant(s)):!!variant(l.sku));builder.items=builder.items.filter(s=>variant(s));persistCart();
       ADDONS.splice(0,ADDONS.length);coupons=[];

@@ -24,6 +24,7 @@ document.querySelector('#test-layout').addEventListener('click',async function()
    report.textContent='Testing '+option.textContent+' · '+count+' checked';
    await new Promise(resolve=>{frame.addEventListener('load',resolve,{once:true});frame.src=option.value});
    const doc=frame.contentDocument;
+   // Wait for rendered text and fonts before comparing layout bounds.
    await doc.fonts.ready;
    for(const w of widths){
     frame.width=w;await paint();
