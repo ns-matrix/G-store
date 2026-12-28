@@ -31,7 +31,7 @@ function pageHTML(route,rows,settings,ok,query={}){
  }else if(Object.hasOwn(staticPages,route)){
   noindex=route==='/bulk';
   page=staticPages[route];if(route==='/'||route==='/shop'){
-   body='<p>'+escape(page.text)+'</p><p>'+escape(!ok?'Collection temporarily unavailable.':live?'Verified product collection.':'Browse our illustrative gift collection while we prepare real inventory.')+'</p><ul>'+list.map(p=>'<li><a href="'+href(p)+'">'+escape(p.name)+'</a><p>'+escape(p.description)+'</p></li>').join('')+'</ul><a href="/builder">Build your own gift hamper</a>';
+   body='<p>'+escape(page.text)+'</p><p>'+escape(!ok?'Collection temporarily unavailable.':live?(list.some(seo.eligible)?'Explore the collection.':'Visit the shop for the latest previews.'):'Browse our illustrative gift collection while we prepare real inventory.')+'</p><ul>'+list.filter(p=>!live||seo.eligible(p)).map(p=>'<li><a href="'+href(p)+'">'+escape(p.name)+'</a><p>'+escape(p.description)+'</p></li>').join('')+'</ul><a href="/builder">Build your own gift hamper</a>';
    schema=seo.schema(route,null,settings,base);
   }else if(route==='/gift-guide')body=seo.guide;
   else body='<p>'+escape(page.text)+'</p><a href="/shop">Explore gifts</a>';

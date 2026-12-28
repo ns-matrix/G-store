@@ -6,6 +6,8 @@ const real={name:'Birthday box',sku:'BD',slug:'birthday',price:650,stock:2,descr
 const draft={...real,slug:'trial',description:'Gift sample card for a test'};
 const rows=[real,draft];
 const sitemap=makeSitemap(rows);
+const main=pageHTML('/',rows,{},true).template.split('<main')[1].split('</main>')[0];
+assert(main.includes('Birthday box')&&!main.includes(draft.description));
 assert(sitemap.includes('/gift-guide')&&sitemap.includes('/gifts/birthday'));
 for(const path of ['/bulk','/gifts/trial','/admin','/account','/checkout','/track']){
  assert(!sitemap.includes(path));assert(pageHTML(path,rows,{},true).noindex);
