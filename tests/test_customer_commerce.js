@@ -24,3 +24,10 @@ assert.match(c.progressHTML('packing'),/Packing/);assert.match(c.progressHTML('s
 assert.match(c.progressHTML('quoted',true),/Quoted/);assert.match(c.progressHTML('cancelled'),/Order cancelled/);
 assert.match(c.billHTML({bill_no:1,kind:'receipt',snapshot:{order_no:1,items:order.items,total:125,customer:{name:'<img>'}}}),/&lt;img&gt;/);
 console.log('PASS customer address, eligibility, order progress, payment display, private document and verified-review presentation');
+const unpaid={...order,status:'confirmed',payment:'unpaid',payment_method:'upi_manual',seller_upi_id:'qa@fixture',bills:[]};
+const show=props=>c.ordersHTML([{...unpaid,...props}]);
+assert.match(show({}),/data-upi-qr="upi:\/\/pay\?pa=qa%40fixture&amp;pn=G-store&amp;cu=INR&amp;am=125.00/);
+for(const props of [{status:'cancelled'},{payment:'paid'},{upi_submission:{status:'pending'}},{payment_method:'cod'}])assert.doesNotMatch(show(props),/data-upi-qr/);
+assert.match(show({upi_submission:{status:'rejected',review_note:'<verify>'}}),/&lt;verify&gt;/);
+assert.match(show({status:'shipped',payment_method:'cod',delivery_code:'002345'}),/Due at delivery.*002345/);
+assert.doesNotMatch(show({status:'delivered',delivery_code:'002345'}),/002345/);

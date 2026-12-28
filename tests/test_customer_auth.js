@@ -19,3 +19,36 @@ click('auth-resend');assert(cloud.accountHTML().includes('id="cloud-resend"'));
 click('auth-forgot');assert(cloud.accountHTML().includes('id="cloud-forgot"'));
 assert(!cloud.settings.requests_open);
 console.log('PASS: customer registration, sign-in, resend, separate admin gate and closed order requests');
+click('auth-signin');
+assert.match(cloud.accountHTML(),/Continue with email OTP/);
+assert.doesNotMatch(cloud.adminHTML(),/auth-code/);
+click('auth-code');
+assert.match(cloud.accountHTML(),/cloud-code-send/);
+context.document.querySelectorAll=()=>[];
+const submit=(id,fields)=>new Promise(resolve=>{
+ listeners.submit({target:{id,elements:fields},preventDefault(){},stopImmediatePropagation(){}});
+ setImmediate(resolve);
+});
+(async()=>{
+ const email='qa@example.invalid',calls=[];
+ const user={email,id:'fixture',email_confirmed_at:'2026-12-27'};
+ context.fetch=async(url,init)=>{
+  const data=init.body?JSON.parse(init.body):{};
+  calls.push({url,data});
+  const payload=url.endsWith('/verify')?{user,access_token:'mock',expires_in:3600}:url.endsWith('/user')?user:url.includes('gstore_customer_accounts')?[{email,verified_at:user.email_confirmed_at}]:url.endsWith('gstore_is_admin')?false:{};
+  return {ok:true,text:async()=>JSON.stringify(payload)};
+ };
+ await submit('cloud-code-send',{email:{value:email}});
+ assert.match(cloud.accountHTML(),/one-time-code/);
+ assert.match(calls[0].url,/auth\/v1\/otp\?/);
+ assert.equal(calls[0].data.email,email);
+ await submit('cloud-code-verify',{code:{value:'001234'}});
+ assert.deepEqual(calls[1].data,{type:'email',email,token:'001234'});
+ assert(calls.some(c=>c.url.includes('gstore_customer_accounts')));
+ Object.assign(cloud.settings,{requests_open:true,delivery_configured:true,cod_enabled:true,upi_ready:true});
+ context.cart.push({});cloud.live=true;context.rupee=String;context.calc=()=>({subtotal:250});
+ context.window.GStoreCommerce=require('../customer-commerce.js');
+ assert.match(cloud.requestHTML(),/value="cod".*value="upi_manual"/);
+ cloud.settings.cod_enabled=false;assert.doesNotMatch(cloud.requestHTML(),/value="cod"/);
+ console.log('PASS simulated OTP and verified checkout methods');
+})().catch(e=>{console.error(e);process.exitCode=1});

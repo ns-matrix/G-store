@@ -34,23 +34,18 @@
   function update(){
     const widget=document.getElementById('store-connection');
     if(!widget)return;
-    const label=widget.dataset.state==='connected'?'Online payment ready':widget.dataset.state==='unverified'?'Payment service reachable; verification unavailable':'Online payment unavailable';
+    const label=widget.dataset.state==='connected'?'Online payment ready':widget.dataset.state==='unverified'?'Direct UPI · seller verification':'Online payment unavailable';
     widget.setAttribute('aria-label',label);
     widget.title=label;
     const code=document.getElementById('store-status-code');
     if(code)code.textContent=label;
   }
-  let healthBusy=false;
-  async function updatePayment(){
+  function updatePayment(){
     const widget=document.getElementById('store-connection');
-    if(!widget||healthBusy)return;
-    healthBusy=true;
-    try{
-      const response=await fetch('/api/gateway-health',{cache:'no-store',credentials:'omit',headers:{Accept:'application/json'}});
-      const data=response.ok?await response.json():null;
-      widget.dataset.state=paymentState(data);
-    }catch{widget.dataset.state='unavailable'}
-    finally{healthBusy=false;update()}
+    if(!widget)return;
+    const cfg=root.CloudStore?.settings;
+    widget.dataset.state=root.navigator?.onLine!==false&&cfg?.requests_open&&cfg?.upi_ready?'unverified':'unavailable';
+    update();
   }
   function updateChecklist(form){
     if(!form?.elements)return;
@@ -64,9 +59,9 @@
     const help=form.querySelector('[data-launch-guidance]');
     if(help)help.textContent=v.ready?'Ready to accept customer order requests.':v.data.requests_open?'Complete all requirements before opening order requests.':'You can save these settings as a draft while order requests are paused.';
   }
-  document.addEventListener('heartcraft:render',()=>{update();updateChecklist(document.getElementById('cloud-settings'));});
+  document.addEventListener('heartcraft:render',()=>{updatePayment();updateChecklist(document.getElementById('cloud-settings'));});
   document.addEventListener('DOMContentLoaded',()=>{updatePayment();root.setInterval(updatePayment,60000)});
   for(const type of ['input','change'])document.addEventListener(type,e=>{const f=e.target.closest?.('#cloud-settings');if(f)updateChecklist(f);});
-  root.addEventListener('online',update);
-  root.addEventListener('offline',update);
+  root.addEventListener('online',updatePayment);
+  root.addEventListener('offline',updatePayment);
 })(typeof window!=='undefined'?window:null);
