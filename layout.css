@@ -268,3 +268,15 @@
 .delivery-fields .address-error{font-size:14px;color:#98213c;font-weight:600;line-height:1.4}
 .delivery-fields [aria-invalid=true]{border-color:#98213c;box-shadow:0 0 0 1px #98213c;scroll-margin-block:110px}
 .address-pin .address-pin-actions [data-cloud="locate-address"]{color:#782e42;font-weight:600;background:#fff7ef}
+
+/* Checkout and seller dispatch board */
+.order-progress.auto-steps{grid-template-columns:repeat(5,minmax(0,1fr))}
+.dispatch-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-block:14px}
+.dispatch-board>div{background:#fffaf3;color:#782e42;border:1px solid #e6d6ca;border-radius:14px;padding:14px;display:grid;gap:4px}
+.dispatch-board b{font-size:24px;font-variant-numeric:tabular-nums}
+.dispatch-board small{font-size:13px}
+.dispatch-line{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #e6d6ca;overflow-wrap:anywhere}
+.dispatch-line a,.seller-orders-focus a{color:#782e42;text-decoration:underline}
+.order-guide{line-height:1.6;display:grid;gap:10px;padding-inline-start:22px}
+.seller-fold details{margin-block:12px}
+@media(max-width:560px){.dispatch-board{grid-template-columns:repeat(2,minmax(0,1fr))}.customer-order-card .order-progress.auto-steps li{font-size:10px;overflow-wrap:anywhere}.order-progress.auto-steps{margin-inline:-5px}}

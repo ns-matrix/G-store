@@ -65,7 +65,7 @@ Model geometry uses the supplied GLB via the pinned Three.js viewer and needs We
 ## Launch gates
 
 - Real inventory, merchant business/contact information, commercial policies, food/product disclosures, delivery coverage and final shipping prices.
-- Transactional order/status/bill email delivery is not active. Supabase Gmail SMTP currently sends Auth/security messages only; a protected sender integration is required for order events. No Gmail app password or provider token is stored in the repository or available to this deployment task. Until wired, admins can use branded email drafts, and customers can track orders in their account. Customer checkout records a payment preference only; it does not charge, reserve stock or confirm shipment. Order requests remain closed until the seller deliberately opens them.
+- Sign-in SMTP is separate from the transactional sender. See the order email setup below.
 - Admin password security/MFA, rate limiting, review of project security and end-to-end testing with the actual administrator.
 - Verify Vercel commercial hosting eligibility; Hobby is personal/non-commercial. A Supabase Free project can pause with inactivity.
 - No domain or hosting-plan purchase was made.
@@ -120,11 +120,18 @@ The Seller studio includes **Brand & stationery**: approved logo downloads (full
 
 ## Verified checkout and handover
 
-1. Deploy the migrations through `20270104_payment_review_guards.sql`. Use the confirmation and magic-link templates in `supabase/templates` with the subjects in `subjects.json`. Both need the Supabase token field. Keep email confirmation enabled.
-2. Buyers sign in or verify a one-time email code, enter a delivery phone and address, and choose COD or direct UPI. The phone is for delivery. The store does not send SMS codes.
-3. In Orders, check the request and agree on delivery costs. Set it to Quoted, then convert it once to reserve stock. The buyer can follow the order under My orders.
-4. For UPI, the buyer opens the app or scans the order QR and submits a reference. Match the exact credit and reference in the merchant bank app before recording payment. Reject a mismatch with a reason. Resolve open UPI sales before changing the payee.
-5. Pack the order, then enter its dispatch reference. For COD, record cash at delivery. Ask for the six-digit handover code displayed under My orders only when handing over the package. Never ask for a sign-in OTP or UPI PIN.
-6. Issue the bill or paid receipt in Orders. Buyers can print these privately. Refund entries record money returned externally.
+Apply migrations through `20270106_seller_fee_gate.sql`. Keep signup email verification enabled. Stock, price, coverage, payment state and order ownership are checked on the server.
 
-The rollback fixture in `tests/test_customer_commerce.sql` exercises both payment paths with temporary records. Use an isolated test database when real orders are in progress. The fixture sends no email and transfers no money.
+1. Default seller review. In Orders, agree delivery charges, set the request to Quoted, enter the agreed fee and approve for payment. The buyer has 24 hours to submit a UPI reference. For automatic checkout approval, open Settings, save a delivery fee in whole rupees, then enable automatic approval. Changing the fee switches back to seller review. Automatic reservations allow 60 minutes.
+2. The buyer opens My orders and pays the full amount or just the delivery fee for COD. Pending UPI references stop expiry. Unsubmitted reservations expire on a five-minute sweep. Check bank credits promptly. Never accept screenshots as proof. If a late transfer arrives after expiry, reconcile it directly before any further payment.
+3. Match the exact amount and reference to a bank credit. Enter the reference and verify the fee or full payment. Reject a mismatch with a correction note. Check outstanding orders before changing the merchant payee.
+4. Confirmation produces a printable invoice and a receipt for the amount verified. Mark Packing, Packed, then Shipped with a tracking reference. The signed-in buyer sees a private six-digit code. Collect the COD balance once and record it with a reference. Check the delivery code at handover. Never ask for a bank PIN or login code. Refund records require a separate external transfer.
+5. In Orders, expand Delivery board to see active orders grouped by PIN. Map links use optional buyer-provided coordinates. The board covers the latest 500 orders.
+
+### Order email setup
+
+Set GMAIL_USER and a new GMAIL_APP_PASSWORD as sensitive production environment variables on Vercel, then redeploy. Do not put either credential in the repository. Seller actions trigger the /api/order-mail sender. It uses the seller session and a restricted RPC to claim queued events. It never takes addresses or contents from client input. The confirmation email includes the issued invoice and receipt inline, with a link to print. Dispatch links to the private tracking page. The handover code stays out of email.
+
+If mail is unavailable the sale still commits. Orders → Order emails → Send queued emails processes up to four due events per call. Failed attempts become eligible after five minutes and retry on another eligible seller action or manual send. SMTP acceptance does not guarantee inbox delivery.
+
+Run node tests/test_order_flow.js and node tests/test_customer_commerce.js. The SQL integration fixture tests/test_verified_checkout.sql uses synthetic data and rolls back. Run in a test database with an empty email queue.
