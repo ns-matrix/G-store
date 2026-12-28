@@ -1,6 +1,10 @@
-# Giftoori — G-store
+# SNEHFETTI — G-store
 
-**Make every gift a little more you.**
+**A little love in every box.**
+
+![SNEHFETTI gift box](assets/brand/snehfetti-banner.webp)
+
+[Brand studio](https://g-store-bice.vercel.app/assets/brand/kit/preview.html) · [Brand kit](https://g-store-bice.vercel.app/assets/brand/kit/snehfetti-brand-kit.zip)
 
 Live preview: https://g-store-bice.vercel.app/  
 Secure administration: https://g-store-bice.vercel.app/admin
@@ -15,11 +19,11 @@ python -m http.server 8080
 
 Use http://localhost:8080. Local static hosting uses hash routes; Vercel clean URLs and server-rendered SEO are implemented by `api/render.js` and `vercel.json`.
 
-## Dedicated Giftoori Supabase setup
+## Dedicated SNEHFETTI Supabase setup
 
-The restored former WACAM project has been renamed **Giftoori** and is dedicated to the store. The migration in `supabase/migrations/20261225_giftoori.sql` adds the initial store tables, private admin allowlist, capture bucket and approved-media bucket; `20261225_seller_operations.sql` adds seller records. `20261225_giftoori_dedicated_project.sql` retires 37 legacy CRM tables, 40 functions, the old signup trigger and legacy storage policies. The existing verified administrator and all Giftoori records remain intact. The new customer signup trigger creates a store-only account record with owner/admin read isolation. The API key is publishable, never privileged.
+The restored former WACAM project is dedicated to the store. The migration in `supabase/migrations/20261225_giftoori.sql` adds the initial store tables, private admin allowlist, capture bucket and approved-media bucket; `20261225_seller_operations.sql` adds seller records. `20261225_giftoori_dedicated_project.sql` retires 37 legacy CRM tables, 40 functions, the old signup trigger and legacy storage policies. The existing verified administrator and all SNEHFETTI records remain intact. The new customer signup trigger creates a store-only account record with owner/admin read isolation. The API key is publishable, never privileged.
 
-Sign in at `/admin` using the authorized, verified store administrator account. Customers can register, sign in and resend verification from `/account`; customer email confirmation is configured in Supabase Auth. Auth signup and email confirmation are enabled. The Site URL is `https://g-store-bice.vercel.app` and the exact redirect URL `https://g-store-bice.vercel.app/account?confirmed=1` is authorized. Custom Gmail SMTP is enabled with the Giftoori sender name and port 587. On 27 Dec 2026 a Supabase magic-link email was sent to the authorized administrator and received in Gmail's inbox; no sign-in link was used or password changed. Branded signup confirmation and password reset templates have been saved. Gmail is suitable for initial low-volume testing; plan for a dedicated transactional sender as volume grows. Full external customer signup and the storefront password-recovery UI still require end-to-end verification and implementation respectively. Never put SMTP app passwords in this repository. All three empty retired CRM storage buckets have been deleted. Only `gstore-captures` (private) and `gstore-public` (public approved media) remain.
+Sign in at `/admin` using the authorized, verified store administrator account. Customers can register, sign in and resend verification from `/account`; customer email confirmation is configured in Supabase Auth. Auth signup and email confirmation are enabled. The Site URL is `https://g-store-bice.vercel.app` and the exact redirect URL `https://g-store-bice.vercel.app/account?confirmed=1` is authorized. Custom Gmail SMTP is enabled with the SNEHFETTI sender name and port 587. On 27 Dec 2026 a Supabase magic-link email was sent to the authorized administrator and received in Gmail's inbox; no sign-in link was used or password changed. Branded signup confirmation and password reset templates have been saved. Gmail is suitable for initial low-volume testing; plan for a dedicated transactional sender as volume grows. Full external customer signup and the storefront password-recovery UI still require end-to-end verification and implementation respectively. Never put SMTP app passwords in this repository. All three empty retired CRM storage buckets have been deleted. Only `gstore-captures` (private) and `gstore-public` (public approved media) remain.
 
 Customer registration is enabled in the store database. Order requests remain separately closed until the seller provides real support and delivery terms and deliberately enables requests. No actual online payment is collected.
 
@@ -46,7 +50,7 @@ Sign in at `/admin` using the existing authorized Supabase administrator. The se
 - **Billing & print:** after completing the business profile, issue immutable numbered order bills or paid receipts; customers can print or save issued documents as PDF from order tracking. These are not GST tax invoices or courier-issued shipping labels.
 - **Settings:** seller billing identity plus public support/delivery terms. Customer registration is enabled; order requests are independently gated, and online payment is not configured.
 
-Database migration: `supabase/migrations/20261225_seller_operations.sql`. Adds private seller customers, business profile, sales ledger, events and issued bills; all new tables/RPCs are restricted to the existing Giftoori admin allowlist. The legacy CRM schema and signup trigger were retired; the existing merchant account was preserved. The seller records are not cached in local storage. Public payments and automated shipping are not connected. Manual actions record external events, not financial transfers.
+Database migration: `supabase/migrations/20261225_seller_operations.sql`. Adds private seller customers, business profile, sales ledger, events and issued bills; all new tables/RPCs are restricted to the existing SNEHFETTI admin allowlist. The legacy CRM schema and signup trigger were retired; the existing merchant account was preserved. The seller records are not cached in local storage. Public payments and automated shipping are not connected. Manual actions record external events, not financial transfers.
 
 Model geometry uses the supplied GLB via the pinned Three.js viewer and needs WebGL; original photographs remain the fallback. No uploaded photos, products or orders are invented. Overview and tables use the newest 500 records (events up to 1000); pagination is a future scaling improvement.
 
@@ -74,7 +78,7 @@ The FamApp endpoint used by the small storefront status indicator is a fixed, re
 
 The client now discards a revoked Supabase session when `/auth/v1/user` or an authenticated REST request reports `Session not found`, and requests a fresh sign-in. This is the cause of the prior session-ID error: the JWT referred to a Supabase auth session row that no longer existed. Supabase's current security advisor still reports **Leaked Password Protection Disabled**; enable it in the Supabase Auth password security settings before a public signup launch.
 
-The `20261227_rls_policy_plan.sql` migration combines public/admin product reads and wraps customer/admin identity lookups so Supabase can evaluate them once per query. It was applied to the dedicated Giftoori Supabase project and rechecked with the project advisor.
+The `20261227_rls_policy_plan.sql` migration combines public/admin product reads and wraps customer/admin identity lookups so Supabase can evaluate them once per query. It was applied to the dedicated SNEHFETTI Supabase project and rechecked with the project advisor.
 
 ## Tests
 
@@ -89,18 +93,18 @@ node --check studio-ui.js
 
 The Playwright scripts in tests/ cover the original demo flow and motion. Run with a local HTTP server and a working Chromium installation. The original design and supplied project specifications remain under docs/. Pexels photo credits remain accessible in the storefront.
 
-### Giftoori identity and email preferences (27 Dec 2026)
-The supplied brand identity is applied across storefront, seller sign-in, admin/printed bills, favicon and email artwork: deep burgundy #782E42, ivory #FAF5EB, champagne gold #C5A46D, blush #E7C2C6 and espresso #292321. The brand banner and generated ribbon-G mark are optimized WebP/PNG files; app icons are generated in multiple PNG sizes. The local fonts are OFL-licensed (licenses in assets/fonts). Product cutouts now load as separate WebP assets, video and intro are opt-in, and Three.js is imported only when a product/hamper 3D studio or signed-in seller workspace is visible. Public HTML has a short CDN cache; private and failed catalog responses remain uncached.
+### SNEHFETTI identity and email preferences (27 Dec 2026)
+The supplied brand identity is applied across storefront, seller sign-in, admin/printed bills, favicon and email artwork: mulberry #5C1E33, warm ivory #FAF6F0, champagne gold #C9A66B, pistachio sage #7D8E74 and charcoal espresso #231F1E. The brand banner and generated Ribbon-S mark are optimized WebP/PNG files; app icons are generated in multiple PNG sizes. The local fonts are OFL-licensed (licenses in assets/fonts). Product cutouts now load as separate WebP assets, video and intro are opt-in, and Three.js is imported only when a product/hamper 3D studio or signed-in seller workspace is visible. Public HTML has a short CDN cache; private and failed catalog responses remain uncached.
 
 The account screen supports forgot password using the Supabase Auth recovery flow. Allowlist the exact `https://g-store-bice.vercel.app/account?recovery=1` recovery redirect in Supabase; the callback clears the fragment, uses a memory-only recovery token, updates the Supabase password, and returns to sign-in. Test the flow with a dedicated QA account before public launch.
 
-`supabase/migrations/20261227_giftoori_email_preferences.sql` adds optional marketing consent (default off). Only verified account owners can change their own subscription status. Customers can unsubscribe in My account and the admin can read consent status in the registered accounts table. Essential security and transactional email is separate. No promotional mailing campaign or newsletter sender has been connected. If one is added, respect consent and include an actual unsubscribe link and headers. The email HTML templates in `supabase/templates/` are for hosted Supabase Auth; their logo is served from the deployed Giftoori origin. Gmail remains an initial low-volume sender, not a high-volume transactional provider.
+`supabase/migrations/20261227_giftoori_email_preferences.sql` adds optional marketing consent (default off). Only verified account owners can change their own subscription status. Customers can unsubscribe in My account and the admin can read consent status in the registered accounts table. Essential security and transactional email is separate. No promotional mailing campaign or newsletter sender has been connected. If one is added, respect consent and include an actual unsubscribe link and headers. The email HTML templates in `supabase/templates/` are for hosted Supabase Auth; their logo is served from the deployed SNEHFETTI origin. Gmail remains an initial low-volume sender, not a high-volume transactional provider.
 
-### Brand & stationery (approved ribbon G)
+### Brand & stationery (Ribbon S)
 
 The Seller studio includes **Brand & stationery**: approved logo downloads (full colour, four mono variants, wordmark, website/email logos and favicon/app icons), preview and print-ready PDF downloads, custom A6 thank-you card printing, and order-aware thank-you, confirmation, dispatch, payment and delivery customer email drafts. The order-details page opens this workspace with the selected sale. Drafts are reviewed and sent manually; the existing Supabase Gmail SMTP integration handles account/security emails. The five auth templates use the new versioned email logo.
 
-* Brand kit: `/assets/brand/kit/giftoori-brand-kit.zip`
+* Brand kit: `/assets/brand/kit/snehfetti-brand-kit.zip`
 * Press artwork: 85 × 55 mm business card, 105 × 148 mm thank-you card, 50 × 80 mm gift tag (3 mm bleed, PDF TrimBox), A4 sticker sheet and letterhead, and brand guide.
 * Print at 100%; gold is a digital colour, not a foil or CMYK separation. The current Vercel store URL is used; no invented contact details. Rebuild PDF artwork with `python scripts/generate_brand_print.py` (ReportLab and ImageMagick).
 * Store-generated bills and paid receipts remain immutable historical data snapshots, not GST tax invoices. Private order details are never embedded into public kit files.

@@ -42,5 +42,5 @@ async function mount(root,source){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-model-camera]');if(b&&active?.root===b.closest('[data-seller-model-root]'))camera(active,b.dataset.modelCamera)});
 document.addEventListener('heartcraft:render',()=>{if(active&&!active.root.isConnected)dispose()});
-window.GiftooriModel={mount,dispose};
+window.SNEHFETTIModel={mount,dispose};
 const first=document.querySelector('[data-seller-model-root][data-model-url]');if(first?._pendingModel||first?.dataset.modelUrl)mount(first,first._pendingModel||first.dataset.modelUrl);

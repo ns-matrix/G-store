@@ -139,6 +139,11 @@
   ],
   "redirects": [
     {
+      "source": "/assets/brand/kit/giftoori-brand-kit.zip",
+      "destination": "/assets/brand/kit/snehfetti-brand-kit.zip",
+      "permanent": true
+    },
+    {
       "source": "/index.html",
       "destination": "/",
       "permanent": true

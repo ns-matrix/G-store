@@ -1,4 +1,4 @@
-# Giftoori discovery and search monitoring
+# SNEHFETTI discovery and search monitoring
 
 ## Publish genuine listings
 

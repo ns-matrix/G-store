@@ -9,7 +9,7 @@
  }catch{}
  const box=document.createElement('aside');
  box.className='gift-choice';box.hidden=true;box.setAttribute('aria-label','Cookie settings');
- box.innerHTML=`<div class="choice-heading"><span class="choice-box" aria-hidden="true"><i></i><b></b><em>♥</em></span><div><small>GIFTOORI</small><h2>Remember your favourites?</h2></div></div>
+ box.innerHTML=`<div class="choice-heading"><span class="choice-box" aria-hidden="true"><i></i><b></b><em>♥</em></span><div><small>SNEHFETTI</small><h2>Remember your favourites?</h2></div></div>
  <p>We use essential storage for sign-in and your bag. May we also remember your last four viewed gifts on this device? Change this anytime in Cookie settings.</p>
  <div><button type="button" data-save="no">Essentials only</button><button type="button" data-save="yes">Allow recent gifts</button></div>`;
  document.body.append(box);
