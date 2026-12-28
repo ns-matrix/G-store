@@ -140,8 +140,13 @@
   "redirects": [
     {
       "source": "/assets/brand/kit/giftoori-brand-kit.zip",
-      "destination": "/assets/brand/kit/snehfetti-brand-kit.zip",
+      "destination": "/assets/brand/kit/g-store-brand-kit.zip",
       "permanent": true
+    },
+    {
+      "source": "/assets/brand/kit/snehfetti-brand-kit.zip",
+      "destination": "/assets/brand/kit/g-store-brand-kit.zip",
+      "permanent": false
     },
     {
       "source": "/index.html",

@@ -30,7 +30,7 @@
   const status={gateway,validateSettings,publicStatus,paymentState};
   if(typeof module==='object'&&module.exports)module.exports=status;
   if(!root)return;
-  root.SNEHFETTIStatus=status;
+  root.GStoreStatus=status;
   function update(){
     const widget=document.getElementById('store-connection');
     if(!widget)return;

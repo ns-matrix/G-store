@@ -1,15 +1,26 @@
-# SNEHFETTI
+# G store — brand and launch plan
 
-A little love in every box.
+## Identity
+- **G store** uses the original open ribbon-G monogram and the original palette. Keep the space and lowercase “store” in all public copy.
+- **Make every gift a little more you.** Personal selection, custom packaging and product inspection are the value proposition.
+- Warm cream, deep wine, blush and elegant editorial serif typography; photographic products, real textures, understated motion and a gift-bow monogram.
+- Audience: India-first, occasion-led gifting; Valentine’s, birthdays, anniversaries, thank-you gifts and custom hamper buyers.
 
-The name combines Sneha, the Sanskrit word for love and affection, and confetti, a celebration. The Ribbon S uses mulberry and champagne with diamond sparkles. The wordmark uses Bodoni Moda, with DM Sans for supporting copy.
+## Store address
+The storefront remains at https://g-store-bice.vercel.app/. No new domain was registered.
 
-## Artwork
+## SEO plan
+Focus on useful search-intent landing pages: personalised gifts, build-your-own hamper, chocolate and teddy hamper, rose and teddy bouquet, jewellery keepsake box, birthday and anniversary gift ideas. Publish real product details rather than keyword stuffing; verified descriptions, original photos, accurate alt text, product-specific titles and canonical URLs. Add occasion collection pages once real products exist.
 
-Use the outlined lockups in assets/brand/kit. The single-colour SVG is the foil stamping reference. Request a printer proof for any metallic treatment. The packaging photographs illustrate the design direction.
+After registering a custom domain: update canonical host and sitemap; redirect previous host; verify Search Console and submit the sitemap; inspect indexing; add privacy/returns/support and real merchant details; configure analytics with consent as applicable. Do not claim ranking guarantees or index illustrative sample product detail pages.
 
-## Store operations
+## Cost and production notes
+- Vercel Hobby preview $0; commercial usage requires an appropriate eligible plan, with Pro listed at $20/month before tax and usage as of the research date. No plan changed.
+- Dedicated Supabase project restored; free projects may pause with low activity. The former CRM application schema and three empty storage buckets have been removed. Customer signup and email confirmation are enabled, and the production site URL and exact account confirmation redirect are configured. Gmail SMTP is configured and passed an administrator inbox delivery test on 27 Dec 2026. Branded signup and password-recovery templates are saved. Test a real external customer signup before public launch, complete the storefront recovery flow, and consider dedicated transactional email for higher volume.
+- Automatic true photo-to-mesh reconstruction needs a reconstruction worker or approved provider, separate from photo-spin functionality. Do not present photo relief as genuine photogrammetry.
 
-The production origin stays at https://g-store-bice.vercel.app/ to preserve links, authentication redirects and the verified search property. Never change customer session, consent or bag storage keys during visual updates. Existing issued billing snapshots keep their seller details.
+## Visual identity refresh
+The uploaded identity board is authoritative: #782E42 burgundy, #FAF5EB ivory, #C5A46D champagne, #E7C2C6 blush, #292321 espresso; the ribbon-G monogram, wordmark and slogan are consistent on public pages, admin and email. Brand assets are under assets/brand. Mobile favicons and social preview use the same identity. Optional marketing updates require explicit consent, which can be revoked in the customer account. Authentication and security emails are not marketing. Launch checklist: verify a dedicated external customer signup and recovery end to end, then confirm fulfilment/support details before opening order requests; do not send promotional email until the consent-aware sender is implemented.
 
-Run the print generator with ReportLab and ImageMagick, then use sh scripts/pack-brand.sh. Review the previews in Brand & stationery. The account email sources live in supabase/templates and must also be saved in the project's authentication email settings. Transactional seller emails are drafts. No marketing subscription is implied.
+## Approved identity exports — 27 Dec 2026
+The exact user-approved open-center ribbon-G artwork is the source for the versioned web/email/favicon variants and full/monochrome/logo wordmark downloads. Digitally printable artwork and brand guide are in `assets/brand/kit/`; the lifestyle mockup is illustrative, and the printable PDFs use the actual approved mark. Brand & stationery offers print preview and personalised thank-you cards, plus a secure order-specific email draft composer. Email previews alone never send customer messages. Authentication templates remain controlled by Supabase Auth and retain the secure action URL and preference footer.

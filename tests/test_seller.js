@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs');
-const context={console,URL,Intl,CATEGORIES:[{id:'chocolate',name:'Chocolate'}],esc:s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;'),document:{addEventListener(){}},window:{SNEHFETTIStatus:require("../store-status.js")}};
+const context={console,URL,Intl,CATEGORIES:[{id:'chocolate',name:'Chocolate'}],esc:s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;'),document:{addEventListener(){}},window:{GStoreStatus:require("../store-status.js")}};
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../brand-studio.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../seller.js'),'utf8'),context);

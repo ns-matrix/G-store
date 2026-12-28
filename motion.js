@@ -4,8 +4,8 @@ const HCMotion = (() => {
   const small = matchMedia('(max-width: 760px)');
   let intro = null, introTimer = 0, introFrame = 0, routeKey = '', observer = null, zoomSource = null, replayNext = false;
   function isHome(){return typeof parse==='function'?parse().page==='home':(!location.hash&&location.pathname==='/')}
-  function seen(){try{return sessionStorage.getItem('snehfetti.motion.seen.v2')==='1'}catch{return false}}
-  function remember(){try{sessionStorage.setItem('snehfetti.motion.seen.v2','1')}catch{}}
+  function seen(){try{return sessionStorage.getItem('giftoori.motion.seen.v2')==='1'}catch{return false}}
+  function remember(){try{sessionStorage.setItem('giftoori.motion.seen.v2','1')}catch{}}
   function filmButton(video) {
     const button=video.closest('.hero-film')?.querySelector('[data-film-toggle]');
     if(!button)return;
@@ -39,12 +39,12 @@ const HCMotion = (() => {
     const root=document.createElement('div');
     root.className='hc-intro';
     root.setAttribute('role','region');
-    root.setAttribute('aria-label','SNEHFETTI opening animation');
+    root.setAttribute('aria-label','G store opening animation');
     root.innerHTML=`
       <div class="hc-curtain hc-curtain-left"></div><div class="hc-curtain hc-curtain-right"></div>
       <div class="hc-intro-center" aria-hidden="true">
-        <img class="intro-logo" src="/assets/brand/snehfetti-gold-v2.webp" width="160" height="160" alt="">
-        <div class="hc-letter-grid">${[...'SNEHFETTI'].map((letter,i)=>`<span style="--i:${i}">${letter}</span>`).join('')}</div>
+        <img class="intro-logo" src="/assets/brand/g-store-gold-v2.webp" width="160" height="160" alt="">
+        <div class="hc-letter-grid">${[...'G store'].map((letter,i)=>`<span style="--i:${i}">${letter}</span>`).join('')}</div>
         <div class="hc-intro-studio">PERSONALISED GIFTING</div>
       </div>
       <div class="hc-intro-status" aria-hidden="true"><span class="hc-intro-caption">Opening your gift studio</span><div class="hc-intro-progress"><i></i></div></div>
@@ -157,16 +157,16 @@ const HCMotion = (() => {
 function motionHero(){
   return `<section class="hero cinematic-hero">
     <div class="hero-copy">
-      <span class="eyebrow">Personalised gifting · Mumbai</span>
-      <h1>A little love in every box.</h1>
-      <p>Choose their favourite things, wrap them in a ribbon and add a note only you could write.</p>
+      <span class="eyebrow">Thoughtfully made. Beautifully gifted.</span>
+      <h1>Make every gift a little more you.</h1>
+      <p>Personalised gifts, beautifully curated hampers and an interactive gift studio. Create something as special as the person receiving it.</p>
       <div class="hero-cta"><a class="button" href="#shop">Explore gifts ${icon('arrow')}</a><a class="button secondary" href="#builder">Build your own hamper</a></div>
     </div>
     <div class="hero-visual hero-film">
       <div class="hero-film-mask">
-        <img class="brand-hero-image" src="/assets/brand/snehfetti-banner.webp" srcset="/assets/brand/snehfetti-mobile.webp 696w, /assets/brand/snehfetti-banner.webp 1440w" sizes="(max-width: 760px) 100vw, 54vw" width="1440" height="960" fetchpriority="high" decoding="async" alt="SNEHFETTI mulberry box with a champagne bow and jasmine flowers"><video muted playsinline preload="none" poster="/assets/heartcraft-film-poster.webp" aria-label="Silent montage of three sample gifts"><source src="/assets/heartcraft-film.webm" type="video/webm"></video>
+        <img class="brand-hero-image" src="/assets/brand/g-store-banner.webp" width="1024" height="640" fetchpriority="high" decoding="async" alt="Burgundy gift box with champagne ribbon, curated hamper and framed keepsake"><video muted playsinline preload="none" poster="/assets/heartcraft-film-poster.webp" aria-label="Silent montage of three sample gifts"><source src="/assets/heartcraft-film.webm" type="video/webm"></video>
       </div>
-      <div class="film-controls"><span>SNEHFETTI gifting collection · illustrative imagery</span><button type="button" data-film-toggle>Play film</button></div>
+      <div class="film-controls"><span>G store gifting collection · illustrative imagery</span><button type="button" data-film-toggle>Play film</button></div>
     </div>
   </section>`
 }

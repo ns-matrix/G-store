@@ -1,10 +1,10 @@
-# Giftoori production readiness plan
+# G store production readiness plan
 
 This is the delivery plan and current evidence for the requested 30 controls. It avoids treating a UI label, an HTTP 200 health response, or a database migration as proof that an external service is secure and operational.
 
 ## Current release decision
 
-**Not ready for public commerce or real online payment.** The Vercel storefront can be deployed as a pre-launch catalogue, customer account and seller workflow. Public order requests are gated by delivery configuration. FamApp reports process health only; it does not provide a verified payment callback to Giftoori. Do not show a payment as paid from an email notification or gateway health response.
+**Not ready for public commerce or real online payment.** The Vercel storefront can be deployed as a pre-launch catalogue, customer account and seller workflow. Public order requests are gated by delivery configuration. FamApp reports process health only; it does not provide a verified payment callback to G store. Do not show a payment as paid from an email notification or gateway health response.
 
 ## Work completed in this pass
 
@@ -14,16 +14,11 @@ This is the delivery plan and current evidence for the requested 30 controls. It
 | Login text | Wrong credentials, unverified account and a non-admin account at `/admin` now share a generic sign-in failure message. |
 | Gateway health | Fixed destination, no caller-controlled URL, redirect rejection, 3.5 second timeout, `private, no-store`, JSON-only health interpretation; health never sets `paymentVerification` true. |
 | Public indicator | Verbose catalogue/order panel removed. It is green only for reachable + verified, yellow for reachable but unverified, and red when unavailable. Current live result is yellow. |
-| Supabase RLS query plan | Combined public/admin product read and wrapped auth identity checks. Migration applied to the dedicated Giftoori project; the two matching performance warnings cleared. |
+| Supabase RLS query plan | Combined public/admin product read and wrapped auth identity checks. Migration applied to the dedicated G store project; the two matching performance warnings cleared. |
 | Supabase current issues | Leaked password protection remains disabled. No other warning appeared in the post-migration advisor result. |
 | Automated checks | All 10 JavaScript tests pass; six application JavaScript files pass `node --check`. Python tests compile, but browser execution is blocked here because Chromium is not installed. |
 | Live responsive QA | Vercel QA page reports no horizontal overflow and no broken loaded images for home at 305px, shop at 305px, admin at 320px and builder at 1009px, admin at 320px and 1440px. |
 | Deploy | Commit `22c6f5c5d15b0ac8105d6cc60a8fe5cfbeaf04cc` deployed to production and reached `READY`; canonical alias is `g-store-bice.vercel.app`. |
-| Customer order journey | Checkout records COD or UPI-after-confirmation as a preference; it never marks payment paid. Admin status changes move request/order milestones, and customer tracking polls every 15 seconds while open. |
-| Digital documents | Customers can print/save seller-issued order bills and paid receipts from their own order page. Admin still issues documents from the billing panel. |
-| Transactional email | Not yet connected. The configured Gmail SMTP is for Supabase Auth templates; the app has no server-side sender credential or deployed order-notification function. Order and billing email automation stays gated until a server-side Gmail credential is configured. |
-| Database integration | Added payment-method and request update-time fields, transferred preference on seller conversion, and exposed owner-safe tracking/payment/shipping fields. Rollback-only Supabase integration fixture passed. |
-| UI checks | Commerce and seller JS tests pass with progress, payment preference, status and shipment-reference assertions. |
 
 ## Delivery phases and acceptance criteria
 
@@ -78,7 +73,7 @@ This is the delivery plan and current evidence for the requested 30 controls. It
 
 The referenced `UmangSattawan/famapp-gateway` describes Gmail/Spam and Android notification parsing with local JSON state. The inspected source has an empty API key as its default, in which case its key check bypasses authentication; order reads and cancellation are exposed without authentication. It also does not document a bank/acquirer-signed webhook. The provided ngrok `/health` response confirms only that an Express process answered a health request.
 
-Before any payment integration, the gateway owner must add authentication to every order route, disable the empty-key bypass, restrict CORS, authenticate webhook signatures from a payment provider, persist idempotently, and expose a signed payment-status callback. Giftoori must verify the callback server-side, bind amount/currency/order ID, reject replay, and reconcile refunds. Until then, only manual offline payment recording is permitted and must require an admin-entered reference after external verification.
+Before any payment integration, the gateway owner must add authentication to every order route, disable the empty-key bypass, restrict CORS, authenticate webhook signatures from a payment provider, persist idempotently, and expose a signed payment-status callback. G store must verify the callback server-side, bind amount/currency/order ID, reject replay, and reconcile refunds. Until then, only manual offline payment recording is permitted and must require an admin-entered reference after external verification.
 
 ## Staging test matrix
 

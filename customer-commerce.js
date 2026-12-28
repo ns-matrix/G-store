@@ -12,7 +12,7 @@ function progressHTML(status,request=false){
  const steps=request?['Received','Reviewing','Quoted','Order confirmed']:['Confirmed','Packing','Shipped','Delivered'];
  const map=request?{received:0,reviewing:1,quoted:2,closed:3}:{confirmed:0,packing:1,shipped:2,delivered:3};
  const current=map[status];
- if(status==='cancelled')return '<div class="order-progress cancelled" role="status"><strong>Order cancelled</strong><span>The seller has cancelled this '+(request?'request':'order')+'. Contact SNEHFETTI for help.</span></div>';
+ if(status==='cancelled')return '<div class="order-progress cancelled" role="status"><strong>Order cancelled</strong><span>The seller has cancelled this '+(request?'request':'order')+'. Contact G store for help.</span></div>';
  return '<ol class="order-progress" aria-label="'+(request?'Request':'Order')+' progress">'+steps.map((s,i)=>'<li class="'+(i<current?'complete ':i===current?'current ':'')+'"><span class="progress-dot" aria-hidden="true">'+(i<current?'✓':String(i+1))+'</span><span>'+E(s)+'</span></li>').join('')+'</ol>';
 }
 function addressData(d){
@@ -48,7 +48,7 @@ function upiPaymentHTML(o){
  if(claim?.status==='pending')return '<p class="tracking-reference">Payment reference '+E(claim.reference)+' is awaiting seller verification. Please do not pay again.</p>';
  const id=o.seller_upi_id;
  if(!/^[A-Za-z0-9._-]{2,50}@[A-Za-z0-9.-]{2,50}$/.test(id))return '<p>UPI instructions are unavailable. Wait for the seller before paying.</p>';
- const url='upi://pay?pa='+encodeURIComponent(id)+'&pn=SNEHFETTI&cu=INR&am='+Number(o.total).toFixed(2)+'&tn='+encodeURIComponent(orderNo(o.order_no));
+ const url='upi://pay?pa='+encodeURIComponent(id)+'&pn=G store&cu=INR&am='+Number(o.total).toFixed(2)+'&tn='+encodeURIComponent(orderNo(o.order_no));
  return '<div class="form-stack"><p>Confirm the recipient in your UPI app before paying '+money(o.total)+' to <strong>'+E(id)+'</strong>.</p><a class="button small" href="'+E(url)+'">Open UPI app</a><form class="form-stack" id="cloud-upi-'+E(o.id)+'" data-sale="'+E(o.id)+'"><label>Already paid? Enter your UPI reference<input name="reference" required minlength="6" maxlength="80" autocomplete="off"></label><small>Never enter a PIN or OTP. The seller checks your payment before marking it paid.</small><button class="button small">Submit reference</button></form></div>';
 }
 function ordersHTML(orders=[]){
@@ -57,9 +57,9 @@ function ordersHTML(orders=[]){
 }
 function billHTML(b){
  const s=b.snapshot||{},seller=s.seller||{},customer=s.customer||{};
- return '<section class="customer-print-document"><div class="customer-print-head"><img src="/assets/brand/snehfetti-mark-v2.webp" width="52" height="52" alt=""><div><h2>SNEHFETTI</h2><p>A little love in every box.</p></div></div><h1>'+E(b.kind==='receipt'?'Payment receipt':'Order bill')+'</h1><p>BILL-'+E(String(b.bill_no).padStart(6,'0'))+' · '+E(orderNo(s.order_no))+' · '+E(date(b.issued_at))+'</p><div class="customer-print-address"><div><strong>Seller</strong><p>'+E(seller.name)+'<br>'+E(seller.address)+'<br>'+E(seller.contact)+'</p></div><div><strong>Bill to / deliver to</strong><p>'+E(customer.name)+'<br>'+E(customer.address)+'<br>'+E(customer.city)+' '+E(customer.pin)+'</p></div></div><table><thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>'+(s.items||[]).map(i=>'<tr><td>'+E(i.name)+'</td><td>'+E(i.qty)+'</td><td>'+money(i.line_total??i.qty*i.unit_price)+'</td></tr>').join('')+'</tbody></table><p>Subtotal: '+money(s.subtotal)+' · Shipping: '+money(s.shipping)+' · Discount: '+money(s.discount)+'</p><h2>Total '+money(s.total)+'</h2><p>Payment at issue: '+E(pretty(s.payment))+'</p><p>Thank you for choosing SNEHFETTI.</p><small>Seller-issued document. Not a GST tax invoice.</small></section>';
+ return '<section class="customer-print-document"><div class="customer-print-head"><img src="/assets/brand/g-store-mark-v2.webp" width="52" height="52" alt=""><div><h2>G store</h2><p>Make every gift a little more you.</p></div></div><h1>'+E(b.kind==='receipt'?'Payment receipt':'Order bill')+'</h1><p>BILL-'+E(String(b.bill_no).padStart(6,'0'))+' · '+E(orderNo(s.order_no))+' · '+E(date(b.issued_at))+'</p><div class="customer-print-address"><div><strong>Seller</strong><p>'+E(seller.name)+'<br>'+E(seller.address)+'<br>'+E(seller.contact)+'</p></div><div><strong>Bill to / deliver to</strong><p>'+E(customer.name)+'<br>'+E(customer.address)+'<br>'+E(customer.city)+' '+E(customer.pin)+'</p></div></div><table><thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>'+(s.items||[]).map(i=>'<tr><td>'+E(i.name)+'</td><td>'+E(i.qty)+'</td><td>'+money(i.line_total??i.qty*i.unit_price)+'</td></tr>').join('')+'</tbody></table><p>Subtotal: '+money(s.subtotal)+' · Shipping: '+money(s.shipping)+' · Discount: '+money(s.discount)+'</p><h2>Total '+money(s.total)+'</h2><p>Payment at issue: '+E(pretty(s.payment))+'</p><p>Thank you for choosing G store.</p><small>Seller-issued document. Not a GST tax invoice.</small></section>';
 }
 const api={addressData,addressError,profilePatch,fields,deliveryResult,reviewHTML,progressHTML,paymentName,date,ordersHTML,billHTML};
 if(typeof module==='object'&&module.exports)module.exports=api;
-if(root)root.SNEHFETTICommerce=api;
+if(root)root.GStoreCommerce=api;
 })(typeof window!=='undefined'?window:null);

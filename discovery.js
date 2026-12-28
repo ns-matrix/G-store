@@ -1,16 +1,16 @@
 // Shared by the Vercel renderer and storefront. Never use private seller data here.
 (function(root){
  const pages={
-  '/': ['Personalised Gifts & Custom Hampers in Mumbai | SNEHFETTI','Explore personalised gifts and plan a custom hamper with SNEHFETTI. Preview your choices and check your delivery PIN in Mumbai Suburban district.','A little love in every box.','Build a gift around the things they love. Check your Mumbai Suburban delivery PIN before requesting an order.'],
-  '/shop':['Shop Personalised Gifts & Hampers in Mumbai | SNEHFETTI','Explore the SNEHFETTI collection by occasion, budget and gift type. Check delivery to your Mumbai Suburban PIN before sending an order request.','Shop gifts','Browse by occasion or budget, then check your delivery PIN.'],
-  '/builder':['Build Your Own Personalised Gift Hamper | SNEHFETTI','Pick a box, select individual gifts and preview your hamper in the interactive gift studio. Check your choices before sending an order request.','Build your own gift hamper','Start with a box, add gifts and explore your selection in the gift studio.'],
-  '/story':['Our Story | Personalised Gifting in Mumbai | SNEHFETTI','Meet SNEHFETTI, a gifting studio serving Mumbai Suburban district. Learn how to plan a thoughtful present and preview your own hamper.','Our story','SNEHFETTI combines Sneha, the Sanskrit word for love and affection, with confetti, a symbol of celebration. Our gifting studio serves Mumbai Suburban district.'],
-  '/policies':['Delivery, Order Requests & Privacy | SNEHFETTI Mumbai','Learn how to check delivery by PIN, request an order, follow your gift and manage your device storage and email preferences with SNEHFETTI.','Delivery, support & privacy','Check your PIN for Mumbai Suburban delivery. Track confirmed orders and bills through your account.'],
-  '/bulk':['Corporate & Bulk Gifting | SNEHFETTI','Bulk ordering is currently closed. Browse individual gifts and plan a hamper with SNEHFETTI.','Corporate & bulk gifting','Bulk ordering is currently closed.'],
-  '/gift-guide':['How to Build a Gift Hamper in Mumbai | SNEHFETTI Guide','Plan a birthday, anniversary or thank-you hamper. Choose a budget, pair gifts, write a note and check delivery in Mumbai Suburban district.','How to build a gift hamper','Choose a starting point for the person you have in mind.']
+  '/': ['Personalised Gifts & Custom Hampers in Mumbai | G store','Explore personalised gifts and plan a custom hamper with G store. Preview your choices and check your delivery PIN in Mumbai Suburban district.','Make every gift a little more you.','Build a gift around the things they love. Check your Mumbai Suburban delivery PIN before requesting an order.'],
+  '/shop':['Shop Personalised Gifts & Hampers in Mumbai | G store','Explore the G store collection by occasion, budget and gift type. Check delivery to your Mumbai Suburban PIN before sending an order request.','Shop gifts','Browse by occasion or budget, then check your delivery PIN.'],
+  '/builder':['Build Your Own Personalised Gift Hamper | G store','Pick a box, select individual gifts and preview your hamper in the interactive gift studio. Check your choices before sending an order request.','Build your own gift hamper','Start with a box, add gifts and explore your selection in the gift studio.'],
+  '/story':['Our Story | Personalised Gifting in Mumbai | G store','Meet G store, a gifting studio serving Mumbai Suburban district. Learn how to plan a thoughtful present and preview your own hamper.','Our story','G store helps you put together a personal gift, from choosing the contents to checking delivery.'],
+  '/policies':['Delivery, Order Requests & Privacy | G store Mumbai','Learn how to check delivery by PIN, request an order, follow your gift and manage your device storage and email preferences with G store.','Delivery, support & privacy','Check your PIN for Mumbai Suburban delivery. Track confirmed orders and bills through your account.'],
+  '/bulk':['Corporate & Bulk Gifting | G store','Bulk ordering is currently closed. Browse individual gifts and plan a hamper with G store.','Corporate & bulk gifting','Bulk ordering is currently closed.'],
+  '/gift-guide':['How to Build a Gift Hamper in Mumbai | G store Guide','Plan a birthday, anniversary or thank-you hamper. Choose a budget, pair gifts, write a note and check delivery in Mumbai Suburban district.','How to build a gift hamper','Choose a starting point for the person you have in mind.']
  };
  const guide=`<article class="gift-guide">
- <p class="eyebrow">SNEHFETTI studio · Mumbai</p>
+ <p class="eyebrow">G store studio · Mumbai</p>
  <h2>Start with a habit, then choose a gift</h2>
  <p>Think of a small moment you share. If they call you on their tea break, build a box around that pause. Choose one thing they will use, one treat they enjoy and a note to open first.</p>
  <h2>Three ways to fill a box</h2>
@@ -34,8 +34,8 @@
  function answers(route,packages){
   const costs=packages.map(p=>p.name+' ₹'+p.price).join(' · ');
   const sections={
-   '/':['Gifting in Mumbai','How does SNEHFETTI work?',[
-    ['Where does SNEHFETTI deliver?','SNEHFETTI serves eligible PIN codes in Mumbai Suburban district, Maharashtra. Enter the recipient’s six-digit PIN on the home page to check eligibility before choosing a date.'],
+   '/':['Gifting in Mumbai','How does G store work?',[
+    ['Where does G store deliver?','G store serves eligible PIN codes in Mumbai Suburban district, Maharashtra. Enter the recipient’s six-digit PIN on the home page to check eligibility before choosing a date.'],
     ['Can I put together my own hamper?','Yes. In the <a href="/builder">hamper builder</a>, choose a box or basket and add up to four gifts. Preview the arrangement before adding it to your bag. For help choosing a combination, read the <a href="/gift-guide">gift guide</a>.'],
     ['When will I know the final price?','Your bag shows an estimate. The seller confirms availability, packaging, delivery and the final amount after you submit a request. You can follow the request in <a href="/track">My orders</a>.']
    ]],
@@ -50,7 +50,7 @@
     ['How can I include a message?','Add your hamper to your bag and sign in. Enter the message in the gift note field at checkout. Include the recipient’s name exactly as you want it written.']
    ]],
    '/story':['Our process','From an idea to an order',[
-    ['Why build a box item by item?','SNEHFETTI lets you start with one detail about the recipient, such as a favourite colour or something you do together. Pick the contents in the <a href="/builder">studio</a> and see the estimate change with each choice.'],
+    ['Why build a box item by item?','G store lets you start with one detail about the recipient, such as a favourite colour or something you do together. Pick the contents in the <a href="/builder">studio</a> and see the estimate change with each choice.'],
     ['Who checks my request?','The seller reviews the items, delivery details and packing instructions. Check <a href="/track">My orders</a> for the latest status and any bills issued for a confirmed order.']
    ]]
   };
@@ -62,10 +62,10 @@
  const filters=['search','category','occasion','budget','ready','sort'];
  function schema(route,p,settings,base,images=[]){
   const url=base+route,context='https://schema.org';
-  if(route==='/')return {'@context':context,'@type':'WebSite',name:'SNEHFETTI',url,description:page('/').description,publisher:{'@type':'Organization',name:'SNEHFETTI',url,logo:base+'/assets/brand/snehfetti-mail-v2.png',areaServed:'Mumbai Suburban, Maharashtra, India'}};
-  if(route==='/gift-guide')return {'@context':context,'@type':'Article',headline:page(route).heading,description:page(route).description,mainEntityOfPage:url,url,inLanguage:'en-IN',author:{'@type':'Organization',name:'SNEHFETTI',url:base+'/story'}};
+  if(route==='/')return {'@context':context,'@type':'WebSite',name:'G store',url,description:page('/').description,publisher:{'@type':'Organization',name:'G store',url,logo:base+'/assets/brand/g-store-mail-v2.png',areaServed:'Mumbai Suburban, Maharashtra, India'}};
+  if(route==='/gift-guide')return {'@context':context,'@type':'Article',headline:page(route).heading,description:page(route).description,mainEntityOfPage:url,url,inLanguage:'en-IN',author:{'@type':'Organization',name:'G store',url:base+'/story'}};
   if(!p||!eligible(p))return null;
-  const item={'@context':context,'@type':'Product',name:p.name,description:p.description,image:images,sku:p.sku,brand:{'@type':'Brand',name:'SNEHFETTI'},url};
+  const item={'@context':context,'@type':'Product',name:p.name,description:p.description,image:images,sku:p.sku,brand:{'@type':'Brand',name:'G store'},url};
   if(settings.requests_open&&Number(p.price)>0)item.offers={'@type':'Offer',price:p.price,priceCurrency:'INR',availability:Number(p.stock)>0?'https://schema.org/InStock':'https://schema.org/OutOfStock',url};
   return [item,{'@context':context,'@type':'BreadcrumbList',itemListElement:['Home','Shop gifts',p.name].map((name,i)=>({'@type':'ListItem',position:i+1,name,item:[base+'/',base+'/shop',url][i]}))}];
  }

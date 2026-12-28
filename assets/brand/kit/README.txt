@@ -1,20 +1,12 @@
-SNEHFETTI
-A little love in every box.
-
-Sneha means love and affection in Sanskrit. Confetti brings the celebration.
-Use the outlined SVG masters for print and the transparent PNGs for digital work.
-Use the single-colour mark for stamping and the ivory-backed icon at small sizes.
-Keep clear space around the mark equal to one large sparkle.
-
-Mulberry #5C1E33
-Warm Ivory #FAF6F0
-Champagne Gold #C9A66B
-Pistachio Sage #7D8E74
-Charcoal Espresso #231F1E
-Bodoni Moda for headlines and DM Sans for supporting text.
-
-Business card 85 × 55 mm, thank-you card 105 × 148 mm, gift tag 50 × 80 mm.
-These PDFs include 3 mm bleed. Print the A4 stickers and letterhead at actual size.
-Gold is a colour reference. Ask your printer to proof metallic foil separately.
-
-https://g-store-bice.vercel.app/
+G store — Make every gift a little more you.
+Approved ribbon-G logo (user's original artwork), full colour, monochrome exports,
+website WebP, email PNG, favicon/app icons, horizontal wordmark and illustrative mockup.
+Brand colours: Burgundy #782E42, Ivory #FAF5EB, Champagne #C5A46D, Blush #E7C2C6, Espresso #292321.
+Print PDFs: business card 85 x 55 mm; thank-you card 105 x 148 mm; gift tag 50 x 80 mm.
+These include 3 mm bleed on all sides and PDF trim boxes. Sticker sheet and letterhead: A4.
+Print at actual size (100%); check with your print vendor before mass production.
+Gold is a digital colour, not a metallic ink or foil separation. No printer-specific CMYK profile is assumed.
+Website: https://g-store-bice.vercel.app/
+Admin: Brand & stationery includes personalised thank-you print and order-specific customer email drafts.
+Order bills/paid receipts remain in Billing & print. They are store records, not GST tax invoices.
+No invented contact details or customer data included in this kit.

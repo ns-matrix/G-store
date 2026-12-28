@@ -22,10 +22,10 @@ const jsonScript=o=>JSON.stringify(o).replace(/</g,'\\u003c').replace(/\u2028/g,
 function pageHTML(route,rows,settings,ok,query={}){
  const live=rows.length>0||settings.sample_mode===false;
  const list=rows.length?rows:(ok&&!live?CATALOG:[]);
- let status=200, noindex=false, page, body='', schema=null, socialImage=base+'/assets/brand/snehfetti-social-v2.webp';
+ let status=200, noindex=false, page, body='', schema=null, socialImage=base+'/assets/brand/g-store-social-v2.webp';
  const product=route.startsWith('/gifts/')?list.find(p=>href(p)===route):null;
  if(product){
-  const p=product, real=!!p.cloud; noindex=!seo.eligible(p);page={title:p.seo_title||p.name+' | SNEHFETTI',description:p.seo_description||p.description,heading:p.name,text:p.description};socialImage=image(p)||socialImage;
+  const p=product, real=!!p.cloud; noindex=!seo.eligible(p);page={title:p.seo_title||p.name+' | G store',description:p.seo_description||p.description,heading:p.name,text:p.description};socialImage=image(p)||socialImage;
   body='<p>'+escape(p.description)+'</p><img src="'+escape(image(p))+'" width="520" alt="'+escape(p.name)+'"><p>'+escape(real?'Verified catalog price':'Illustrative sample price')+': ₹'+escape(real?p.price:Math.min(...p.variants.map(v=>v.price)))+'</p><h2>What’s inside</h2><ul>'+p.contents.map(c=>'<li>'+escape(c)+'</li>').join('')+'</ul><a href="/shop">Explore all gifts</a>';
   schema=seo.schema(route,p,settings,base,p.cloud?p.images.map(asset).filter(Boolean):[]);
  }else if(Object.hasOwn(staticPages,route)){
@@ -41,14 +41,14 @@ function pageHTML(route,rows,settings,ok,query={}){
   else body='<p>'+escape(page.text)+'</p><a href="/shop">Explore gifts</a>';
   body+=seo.answers(route,PACKAGES);
   schema=seo.schema(route,null,settings,base);
- }else if(route.startsWith('/gifts/')){status=ok?404:503;noindex=true;page={heading:'Gift not found',title:'Gift not found | SNEHFETTI',description:'Explore SNEHFETTI’s gift collection.',text:'This gift may not be available.'};body='<a href="/shop">Explore all gifts</a>'}
- else{noindex=true;const names={'/account':'My account','/admin':'Secure administration','/cart':'Shopping bag','/checkout':'Order request','/track':'Your requests','/wishlist':'Wishlist','/credits':'Photo credits','/payment':'Payment preview','/complete':'Order preview'};page={title:(names[route]||'Page not found')+' | SNEHFETTI',description:'SNEHFETTI store.',heading:names[route]||'Page not found',text:'Open SNEHFETTI to continue.'};if(!names[route])status=404;body='<p>'+escape(page.text)+'</p>'}
+ }else if(route.startsWith('/gifts/')){status=ok?404:503;noindex=true;page={heading:'Gift not found',title:'Gift not found | G store',description:'Explore G store’s gift collection.',text:'This gift may not be available.'};body='<a href="/shop">Explore all gifts</a>'}
+ else{noindex=true;const names={'/account':'My account','/admin':'Secure administration','/cart':'Shopping bag','/checkout':'Order request','/track':'Your requests','/wishlist':'Wishlist','/credits':'Photo credits','/payment':'Payment preview','/complete':'Order preview'};page={title:(names[route]||'Page not found')+' | G store',description:'G store store.',heading:names[route]||'Page not found',text:'Open G store to continue.'};if(!names[route])status=404;body='<p>'+escape(page.text)+'</p>'}
  if(route==='/shop'&&!ok)status=503;
  if(route==='/shop'&&Object.keys(query).some(k=>seo.filters.includes(k)))noindex=true;
  const canonical=base+route, title=escape(page.title),description=escape(page.description), robots=noindex?'noindex,nofollow':'index,follow';
  let template=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  template=template.replace(/<title>.*?<\/title>/s,()=>'<title>'+title+'</title>').replace(/<meta name="description" content="[^"]*">/,()=>'<meta name="description" content="'+description+'">').replace(/<meta name="robots" content="[^"]*">/,()=>'<meta name="robots" content="'+robots+'">').replace(/<meta property="og:title" content="[^"]*">/,()=>'<meta property="og:title" content="'+title+'">').replace(/<meta property="og:description" content="[^"]*">/,()=>'<meta property="og:description" content="'+description+'">');
- template=template.replace(/<!--seo:start-->[\s\S]*?<!--seo:end-->/,()=> (route==='/'?verification()+'<link rel="preload" href="/assets/brand/snehfetti-banner.webp" as="image" imagesrcset="/assets/brand/snehfetti-mobile.webp 696w, /assets/brand/snehfetti-banner.webp 1440w" imagesizes="(max-width: 760px) 100vw, 54vw" fetchpriority="high">':'')+'<link rel="canonical" href="'+escape(canonical)+'"><meta property="og:url" content="'+escape(canonical)+'"><meta property="og:image" content="'+escape(socialImage)+'">'+(schema?'<script type="application/ld+json">'+jsonScript(schema)+'</script>':'')+'');
+ template=template.replace(/<!--seo:start-->[\s\S]*?<!--seo:end-->/,()=> (route==='/'?verification()+'<link rel="preload" href="/assets/brand/g-store-banner.webp" as="image" fetchpriority="high">':'')+'<link rel="canonical" href="'+escape(canonical)+'"><meta property="og:url" content="'+escape(canonical)+'"><meta property="og:image" content="'+escape(socialImage)+'">'+(schema?'<script type="application/ld+json">'+jsonScript(schema)+'</script>':'')+'');
  template=template.replace(/<main id="main" tabindex="-1">[\s\S]*?<\/main>/,()=>'<main id="main" tabindex="-1"><div class="wrap seo-initial"><h1>'+escape(page.heading)+'</h1>'+body+'</div></main><script id="gstore-initial" type="application/json">'+jsonScript({rows,settings,ok})+'</script>');
  // Links remain crawlable without JavaScript.
  template=template.replace(/href="#(home|shop|builder|story|policies|bulk|track|wishlist|cart|admin|account|credits)"/g,(_,p)=>'href="'+(p==='home'?'/':'/'+p)+'"');
