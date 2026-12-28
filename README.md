@@ -120,7 +120,7 @@ The Seller studio includes **Brand & stationery**: approved logo downloads (full
 
 ## Verified checkout and handover
 
-Apply migrations through `20270106_seller_fee_gate.sql`. Keep signup email verification enabled. Stock, price, coverage, payment state and order ownership are checked on the server.
+Apply migrations through `20270107_packaging_totals.sql`. Keep signup email verification enabled. Stock, price, coverage, payment state and order ownership are checked on the server.
 
 1. Default seller review. In Orders, agree delivery charges, set the request to Quoted, enter the agreed fee and approve for payment. The buyer has 24 hours to submit a UPI reference. For automatic checkout approval, open Settings, save a delivery fee in whole rupees, then enable automatic approval. Changing the fee switches back to seller review. Automatic reservations allow 60 minutes.
 2. The buyer opens My orders and pays the full amount or just the delivery fee for COD. Pending UPI references stop expiry. Unsubmitted reservations expire on a five-minute sweep. Check bank credits promptly. Never accept screenshots as proof. If a late transfer arrives after expiry, reconcile it directly before any further payment.
