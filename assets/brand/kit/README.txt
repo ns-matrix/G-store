@@ -1,4 +1,4 @@
-G store — Make every gift a little more you.
+G-store — Make every gift a little more you.
 Approved ribbon-G logo (user's original artwork), full colour, monochrome exports,
 website WebP, email PNG, favicon/app icons, horizontal wordmark and illustrative mockup.
 Brand colours: Burgundy #782E42, Ivory #FAF5EB, Champagne #C5A46D, Blush #E7C2C6, Espresso #292321.

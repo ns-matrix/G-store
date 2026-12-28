@@ -1,4 +1,4 @@
-# G store discovery and search monitoring
+# G-store discovery and search monitoring
 
 ## Publish genuine listings
 

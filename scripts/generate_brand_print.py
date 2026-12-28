@@ -1,4 +1,4 @@
-"""Create G store production print files from the approved artwork, not the mockup."""
+"""Create G-store production print files from the approved artwork, not the mockup."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess
@@ -36,7 +36,7 @@ def text(c,v,x,y,size=10,font='GSans',color=BLACK,center=True):
 def logo(c,x,y,size,im=mark):
     c.drawImage(im,(x-size/2)*mm,y*mm,size*mm,size*mm,mask='auto')
 def word(c,x,y,size=18,color=WINE):
-    text(c,'G store',x,y,size,'GSerif',color)
+    text(c,'G-store',x,y,size,'GSerif',color)
 def rule(c,x1,y,x2,color=GOLD):
     c.setStrokeColor(color);c.setLineWidth(.5);c.line(x1*mm,y*mm,x2*mm,y*mm)
 def qr(c,x,y,size):
@@ -46,8 +46,8 @@ def qr(c,x,y,size):
     renderPDF.draw(d,c,x*mm,y*mm)
 def press(name,w,h):
     c=canvas.Canvas(str(BRAND/name),pagesize=((w+6)*mm,(h+6)*mm),pageCompression=1)
-    c.setTitle('G store - '+name.replace('-',' ').replace('.pdf',''))
-    c.setCreator('G store Brand Studio')
+    c.setTitle('G-store - '+name.replace('-',' ').replace('.pdf',''))
+    c.setCreator('G-store Brand Studio')
     c.setTrimBox((3*mm,3*mm,(w+3)*mm,(h+3)*mm));c.setBleedBox((0,0,(w+6)*mm,(h+6)*mm))
     return c
 # Business card: 85 x 55 mm + 3 mm bleed, fronts/backs on own pages.
@@ -56,7 +56,7 @@ box(c,0,0,91,61,WINE);frame(c,6,6,79,49)
 logo(c,45.5,24,27,gold_mark);word(c,45.5,16,20,IVORY)
 text(c,'PERSONALISED GIFTING',45.5,10,7.3,'GSansBold',IVORY);c.showPage()
 box(c,0,0,91,61,IVORY);frame(c,6,6,79,49)
-logo(c,16,37,17);text(c,'G store',28,44,15,'GSerif',WINE,False)
+logo(c,16,37,17);text(c,'G-store',28,44,15,'GSerif',WINE,False)
 text(c,'Make every gift a little more you.',11,34,8.7,'GSans',BLACK,False)
 rule(c,11,30,80);text(c,'Explore the gift studio',11,24,9,'GSansBold',WINE,False)
 text(c,STORE,11,16,7.4,'GSans',BLACK,False)
@@ -72,7 +72,7 @@ box(c,0,0,111,154,IVORY);frame(c,7,7,97,140)
 logo(c,55.5,116,20);word(c,55.5,108,17)
 text(c,'A little note for you',55.5,94,21,'GSerif',WINE)
 for y in [80,66,52,38]:rule(c,17,y,94,BLUSH)
-text(c,'With love, G store',55.5,27,12,'GSerif',WINE)
+text(c,'With love, G-store',55.5,27,12,'GSerif',WINE)
 text(c,STORE,55.5,14,8);c.showPage();c.save()
 # Gift tag: 50 x 80 + bleed. Hole centered 6 mm below trim top.
 c=press('gift-tag-print.pdf',50,80)
@@ -83,8 +83,8 @@ text(c,'TO',11,28,7,'GSansBold',WINE,False);rule(c,19,27,44)
 text(c,'FROM',11,17,7,'GSansBold',WINE,False);rule(c,22,16,44)
 c.showPage();c.save()
 # A4 cut-out sticker sheet, 16 square stickers (45 x 45 mm).
-c=canvas.Canvas(str(BRAND/'packing-sticker-sheet.pdf'),pagesize=A4,pageCompression=1);c.setTitle('G store - Packing sticker sheet')
-text(c,'G store  /  16 packing stickers',105,278,16,'GSerif',WINE)
+c=canvas.Canvas(str(BRAND/'packing-sticker-sheet.pdf'),pagesize=A4,pageCompression=1);c.setTitle('G-store - Packing sticker sheet')
+text(c,'G-store  /  16 packing stickers',105,278,16,'GSerif',WINE)
 text(c,'45 x 45 mm  |  A4  |  Print at actual size (100%)',105,269,9)
 for r in range(4):
     for col in range(4):
@@ -95,14 +95,14 @@ for r in range(4):
 text(c,'Cut along gold borders. Test your printer scaling before production.',105,48,8)
 c.showPage();c.save()
 # Brand letterhead: A4, unobstructed body for correspondence.
-c=canvas.Canvas(str(BRAND/'letterhead-print.pdf'),pagesize=A4,pageCompression=1);c.setTitle('G store - Business letterhead')
-logo(c,29,247,27);text(c,'G store',49,263,24,'GSerif',WINE,False)
+c=canvas.Canvas(str(BRAND/'letterhead-print.pdf'),pagesize=A4,pageCompression=1);c.setTitle('G-store - Business letterhead')
+logo(c,29,247,27);text(c,'G-store',49,263,24,'GSerif',WINE,False)
 text(c,'Make every gift a little more you.',49,254,10,'GSans',BLACK,False)
 rule(c,16,241,194);rule(c,16,27,194)
 text(c,'Thoughtfully made. Beautifully gifted.',16,18,9,'GSans',WINE,False)
 text(c,STORE,16,12,8,'GSans',BLACK,False);c.showPage();c.save()
 # Brand guide / reference sheet.
-c=canvas.Canvas(str(BRAND/'brand-guide.pdf'),pagesize=A4,pageCompression=1);c.setTitle('G store - Brand guide')
+c=canvas.Canvas(str(BRAND/'brand-guide.pdf'),pagesize=A4,pageCompression=1);c.setTitle('G-store - Brand guide')
 box(c,0,0,210,297,IVORY)
 logo(c,105,218,48);word(c,105,208,33)
 text(c,'Make every gift a little more you.',105,197,13,'GSans',WINE)

@@ -1,4 +1,4 @@
--- Rollback-only integration fixture. Run against dedicated G store project as database owner.
+-- Rollback-only integration fixture. Run against dedicated G-store project as database owner.
 begin;
 do $$
 declare customer uuid:=gen_random_uuid(); stranger uuid:=gen_random_uuid(); admin_id uuid; request_id uuid; sale uuid; bill uuid; review uuid; testsku text:='QA-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,10)); data jsonb; blocked boolean:=false;

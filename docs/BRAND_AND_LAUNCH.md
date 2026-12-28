@@ -1,7 +1,7 @@
-# G store — brand and launch plan
+# G-store — brand and launch plan
 
 ## Identity
-- **G store** uses the original open ribbon-G monogram and the original palette. Keep the space and lowercase “store” in all public copy.
+- **G-store** uses the original open ribbon-G monogram and the original palette. Keep the hyphen and lowercase “store” in all public copy.
 - **Make every gift a little more you.** Personal selection, custom packaging and product inspection are the value proposition.
 - Warm cream, deep wine, blush and elegant editorial serif typography; photographic products, real textures, understated motion and a gift-bow monogram.
 - Audience: India-first, occasion-led gifting; Valentine’s, birthdays, anniversaries, thank-you gifts and custom hamper buyers.

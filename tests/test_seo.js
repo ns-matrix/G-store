@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const {pageHTML,makeSitemap}=require('../api/render.js');
-const rows=[{sku:'GIFT-001',slug:'real-teddy',name:'Verified teddy <test>',description:'A real physical teddy.',category:'plush',cloud:true,verified:true,status:'published',images:['GIFT-001/12345678-1234-1234-1234-123456789012/view-0.webp'],spin_paths:[],price:499,stock:3,contents:['Teddy'],updated_at:'2026-12-25T00:00:00Z',seo_title:'Real teddy gift | G store',seo_description:'A genuine teddy gift.'}];
+const rows=[{sku:'GIFT-001',slug:'real-teddy',name:'Verified teddy <test>',description:'A real physical teddy.',category:'plush',cloud:true,verified:true,status:'published',images:['GIFT-001/12345678-1234-1234-1234-123456789012/view-0.webp'],spin_paths:[],price:499,stock:3,contents:['Teddy'],updated_at:'2026-12-25T00:00:00Z',seo_title:'Real teddy gift | G-store',seo_description:'A genuine teddy gift.'}];
 let x=pageHTML('/',[],{},true);assert.equal(x.status,200);assert(!x.noindex);assert(x.template.includes('Make every gift a little more you'));assert(x.template.includes('rel="canonical"'));assert(x.template.includes('href="/shop"'));
 x=pageHTML('/gifts/ch-01',[],{},true);assert.equal(x.status,200);assert(x.noindex);assert(!x.template.includes('"@type":"Product"'));
 x=pageHTML('/admin',rows,{},true);assert(x.noindex);

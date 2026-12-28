@@ -1,4 +1,4 @@
-/* G store seller workspace — distinct, compact operational UI. */
+/* G-store seller workspace — distinct, compact operational UI. */
 body.seller-admin-mode{background:#f5f4f7;color:#262337;font-family:"DM Sans",Arial,sans-serif}
 body.seller-admin-mode>.announcement,body.seller-admin-mode>.header,body.seller-admin-mode>.footer{display:none}
 body.seller-admin-mode #main{padding:0;margin:0;width:100%;max-width:none}

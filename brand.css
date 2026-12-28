@@ -1,10 +1,10 @@
-/* G store identity — matching the supplied visual identity board. */
-@font-face{font-family:"G store Serif";src:url("/assets/fonts/g-store-serif.ttf") format("truetype");font-style:normal;font-weight:400 600;font-display:swap}
-@font-face{font-family:"G store Sans";src:url("/assets/fonts/g-store-sans.ttf") format("truetype");font-style:normal;font-weight:400 500;font-display:swap}
-@font-face{font-family:"G store Sans";src:url("/assets/fonts/g-store-sans-bold.ttf") format("truetype");font-style:normal;font-weight:600 800;font-display:swap}
-:root{--wine:#782e42;--rose:#782e42;--blush:#e7c2c6;--cream:#faf5eb;--surface:#fff;--ink:#292321;--muted:#68534f;--border:#e6d8c7;--gold:#c5a46d;--display:"G store Serif",Georgia,serif;--sans:"G store Sans",Arial,sans-serif}
+/* G-store identity — matching the supplied visual identity board. */
+@font-face{font-family:"G-store Serif";src:url("/assets/fonts/g-store-serif.ttf") format("truetype");font-style:normal;font-weight:400 600;font-display:swap}
+@font-face{font-family:"G-store Sans";src:url("/assets/fonts/g-store-sans.ttf") format("truetype");font-style:normal;font-weight:400 500;font-display:swap}
+@font-face{font-family:"G-store Sans";src:url("/assets/fonts/g-store-sans-bold.ttf") format("truetype");font-style:normal;font-weight:600 800;font-display:swap}
+:root{--wine:#782e42;--rose:#782e42;--blush:#e7c2c6;--cream:#faf5eb;--surface:#fff;--ink:#292321;--muted:#68534f;--border:#e6d8c7;--gold:#c5a46d;--display:"G-store Serif",Georgia,serif;--sans:"G-store Sans",Arial,sans-serif}
 .header{background:var(--cream);border-color:var(--border)}
-.navbar{padding-block:15px}.brand{gap:10px;letter-spacing:.045em;font:400 27px/1 "G store Serif",Georgia,serif}.brandmark{width:48px;height:48px;border:0;border-radius:0;object-fit:contain;display:block;flex:none}.brand small{font:700 8px/1.5 var(--sans);letter-spacing:.22em;margin:5px 0 0 0}
+.navbar{padding-block:15px}.brand{gap:10px;letter-spacing:.045em;font:400 27px/1 "G-store Serif",Georgia,serif}.brandmark{width:48px;height:48px;border:0;border-radius:0;object-fit:contain;display:block;flex:none}.brand small{font:700 8px/1.5 var(--sans);letter-spacing:.22em;margin:5px 0 0 0}
 .foot-brand{color:var(--cream)}.foot-brand .brandmark{padding:5px;background:var(--cream);border-radius:8px}.footer{background:var(--wine)}.footer .footgrid a:not(.brand){color:var(--cream)}
 .announcement{background:var(--wine);color:var(--cream);letter-spacing:.06em}
 .cinematic-hero{background:#f4eadb;border:1px solid #e9dbca;border-radius:12px;min-height:clamp(420px,39vw,610px);grid-template-columns:.91fr 1.09fr}
@@ -17,14 +17,13 @@
 .cinematic-hero .button,.button{border-radius:7px}.button:hover:not(:disabled){background:#622338}.button.secondary:hover{background:#f3e2e0}.button.secondary{border-color:var(--wine)}.button.dark{background:var(--wine)}
 .section-accent{background:#f4e9e4}.builder-banner{background:#f2e6d7}.category-card,.product-card,.panel{border-color:var(--border)}.chip.selected,.chip:hover{background:#f3e1e1;border-color:var(--wine);color:var(--wine)}
 .hc-curtain{background:var(--wine)}.hc-intro-center .intro-logo{width:clamp(95px,18vw,200px);height:auto;background:var(--cream);padding:14px;border-radius:22px;animation:hc-heart-cutout .62s var(--motion-ease) both}.hc-intro-studio{color:var(--gold)}
-.seller-brand b{font-family:"G store Serif",Georgia,serif!important;color:var(--wine);font-weight:400}.seller-brand img,.seller-auth-aside img{background:var(--cream);padding:4px;object-fit:contain;border-radius:6px}.seller-auth-aside h1{font-family:var(--display)}.seller-auth-aside{background:var(--wine)!important;color:var(--cream)}.seller-auth-aside h1,.seller-auth-aside a{color:var(--cream)}.seller-auth-aside p{color:var(--cream)}
+.seller-brand b{font-family:"G-store Serif",Georgia,serif!important;color:var(--wine);font-weight:400}.seller-brand img,.seller-auth-aside img{background:var(--cream);padding:4px;object-fit:contain;border-radius:6px}.seller-auth-aside h1{font-family:var(--display)}.seller-auth-aside{background:var(--wine)!important;color:var(--cream)}.seller-auth-aside h1,.seller-auth-aside a{color:var(--cream)}.seller-auth-aside p{color:var(--cream)}
 .email-preferences{padding:20px;border-radius:10px;border:1px solid var(--border);background:#fff;display:grid;gap:12px}.email-preferences h3{font-size:24px}.email-preferences .inline-check{align-items:start}
 @media(max-width:760px){.navbar{padding-block:9px}.brand{font-size:21px;gap:6px;letter-spacing:.025em}.brandmark{width:36px;height:36px}.brand small{font-size:7px;letter-spacing:.13em}.cinematic-hero{grid-template-columns:1fr}.cinematic-hero .hero-copy{padding:29px 6%}.cinematic-hero h1{font-size:clamp(37px,10vw,51px)}.cinematic-hero .hero-visual{min-height:260px;aspect-ratio:1.3}.cinematic-hero .hero-cta .button{min-height:45px}.hero-film-mask .brand-hero-image{object-position:left center}}
 @media(max-width:370px){.brand{font-size:18px}.brandmark{width:31px;height:31px}.header-tools .icon-button{width:30px}}
 .hc-page-enter .hero-film-mask{animation:none}
 body.seller-admin-mode{font-family:var(--sans);background:#f6f0e9;color:#292321}
 .seller-shell{--seller-ink:#292321;--seller-muted:#68534f;--seller-border:#e6d8c7;--seller-accent:#782e42;--seller-bg:#f6f0e9}
-/* Preserve the space in the animated wordmark at every viewport width. */
+/* Preserve the hyphen in the animated wordmark at every viewport width. */
 .hc-letter-grid{display:flex;justify-content:center;align-items:baseline;gap:.02em}
-.hc-letter-grid span:nth-child(2){width:.31em}
 .brand>span{display:block;width:max-content;white-space:nowrap}

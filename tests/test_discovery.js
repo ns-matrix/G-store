@@ -36,7 +36,7 @@ assert(results.includes('83 impressions')&&results.includes('&lt;img>')&&!result
 assert.throws(()=>report('bad,csv'));
 const {ordersHTML}=require('../customer-commerce');
 const order={id:'test',payment:'unpaid',payment_method:'upi_manual',status:'confirmed',order_no:1,total:82.5,items:[],seller_upi_id:'store@example'};
-assert(ordersHTML([order]).includes('upi://pay?pa=store%40example&amp;pn=G store&amp;cu=INR&amp;am=82.50'));
+assert(ordersHTML([order]).includes('upi://pay?pa=store%40example&amp;pn=G-store&amp;cu=INR&amp;am=82.50'));
 for(const diff of [{seller_upi_id:''},{payment:'paid'},{payment_method:'cod'},{status:'cancelled'},{upi_submission:{status:'pending'}}])assert(!ordersHTML([{...order,...diff}]).includes('upi://'));
 console.log('PASS sitemap, metadata, product offers, breadcrumbs, Search Console CSV, UPI guards');
 

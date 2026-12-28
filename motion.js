@@ -39,12 +39,12 @@ const HCMotion = (() => {
     const root=document.createElement('div');
     root.className='hc-intro';
     root.setAttribute('role','region');
-    root.setAttribute('aria-label','G store opening animation');
+    root.setAttribute('aria-label','G-store opening animation');
     root.innerHTML=`
       <div class="hc-curtain hc-curtain-left"></div><div class="hc-curtain hc-curtain-right"></div>
       <div class="hc-intro-center" aria-hidden="true">
         <img class="intro-logo" src="/assets/brand/g-store-gold-v2.webp" width="160" height="160" alt="">
-        <div class="hc-letter-grid">${[...'G store'].map((letter,i)=>`<span style="--i:${i}">${letter}</span>`).join('')}</div>
+        <div class="hc-letter-grid">${[...'G-store'].map((letter,i)=>`<span style="--i:${i}">${letter}</span>`).join('')}</div>
         <div class="hc-intro-studio">PERSONALISED GIFTING</div>
       </div>
       <div class="hc-intro-status" aria-hidden="true"><span class="hc-intro-caption">Opening your gift studio</span><div class="hc-intro-progress"><i></i></div></div>
@@ -166,7 +166,7 @@ function motionHero(){
       <div class="hero-film-mask">
         <img class="brand-hero-image" src="/assets/brand/g-store-banner.webp" width="1024" height="640" fetchpriority="high" decoding="async" alt="Burgundy gift box with champagne ribbon, curated hamper and framed keepsake"><video muted playsinline preload="none" poster="/assets/heartcraft-film-poster.webp" aria-label="Silent montage of three sample gifts"><source src="/assets/heartcraft-film.webm" type="video/webm"></video>
       </div>
-      <div class="film-controls"><span>G store gifting collection · illustrative imagery</span><button type="button" data-film-toggle>Play film</button></div>
+      <div class="film-controls"><span>G-store gifting collection · illustrative imagery</span><button type="button" data-film-toggle>Play film</button></div>
     </div>
   </section>`
 }

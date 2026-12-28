@@ -1,9 +1,9 @@
-# G store
+# G-store
 
 > Personalised gifts and custom hampers for eligible PIN codes in Mumbai Suburban district, Maharashtra, India. Prices are in INR. Confirm availability, delivery and final charges with the seller.
 
 ## Store
-- [G store](https://g-store-bice.vercel.app/): Check delivery using the recipient's PIN.
+- [G-store](https://g-store-bice.vercel.app/): Check delivery using the recipient's PIN.
 - [Gift collection](https://g-store-bice.vercel.app/shop): Browse current listings.
 - [Hamper builder](https://g-store-bice.vercel.app/builder): Plan a custom box.
 - [Gift guide](https://g-store-bice.vercel.app/gift-guide): Ideas for different occasions.
