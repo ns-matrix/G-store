@@ -13,6 +13,7 @@ begin
  insert into public.gstore_products(sku,slug,name,description,category,price,stock,images,status,verified) values(testsku,lower(testsku),'QA gift','Validation fixture only','plush',100,10,array[testsku||'/fixture/front.webp'],'published',true);
  perform set_config('request.jwt.claim.sub',customer::text,true);
  update public.gstore_seller_profile set upi_id='qa@fixture' where id=1;
+ update public.gstore_seller_profile set address='QA address only',contact='QA support' where id=1;
  update public.gstore_settings set cod_enabled=true where id=1;
  set local role authenticated;
  request_id:=public.gstore_create_delivery_request(gen_random_uuid(),jsonb_build_array(jsonb_build_object('sku',testsku,'qty',1)),'999995','QA',jsonb_build_object('recipient','QA buyer','phone','9999999999','address','Fixture street','city','Fixture City','state','Fixture State','lat',null,'lng',null),'upi_manual');
@@ -24,9 +25,11 @@ begin
  sale:=public.gstore_convert_website_request(request_id,25,0);
  if public.gstore_convert_website_request(request_id,25,0)<>sale then raise exception 'Sale conversion not idempotent';end if;
  reset role;
- update public.gstore_seller_profile set address='QA address only',contact='QA support' where id=1;
+
  set local role authenticated;
- bill:=public.gstore_seller_issue_bill(sale,'order_summary');
+ select id into bill from public.gstore_bills where sale_id=sale and kind='order_summary' and snapshot->>'payment_method'='upi_manual';
+ if bill is null or bill is distinct from public.gstore_seller_issue_bill(sale,'order_summary') then raise exception 'Missing or duplicate invoice';end if;
+ begin perform public.gstore_seller_issue_bill(sale,'receipt');raise exception 'Premature receipt';exception when others then if sqlerrm not like '%Record verified%' then raise;end if;end;
  perform public.gstore_seller_change_sale(sale,'packing','');
  begin perform public.gstore_seller_change_sale(sale,'shipped','TRK');raise exception 'Dispatched before payment';exception when others then if sqlerrm not like '%Verify payment%' then raise;end if;end;
  perform set_config('request.jwt.claim.sub',stranger::text,true);
@@ -50,7 +53,7 @@ begin
  perform public.gstore_seller_change_sale(sale,'delivered',data->0->>'delivery_code');
  perform set_config('request.jwt.claim.sub',customer::text,true);
  data:=public.gstore_my_orders();
- if not exists(select 1 from jsonb_array_elements(data) x where x->>'id'=sale::text and jsonb_array_length(x->'bills')=1 and x->>'payment_method'='upi_manual' and x->>'status'='delivered' and x->>'payment'='paid') then raise exception 'Owner order/bill/payment/tracking missing';end if;
+ if not exists(select 1 from jsonb_array_elements(data) x where x->>'id'=sale::text and jsonb_array_length(x->'bills')=2 and x->'bills' @> '[{"kind":"receipt","snapshot":{"payment_reference":"QA123456788","payment":"paid"}}]'::jsonb and x->>'payment_method'='upi_manual' and x->>'status'='delivered' and x->>'payment'='paid') then raise exception 'Owner order/bill/payment/tracking missing';end if;
  review:=public.gstore_submit_review(sale,testsku,5,'QA verified reviewer');
  if (public.gstore_product_reviews(testsku)->>'count')::integer<>0 then raise exception 'Pending review leaked';end if;
  perform set_config('request.jwt.claim.sub',stranger::text,true);
@@ -78,6 +81,7 @@ begin
  perform public.gstore_seller_change_sale(sale,'paid','cash');
  perform set_config('request.jwt.claim.sub',customer::text,true);
  select x into data from jsonb_array_elements(public.gstore_my_orders()) x where x->>'id'=sale::text;
+ if jsonb_array_length(data->'bills')<>2 or not (data->'bills' @> '[{"kind":"receipt","snapshot":{"payment_method":"cod","payment":"paid"}}]'::jsonb) then raise exception 'Missing COD documents';end if;
  if data->>'payment_method' is distinct from 'cod' then raise exception 'Incorrect COD method';end if;
  perform set_config('request.jwt.claim.sub',admin_id::text,true);
  perform public.gstore_seller_change_sale(sale,'delivered',data->>'delivery_code');

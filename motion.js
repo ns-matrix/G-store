@@ -157,16 +157,16 @@ const HCMotion = (() => {
 function motionHero(){
   return `<section class="hero cinematic-hero">
     <div class="hero-copy">
-      <span class="eyebrow">Thoughtfully made. Beautifully gifted.</span>
+      <span class="eyebrow">G-store · Mumbai</span>
       <h1>Make every gift a little more you.</h1>
-      <p>Personalised gifts, beautifully curated hampers and an interactive gift studio. Create something as special as the person receiving it.</p>
-      <div class="hero-cta"><a class="button" href="#shop">Explore gifts ${icon('arrow')}</a><a class="button secondary" href="#builder">Build your own hamper</a></div>
+      <p>Personalised gifts and custom hampers in Mumbai.</p>
+      <div class="hero-cta"><a class="button" href="#shop">Explore gifts ${icon('arrow')}</a><a class="button secondary" href="#builder">Build a hamper</a></div>
     </div>
     <div class="hero-visual hero-film">
       <div class="hero-film-mask">
         <img class="brand-hero-image" src="/assets/brand/g-store-banner.webp" width="1024" height="640" fetchpriority="high" decoding="async" alt="Burgundy gift box with champagne ribbon, curated hamper and framed keepsake"><video muted playsinline preload="none" poster="/assets/heartcraft-film-poster.webp" aria-label="Silent montage of three sample gifts"><source src="/assets/heartcraft-film.webm" type="video/webm"></video>
       </div>
-      <div class="film-controls"><span>G-store gifting collection · illustrative imagery</span><button type="button" data-film-toggle>Play film</button></div>
+      <div class="film-controls"><span>Gift inspiration</span><button type="button" data-film-toggle>Play film</button></div>
     </div>
   </section>`
 }

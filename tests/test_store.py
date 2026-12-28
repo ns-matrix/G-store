@@ -20,6 +20,7 @@ with sync_playwright() as p:
     expect(desktop.locator(".hc-intro")).to_have_count(0)
     desktop.goto(BASE+"#shop")
     expect(desktop.locator(".product-card")).to_have_count(8)
+    desktop.locator(".shop-filters summary").click()
     desktop.locator('input[name=search]').first.fill('no-match-qa')
     desktop.get_by_role('button',name='Apply filters').click()
     expect(desktop.locator('#result-count')).to_have_text('0 gifts')
@@ -61,7 +62,7 @@ with sync_playwright() as p:
         fixture(mobile)
         for route in ('','#shop','#account','#builder','#cart','#wishlist','#track','#admin'):
             mobile.goto(BASE+route,wait_until="domcontentloaded")
-            expect(mobile.locator("#main h1").first).to_be_visible()
+            expect(mobile.locator("#main :is(h1,h2):visible").first).to_be_visible()
             assert mobile.evaluate("document.documentElement.scrollWidth <= window.innerWidth+1"), (width,route)
         mobile.close()
     assert not errors,errors

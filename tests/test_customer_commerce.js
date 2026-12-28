@@ -31,3 +31,11 @@ for(const props of [{status:'cancelled'},{payment:'paid'},{upi_submission:{statu
 assert.match(show({upi_submission:{status:'rejected',review_note:'<verify>'}}),/&lt;verify&gt;/);
 assert.match(show({status:'shipped',payment_method:'cod',delivery_code:'002345'}),/Due at delivery.*002345/);
 assert.doesNotMatch(show({status:'delivered',delivery_code:'002345'}),/002345/);
+const snapshot={order_no:89,payment_method:'upi_manual',payment:'paid',payment_reference:'UPI123456789',total:95,subtotal:100,discount:25,shipping:20,items:order.items,customer:{name:'Sam <one>'},seller:{name:'Test Shop'}};
+const doc=kind=>c.billHTML({snapshot,bill_no:12,kind,issued_at:'2026-12-27T10:00:00Z'});
+assert.match(doc('receipt'),/Payment receipt.*BILL-000012.*GT-000089.*Sam &lt;one&gt;.*Delivery.*Discount.*Amount received.*UPI123456789/);
+assert.match(doc('order_summary'),/Invoice total/);
+assert.doesNotMatch(doc('order_summary'),/UPI123456789/);
+assert.match(c.ordersHTML([{...order,bills:[{id:'invoice',kind:'order_summary'}]}]),/Print \/ save invoice/);
+snapshot.payment_method='cod';assert.doesNotMatch(doc('receipt'),/UPI123456789/);
+console.log('PASS shared invoice and receipt output with escaped names and method-specific references');
