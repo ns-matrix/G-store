@@ -31,22 +31,27 @@
   if(typeof module==='object'&&module.exports)module.exports=status;
   if(!root)return;
   root.GStoreStatus=status;
+  let gatewayHealth=null, emailHealth=null, lastProbe=0;
+  async function probe(){
+    if(Date.now()-lastProbe<60000)return;
+    lastProbe=Date.now();
+    const check=async url=>{try{const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});return r.ok?await r.json():null}catch{return null}};
+    [gatewayHealth,emailHealth]=await Promise.all([check('/api/gateway-health'),check('/api/email-health')]);
+    update();
+  }
   function update(){
     const widget=document.getElementById('store-connection');
     if(!widget)return;
-    const label=widget.dataset.state==='connected'?'Online payment ready':widget.dataset.state==='unverified'?'Direct UPI · payment verification':'Online payment unavailable';
-    widget.setAttribute('aria-label',label);
-    widget.title=label;
-    const code=document.getElementById('store-status-code');
-    if(code)code.textContent=label;
+    const online=root.navigator?.onLine!==false;
+    const gatewayLabel=gatewayHealth?.reachable?'Reachable':'Unavailable or not verified';
+    const emailLabel=emailHealth?.configured?'Configured (delivery not verified)':emailHealth?.configured===false?'Not configured':'Not verified';
+    const paymentLabel=gatewayHealth?.paymentVerification===true?'Verified':'Not verified';
+    const label='FamApp: '+gatewayLabel+' | Email: '+emailLabel+' | Payment verification: '+paymentLabel;
+    widget.dataset.state=!online?'unavailable':gatewayHealth?.paymentVerification===true&&emailHealth?.verified===true?'connected':gatewayHealth?.reachable||emailHealth?.configured?'unverified':'unavailable';
+    widget.setAttribute('aria-label',label);widget.title=label;
+    const code=document.getElementById('store-status-code');if(code)code.textContent=label;
   }
-  function updatePayment(){
-    const widget=document.getElementById('store-connection');
-    if(!widget)return;
-    const cfg=root.CloudStore?.settings;
-    widget.dataset.state=root.navigator?.onLine!==false&&cfg?.requests_open&&cfg?.upi_ready?'unverified':'unavailable';
-    update();
-  }
+  function updatePayment(){update();probe();}
   function updateChecklist(form){
     if(!form?.elements)return;
     const v=validateSettings({public_support:form.elements.public_support.value,delivery_terms:form.elements.delivery_terms.value,requests_open:form.elements.requests_open.checked},root.CloudStore?.settings?.customer_auth_ready);
