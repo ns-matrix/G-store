@@ -27,3 +27,5 @@ body.seller-admin-mode{font-family:var(--sans);background:#f6f0e9;color:#292321}
 /* Preserve the hyphen in the animated wordmark at every viewport width. */
 .hc-letter-grid{display:flex;justify-content:center;align-items:baseline;gap:.02em}
 .brand>span{display:block;width:max-content;white-space:nowrap}
+
+.brand img.full-brand-wordmark{width:190px;height:auto;max-width:100%;aspect-ratio:auto;object-fit:contain;border:0;border-radius:0;background:transparent;flex:0 1 auto}.foot-brand img.full-brand-wordmark{width:200px}@media(max-width:760px){.brand img.full-brand-wordmark{width:145px}}
