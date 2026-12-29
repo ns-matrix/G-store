@@ -164,9 +164,9 @@ function motionHero(){
     </div>
     <div class="hero-visual hero-film">
       <div class="hero-film-mask">
-        <img class="brand-hero-image" src="/assets/brand/g-store-banner.webp" width="1024" height="640" fetchpriority="high" decoding="async" alt="Burgundy gift box with champagne ribbon, curated hamper and framed keepsake"><video muted playsinline preload="none" poster="/assets/heartcraft-film-poster.webp" aria-label="Silent montage of three sample gifts"><source src="/assets/heartcraft-film.webm" type="video/webm"></video>
+        <img class="brand-hero-image" src="/assets/brand/g-store-banner.webp" width="1024" height="640" fetchpriority="high" decoding="async" alt="Burgundy gift box with champagne ribbon, curated hamper and framed keepsake"><video muted playsinline preload="none" poster="/assets/editorial/hamper.webp" aria-label="Silent montage of three sample gifts"><source src="/assets/editorial/gifts.webm" type="video/webm"></video>
       </div>
-      <div class="film-controls"><span>Gift inspiration</span><button type="button" data-film-toggle>Play film</button></div>
+      <div class="film-controls"><span>Illustrated gift ideas</span><button type="button" data-film-toggle>Play film</button></div>
     </div>
   </section>`
 }

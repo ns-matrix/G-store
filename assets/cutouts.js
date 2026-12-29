@@ -1,2 +1,2 @@
-/* Lightweight paths to independently cacheable original photographic cutouts. */
-window.HC_CUTOUTS={"5713625":"/assets/cutouts/5713625.webp","30592534":"/assets/cutouts/30592534.webp","30592654":"/assets/cutouts/30592654.webp","34399026":"/assets/cutouts/34399026.webp","34399027":"/assets/cutouts/34399027.webp","35579568":"/assets/cutouts/35579568.webp","35579570":"/assets/cutouts/35579570.webp","36036190":"/assets/cutouts/36036190.webp"};
+/* Lightweight paths to sample illustrations. */
+window.HC_CUTOUTS={"5713625":"/assets/editorial/5713625.webp","30592534":"/assets/editorial/30592534.webp","30592654":"/assets/editorial/30592654.webp","34399026":"/assets/editorial/34399026.webp","34399027":"/assets/editorial/34399027.webp","35579568":"/assets/editorial/35579568.webp","35579570":"/assets/editorial/35579570.webp","36036190":"/assets/editorial/36036190.webp"};

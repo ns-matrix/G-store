@@ -110,7 +110,7 @@
     if(!key)return '<div class="seller-auth"><h1>Cloud setup unavailable</h1><p>Check your Supabase configuration.</p></div>';
     if(!session)return '<div class="seller-auth"><div class="seller-auth-aside"><img src="/assets/brand/g-store-gold-v2.webp" alt="" width="64"><h1>G-store<br>Seller studio</h1><p>Orders, inventory and billing.</p><a href="/">Back to storefront</a></div><div class="seller-auth-main">'+authHTML('Authorised sellers only.')+'</div></div>';
     if(!admin)return '<div class="seller-auth seller-auth-restricted"><div class="seller-auth-main"><div class="panel form-stack"><img class="restricted-brand-mark" src="/assets/brand/g-store-mark-v2.webp" width="56" height="56" alt="G-Store"><h1>Admin access restricted</h1><p>This account does not have administrator access. Sign out and sign in with an authorised G-Store administrator account.</p>'+status()+'<button class="button secondary" data-cloud="signout">Sign out</button></div></div></div>';
-    if(['orders','billing','campaigns','brand'].includes(parse().q.get('section'))){window.SellerPanel.setSection(parse().q.get('section'));history.replaceState(null,'',link('admin'))}
+    if(['orders','billing','campaigns','brand','insights','settings'].includes(parse().q.get('section'))){window.SellerPanel.setSection(parse().q.get('section'));history.replaceState(null,'',link('admin'))}
     return window.SellerPanel.render({products,jobs,requests,settings,activeSku,activeJob,previews,message,views,asset});
   }
   // Resolve pricing from the selected delivery PIN. Never trust a cached fee when creating an order.
@@ -382,6 +382,14 @@
       if(current?.length!==1)throw Error('Store settings could not be loaded. Please refresh and try again.');
       const values=Object.fromEntries(new FormData(f));
       const validation=window.GStoreStatus.validateSettings({...values,requests_open:f.elements.requests_open.checked},current[0].customer_auth_ready);
+      if(f.elements.public_name){
+        for(const key of ['public_name','public_hours','public_email','public_address','return_terms','public_domain'])validation.data[key]=values[key].trim();
+        validation.data.return_days=Number(values.return_days);
+        validation.data.public_domain=validation.data.public_domain.toLowerCase();
+        const phone=validation.data.public_support.replace(/[^0-9]/g,'');
+        if(!/^(91)?[6-9][0-9]{9}$/.test(phone))throw Error('Enter a ten-digit Indian WhatsApp number with optional +91.');
+        validation.data.public_support='+91 '+phone.slice(-10);
+      }
       const fields=['public_support','delivery_terms','requests_open'];
       for(const name of fields){f.elements[name].removeAttribute('aria-invalid');const hint=f.querySelector('[data-settings-error="'+name+'"]');if(hint)hint.textContent=validation.errors[name]||'';if(validation.errors[name])f.elements[name].setAttribute('aria-invalid','true');}
       if(!validation.valid){f.elements[fields.find(name=>validation.errors[name])]?.focus();throw Error('Settings not saved. '+Object.values(validation.errors).join(' ')+' To save a draft, turn off order requests.');}

@@ -82,3 +82,9 @@ body.seller-admin-mode #main{padding:0;margin:0;width:100%;max-width:none}
 .seller-shell .seller-brand{display:flex;align-items:center;gap:10px;padding:4px 7px 10px}.seller-shell .seller-brand>img{width:42px;height:42px;flex:0 0 42px}.seller-shell .seller-brand>span{min-width:0}.seller-shell .seller-brand b{display:block;white-space:nowrap;font-size:23px}.seller-shell .seller-brand small{text-align:left;margin-top:4px}@media(max-width:760px){.seller-shell .seller-brand>img{width:32px;height:32px;flex-basis:32px}.seller-shell .seller-brand b{font-size:20px}}
 
 .seller-shell .seller-brand>img.seller-full-wordmark{display:block;width:190px;max-width:100%;height:auto;flex:0 1 auto;object-fit:contain;border:0;border-radius:0;background:transparent;mix-blend-mode:normal;margin:0}.seller-shell .seller-brand{min-width:0}@media(max-width:760px){.seller-shell .seller-brand>img.seller-full-wordmark{width:150px}}
+.seller-shell .visibility{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.visibility>div{width:100%;display:grid;grid-template-columns:minmax(180px,1fr) repeat(3,115px);align-items:center;gap:8px;border-top:1px solid #ded5c8;padding-top:12px}
+.visibility label{font-size:13px;min-width:0;display:grid;gap:5px}
+.visibility a{color:#742d42;text-decoration:underline;text-underline-offset:3px}
+.visibility select,.visibility input{max-width:100%;min-width:0;padding:8px 3px;background:#fff;border:1px solid #d3c5bc;border-radius:8px;min-height:42px;font-size:13px}
+@media(max-width:1000px){.visibility>div{grid-template-columns:repeat(3,minmax(0,1fr))}.visibility>div a{grid-column:1/-1}}

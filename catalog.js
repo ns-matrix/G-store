@@ -1,5 +1,5 @@
 /* Demonstration catalog. Prices and stock must be replaced with verified merchant data. */
-const photo = (id,w=900)=>`https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
+const photo = id=>'/assets/editorial/'+id+'.webp';
 const CATEGORIES=[
 {id:'chocolate',name:'Chocolate & Teddy Hampers',short:'Chocolate & Teddy',photo:35579570},
 {id:'roses',name:'Rose & Teddy Bouquets',short:'Roses & Bouquets',photo:30592534},
@@ -18,6 +18,6 @@ const CATALOG=[
 ];
 const ADDONS=[{id:'card',name:'Greeting card',price:99,stock:80},{id:'lights',name:'LED fairy lights',price:149,stock:30},{id:'chocolates',name:'Extra chocolates',price:249,stock:40}];
 const PACKAGES=[{id:'cream',name:'Classic cream box',price:199,color:'#eadcc9'},{id:'rose',name:'Rose ribbon box',price:249,color:'#a83f59'},{id:'basket',name:'Woven gift basket',price:299,color:'#b18c68'}];
-const PHOTOS=[['35579570','Angie Dutton'],['6657647','RDNE Stock project'],['5713625','Kaboompics'],['36036190','Kally Dru'],['30592534','rehman yousaf'],['30592535','rehman yousaf'],['30592654','rehman yousaf'],['34399027','Salim Da'],['34399026','Salim Da'],['37935208','Katerina Makhtadui'],['11139363','Hasan Gulec'],['35579568','Angie Dutton'],['264917','Pixabay'],['1666065','George Dolgikh']];
+
 
 if(typeof module!=='undefined'&&module.exports)module.exports={CATALOG,CATEGORIES,PACKAGES};

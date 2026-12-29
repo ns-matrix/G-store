@@ -91,7 +91,7 @@ node --check cloud.js
 node --check studio-ui.js
 ```
 
-The Playwright scripts in tests/ cover the original demo flow and motion. Run with a local HTTP server and a working Chromium installation. The original design and supplied project specifications remain under docs/. Pexels photo credits remain accessible in the storefront.
+The Playwright scripts in tests/ cover the original demo flow and motion. Run with a local HTTP server and a working Chromium installation. The original design and supplied project specifications remain under docs/. The gift gallery uses generated illustrations. See docs/visibility.md for launch checks.
 
 ### G-store identity and email preferences (27 Dec 2026)
 The supplied brand identity is applied across storefront, seller sign-in, admin/printed bills, favicon and email artwork: deep burgundy #782E42, ivory #FAF5EB, champagne gold #C5A46D, blush #E7C2C6 and espresso #292321. The brand banner and generated ribbon-G mark are optimized WebP/PNG files; app icons are generated in multiple PNG sizes. The local fonts are OFL-licensed (licenses in assets/fonts). Product cutouts now load as separate WebP assets, video and intro are opt-in, and Three.js is imported only when a product/hamper 3D studio or signed-in seller workspace is visible. Public HTML has a short CDN cache; private and failed catalog responses remain uncached.

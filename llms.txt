@@ -9,3 +9,10 @@
 - [Gift guide](https://g-store-bice.vercel.app/gift-guide): Ideas for different occasions.
 - [Delivery and privacy](https://g-store-bice.vercel.app/policies): How order requests and preferences work.
 - [Sitemap](https://g-store-bice.vercel.app/sitemap.xml): Indexable public URLs.
+
+## Help
+- [Customer support](https://g-store-bice.vercel.app/support.html): Contact, parcel tracking and damaged orders.
+- [Delivery](https://g-store-bice.vercel.app/delivery.html): Check a Mumbai Suburban PIN.
+- [Payments](https://g-store-bice.vercel.app/payments.html): COD, prepaid orders and invoices.
+- [Returns and privacy](https://g-store-bice.vercel.app/legal.html): Current return window and grievance contact.
+- [About](https://g-store-bice.vercel.app/about.html): Personalisation and regional service.
