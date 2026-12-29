@@ -7,13 +7,13 @@
     },
     "api/payment-sync.js": {
       "maxDuration": 55,
-      "includeFiles": "{assets/brand/g-store-mail-v2.png,node_modules/@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff,node_modules/@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff,node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff}"
+      "includeFiles": "{assets/brand/g-store-mail-v2.png,node_modules/@fontsource/noto-sans/files/*-latin-{400,700}-normal.woff,node_modules/@fontsource/noto-sans-devanagari/files/*-devanagari-400-normal.woff}"
     },
     "api/order-mail.js": {
-      "includeFiles": "{assets/brand/g-store-mail-v2.png,node_modules/@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff,node_modules/@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff,node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff}"
+      "includeFiles": "{assets/brand/g-store-mail-v2.png,node_modules/@fontsource/noto-sans/files/*-latin-{400,700}-normal.woff,node_modules/@fontsource/noto-sans-devanagari/files/*-devanagari-400-normal.woff}"
     },
     "api/invoice.js": {
-      "includeFiles": "{assets/brand/g-store-mail-v2.png,node_modules/@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff,node_modules/@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff,node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff}"
+      "includeFiles": "{assets/brand/g-store-mail-v2.png,node_modules/@fontsource/noto-sans/files/*-latin-{400,700}-normal.woff,node_modules/@fontsource/noto-sans-devanagari/files/*-devanagari-400-normal.woff}"
     }
   },
   "rewrites": [
