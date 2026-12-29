@@ -110,7 +110,7 @@
     if(!key)return '<div class="seller-auth"><h1>Cloud setup unavailable</h1><p>Check your Supabase configuration.</p></div>';
     if(!session)return '<div class="seller-auth"><div class="seller-auth-aside"><img src="/assets/brand/g-store-gold-v2.webp" alt="" width="64"><h1>G-store<br>Seller studio</h1><p>Orders, inventory and billing.</p><a href="/">Back to storefront</a></div><div class="seller-auth-main">'+authHTML('Authorised sellers only.')+'</div></div>';
     if(!admin)return '<div class="seller-auth"><div class="seller-auth-main"><div class="panel form-stack"><h1>Restricted administration</h1><p>Sign in with the verified store administrator account.</p>'+status()+'<button class="button secondary" data-cloud="signout">Sign out</button></div></div></div>';
-    if(parse().q.get('section')==='orders'){window.SellerPanel.setSection('orders');history.replaceState(null,'',link('admin'))}
+    if(['orders','billing'].includes(parse().q.get('section'))){window.SellerPanel.setSection(parse().q.get('section'));history.replaceState(null,'',link('admin'))}
     return window.SellerPanel.render({products,jobs,requests,settings,activeSku,activeJob,previews,message,views,asset});
   }
   // Resolve pricing from the selected delivery PIN. Never trust a cached fee when creating an order.
@@ -236,7 +236,7 @@
   }
   let parcelTimer;
   function parcelForm(code){
-    return '<form id="cloud-parcel" class="journey-panel"><label>Tracking ID<input required name="tracking" autocomplete="off" maxlength="40" placeholder="Enter the ID from your email or label" value="'+esc(code||'')+'"></label><button class="button">Track parcel</button><small>No sign-in needed. Updates refresh every 20 seconds.</small></form>';
+    return '<form id="cloud-parcel" class="journey-panel"><label>Tracking ID<input required name="tracking" autocomplete="off" maxlength="40" placeholder="ID from your email or label" value="'+esc(code||'')+'"></label><button class="button">Track parcel</button><small>No sign-in needed. Updates refresh every 20 seconds.</small></form>';
   }
   document.addEventListener('heartcraft:render',()=>{
     clearInterval(parcelTimer);
@@ -268,7 +268,12 @@
   function trackHTML(){
     const c=window.GStoreCommerce,route=parse(),ref=route.q.get('order'),view=route.q.get('view')||'all';
     const wrap=body=>'<div class="wrap journey">'+body+'</div>';
-    if(route.q.has('parcel'))return wrap('<h1>Track your gift</h1>'+parcelForm(route.q.get('parcel'))+'<div id="parcel-result" role="status">Checking delivery…</div><a class="journey-back" href="#track">My orders and invoices →</a>');
+    if(route.q.has('parcel')){
+      const id=c.parcelId(route.q.get('parcel'));
+      const valid=/^[A-F0-9]{4}(-[A-F0-9]{4}){5}$/.test(id);
+      const lookup=valid?'<details class="parcel-lookup parcel-id"><summary>Tracking ID <span>'+esc(id)+'</span><small>Track another parcel</small></summary>'+parcelForm('')+'</details>':parcelForm('');
+      return wrap('<h1>Track your gift</h1>'+lookup+'<div id="parcel-result" role="status">Checking delivery…</div><a class="journey-back" href="#track">My orders and invoices →</a>');
+    }
     const lookup='<details class="parcel-lookup"><summary>Track by ID</summary>'+parcelForm('')+'</details>';
     if(!session)return wrap(parcelForm('')+'<div class="journey-login"><div><small>G-store · My orders</small><h1>Track your gift</h1><p>Use the email you ordered with to see payment, delivery updates and invoices.</p></div>'+authHTML('Sign in to view your private order history.',true)+'</div>');
     if(admin)return wrap(lookup+'<h1>Order tracking</h1><p>You’re signed in as a seller.</p><a class="button" href="#admin?section=orders">Manage orders</a>');

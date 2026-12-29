@@ -418,3 +418,7 @@
  .seller-shell .print-batch .seller-form-grid{grid-template-columns:minmax(0,1fr)}
  .parcel-tools .seller-btn,.print-batch .seller-btn{flex:1 1 120px}
 }
+.journey .parcel-id{max-width:800px;margin:16px auto;padding:6px 16px}
+.parcel-id summary span{display:block;margin-top:4px;font:600 15px/1.5 ui-monospace,monospace;color:#362827;overflow-wrap:anywhere;user-select:all}
+.parcel-id summary small{display:block;margin-top:6px;font-size:13px;text-decoration:underline}
+@media(max-width:380px){.parcel-id summary span{font-size:13px;letter-spacing:0}}

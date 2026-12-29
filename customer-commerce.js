@@ -246,7 +246,7 @@ function parcelHTML(o){
  const key=o.status==='shipped'&&o.stage||o.status;
  const events=(o.events||[]).filter(v=>Object.hasOwn(stages,v.type)).reverse().map(v=>'<li><b>'+E(stages[v.type])+'</b><time>'+E(localTime(v.at))+'</time></li>').join('');
  const steps=['Confirmed','Packing','Packed','Shipped','Delivered'],step=['confirmed','packing','packed','shipped','delivered'].indexOf(o.status);
- return '<article class="journey-detail"><header class="journey-hero"><small>G-store · Live tracking</small><h2>'+E(stages[key]||'Order update')+'</h2><strong>'+E(etaText(o))+'</strong>'+(o.message?'<p>'+E(o.message)+'</p>':'')+'</header>'+
+ return '<article class="journey-detail"><header class="journey-hero"><small>G-store · Updates every 20 seconds</small><h2>'+E(stages[key]||'Order update')+'</h2><strong>'+E(etaText(o))+'</strong>'+(o.message?'<p>'+E(o.message)+'</p>':'')+'</header>'+
  (step<0?'':'<ol class="journey-bar parcel-steps">'+steps.map((label,i)=>'<li class="'+(i<step||step===4?'done':i===step?'now':'later')+'" '+(step===i?'aria-current="step"':'')+'><span>'+(i<step||step===4?'✓':i+1)+'</span>'+label+'</li>').join('')+'</ol>')+
  (events?'<section class="journey-panel"><h3>Delivery history</h3><ol class="journey-history">'+events+'</ol></section>':'')+'</article>';
 }

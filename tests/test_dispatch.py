@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright,expect
 code='1234ABCD000000001234ABCD'
 with sync_playwright() as p:
  b=p.chromium.launch(headless=True,executable_path=os.getenv('CHROMIUM_PATH'))
- for width in (360,1280):
+ for width in (320,360,1280):
   for admin in (False,True):
    page=b.new_page(viewport={'width':width,'height':850},reduced_motion='reduce')
    page.set_default_timeout(4500)
@@ -39,6 +39,10 @@ with sync_playwright() as p:
      expect(page.locator('#parcel-result')).to_contain_text('Arriving soon')
      page.reload()
      expect(page.locator('#parcel-result')).to_contain_text('Out for delivery')
+     expect(page.locator('.parcel-id span')).to_have_text('1234-ABCD-0000-0000-1234-ABCD')
+     assert page.locator('.parcel-id span').evaluate('el=>el.scrollWidth<=el.clientWidth')
+     page.locator('.parcel-id summary').click()
+     expect(page.locator('#cloud-parcel input')).to_have_value('')
      assert 'NEVER_SHOW' not in page.inner_text('body') and '987654' not in page.inner_text('body')
      assert not page.locator('#cloud-signin').count()
     else:
