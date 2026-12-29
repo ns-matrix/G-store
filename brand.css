@@ -31,3 +31,5 @@ body.seller-admin-mode{font-family:var(--sans);background:#f6f0e9;color:#292321}
 .brand img.full-brand-wordmark{width:190px;height:auto;max-width:100%;aspect-ratio:auto;object-fit:contain;border:0;border-radius:0;background:transparent;flex:0 1 auto}.foot-brand img.full-brand-wordmark{width:200px}@media(max-width:760px){.brand img.full-brand-wordmark{width:145px}}
 
 .footer .foot-brand img.full-brand-wordmark{background:transparent;padding:0;border:0;border-radius:0;filter:none;mix-blend-mode:normal;object-fit:contain;height:auto}
+
+.footer .foot-brand{display:flex;align-items:center;gap:10px;color:#fff}.footer .foot-brand .footer-original-mark{width:48px;height:48px;object-fit:contain;background:transparent;padding:0;border:0;border-radius:0;flex:0 0 48px}.footer .foot-brand span,.footer .foot-brand small{color:#fff}.footer .foot-brand small{display:block}
