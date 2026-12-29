@@ -64,8 +64,15 @@
  const filters=['search','category','occasion','budget','ready','sort'];
  function schema(route,p,settings,base,images=[]){
   const url=base+route,context='https://schema.org';
-  if(route==='/')return {'@context':context,'@type':'WebSite',name:'G-store',url,description:page('/').description,publisher:{'@type':'Organization',name:'G-store',url,logo:base+'/assets/brand/g-store-mail-v2.png',areaServed:'Mumbai Suburban, Maharashtra, India'}};
+  if(route==='/')return {'@context':context,'@type':'WebSite',name:'G-store',url,description:page('/').description,publisher:{'@type':'OnlineStore','@id':base+'/#store',name:settings?.public_name||'G-store',url,logo:base+'/assets/brand/g-store-mail-v2.png',areaServed:'Mumbai Suburban, Maharashtra, India'}};
   if(route==='/gift-guide')return {'@context':context,'@type':'Article',headline:page(route).heading,description:page(route).description,mainEntityOfPage:url,url,inLanguage:'en-IN',author:{'@type':'Organization',name:'G-store',url:base+'/story'}};
+  if(['/shop','/builder','/story','/policies'].includes(route)){
+   const meta=page(route);
+   return {'@context':context,'@type':route==='/shop'?'CollectionPage':route==='/story'?'AboutPage':'WebPage',
+    url,name:meta.heading,description:meta.description,inLanguage:'en-IN',
+    isPartOf:{'@type':'WebSite',name:'G-store',url:base+'/'},
+    publisher:{'@type':'OnlineStore','@id':base+'/#store',name:settings?.public_name||'G-store',url:base+'/',areaServed:'Mumbai Suburban district, Maharashtra, India'}};
+  }
   if(!p||!eligible(p))return null;
   const item={'@context':context,'@type':'Product',name:p.name,description:p.description,image:images,sku:p.sku,brand:{'@type':'Brand',name:'G-store'},url};
   if(settings.requests_open&&Number(p.price)>0)item.offers={'@type':'Offer',price:p.price,priceCurrency:'INR',availability:Number(p.stock)>0?'https://schema.org/InStock':'https://schema.org/OutOfStock',url};

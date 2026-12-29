@@ -20,6 +20,7 @@ for(const url of pages){
  assert.equal(template.split('<h1>').length,2);
  assert(template.includes('rel="canonical" href="'+url+'"'));
  assert(template.includes('property="og:url" content="'+url+'"'));
+ assert(JSON.parse(template.match(/application\/ld\+json">(.+?)<\/script>/)[1]));
  titles.add(template.match(/<title>(.+?)<\/title>/)[1]);
  if(url.includes('birthday')){
   const [item,trail]=JSON.parse(template.match(/application\/ld\+json">(.+?)<\/script>/)[1]);
