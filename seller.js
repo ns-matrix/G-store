@@ -196,7 +196,8 @@
   }).join('')+'</nav>';
  }
  function pdfButtons(id){
-  return [['label','4 × 6 labels'],['a4','A4 labels'],['invoices','Invoices & receipts'],['register','Daily register']].filter(([kind])=>!id||kind==='label'||kind==='a4').map(([kind,name])=>btn(name,'dispatch-pdf','data-kind="'+kind+'" data-id="'+E(id||'')+'"',kind==='label'?'primary':'secondary')).join('');
+  const formats=[['label','4 × 6 labels'],['a4','A4 labels'],['invoices','Invoices & receipts'],['register','Daily register']].filter(([kind])=>!id||kind==='label'||kind==='a4');
+  return '<label class="seller-label">Print format<select name="print_kind">'+formats.map(([kind,name])=>'<option value="'+kind+'">'+E(name)+'</option>').join('')+'</select></label>'+btn('Download PDF','dispatch-pdf','data-id="'+E(id||'')+'"','primary');
  }
  function printPanel(open=false){
   return '<details class="seller-fold print-batch" '+(open?'open':'')+'><summary>Daily printing · Labels, invoices & register</summary><div class="seller-form-grid">'+
@@ -378,7 +379,7 @@
     const get=name=>area.querySelector('[name='+name+']')?.value;
     if(!id&&!get('day')){status.textContent='Select a date.';break}
     b.disabled=true;status.textContent='Preparing PDF…';
-    CloudStore.dispatchPrint({kind,day:id?indiaDay():get('day'),scope:id?'single':get('scope'),method:get('method')||'all',sale:id||null})
+    CloudStore.dispatchPrint({kind:get('print_kind')||kind,day:id?indiaDay():get('day'),scope:id?'single':get('scope'),method:get('method')||'all',sale:id||null})
       .then(()=>status.textContent='PDF downloaded. Open it to print at actual size.').catch(e=>status.textContent=e.message).finally(()=>b.disabled=false);break;
    }
    case 'new-order':switchSection('orders');selectedOrder='';focusAfterRender='#manual-order';render();break;
