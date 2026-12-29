@@ -109,7 +109,7 @@
   function adminHTML(){
     if(!key)return '<div class="seller-auth"><h1>Cloud setup unavailable</h1><p>Check your Supabase configuration.</p></div>';
     if(!session)return '<div class="seller-auth"><div class="seller-auth-aside"><img src="/assets/brand/g-store-gold-v2.webp" alt="" width="64"><h1>G-store<br>Seller studio</h1><p>Orders, inventory and billing.</p><a href="/">Back to storefront</a></div><div class="seller-auth-main">'+authHTML('Authorised sellers only.')+'</div></div>';
-    if(!admin)return '<div class="seller-auth"><div class="seller-auth-main"><div class="panel form-stack"><h1>Restricted administration</h1><p>Sign in with the verified store administrator account.</p>'+status()+'<button class="button secondary" data-cloud="signout">Sign out</button></div></div></div>';
+    if(!admin)return '<div class="seller-auth seller-auth-restricted"><div class="seller-auth-main"><div class="panel form-stack"><img class="restricted-brand-mark" src="/assets/brand/g-store-mark-v2.webp" width="56" height="56" alt="G-Store"><h1>Admin access restricted</h1><p>This account does not have administrator access. Sign out and sign in with an authorised G-Store administrator account.</p>'+status()+'<button class="button secondary" data-cloud="signout">Sign out</button></div></div></div>';
     if(['orders','billing'].includes(parse().q.get('section'))){window.SellerPanel.setSection(parse().q.get('section'));history.replaceState(null,'',link('admin'))}
     return window.SellerPanel.render({products,jobs,requests,settings,activeSku,activeJob,previews,message,views,asset});
   }
