@@ -69,3 +69,5 @@ body.seller-admin-mode #main{padding:0;margin:0;width:100%;max-width:none}
  .seller-shell .seller-brand img{background:transparent;border:0;box-shadow:none;object-fit:contain}
  @media(max-width:760px){.seller-shell .print-batch>.seller-form-grid{grid-template-columns:1fr}.seller-shell .print-batch>.seller-actions{display:grid;grid-template-columns:1fr}.seller-shell .print-batch>.seller-actions>.seller-label{max-width:none}}
 }
+
+@media screen{.seller-shell .seller-brand{gap:0}.seller-shell .seller-brand img{border-radius:0;mix-blend-mode:multiply;flex-shrink:0}.seller-shell .seller-brand b{font-size:26px;line-height:1}.seller-shell .seller-brand small{margin-top:5px;white-space:nowrap}@media(max-width:760px){.seller-shell .seller-brand b{font-size:22px}}}
