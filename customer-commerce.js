@@ -63,7 +63,7 @@ function reviewHTML(r){
  if(!r)return '<p class="muted">Loading verified reviews…</p>';
  if(r.error)return '<p class="muted">Reviews could not be loaded. Check again later.</p>';
  if(!r.count)return '<p>No verified customer reviews yet.</p>';
- return '<div class="review-score"><strong>'+E(r.average)+' / 5</strong><span class="review-stars" aria-hidden="true">★★★★★</span><small>'+E(r.count)+' verified reviews</small></div>'+r.reviews.map(v=>'<article class="customer-review"><div><span class="review-stars" aria-label="'+E(v.rating)+' out of 5">'+('★'.repeat(v.rating)+'☆'.repeat(5-v.rating))+'</span><span class="review-verified">Verified purchase</span><small>'+E(date(v.date))+'</small></div><p>'+E(v.text)+'</p></article>').join('');
+ return '<div class="review-score"><strong>'+E(r.average)+' / 5</strong><span class="review-stars" aria-hidden="true">'+('★'.repeat(Math.round(r.average))+'☆'.repeat(5-Math.round(r.average)))+'</span><small>'+E(r.count)+' verified reviews</small></div>'+r.reviews.map(v=>'<article class="customer-review"><div><span class="review-stars" aria-label="'+E(v.rating)+' out of 5">'+('★'.repeat(v.rating)+'☆'.repeat(5-v.rating))+'</span><span class="review-verified">Verified purchase</span><small>'+E(date(v.date))+'</small></div><p>'+E(v.text)+'</p></article>').join('');
 }
 function upiPaymentHTML(o){
  const shipping=o.auto_checkout&&o.payment_method==='cod'&&o.status==='awaiting_payment';
@@ -78,7 +78,7 @@ function upiPaymentHTML(o){
  if(!/^[A-Za-z0-9._-]{2,50}@[A-Za-z0-9.-]{2,50}$/.test(id))return '<p>UPI instructions are unavailable. Wait for the seller before paying.</p>';
  const url='upi://pay?pa='+encodeURIComponent(id)+'&pn=G-store&cu=INR&am='+Number(amount).toFixed(2)+'&tn='+encodeURIComponent(orderNo(o.order_no));
  const rejected=claim?.status==='rejected'?'<p class="tracking-reference">Reference declined. '+E(claim.review_note)+' Check your bank before paying again.</p>':'';
- return rejected+'<section class="upi-desk form-stack"><h3>'+(shipping?'Pay delivery fee':'Pay by UPI')+' · '+money(amount)+'</h3>'+(o.hold_until?'<small>Submit your reference by '+E(new Date(o.hold_until).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}))+' IST</small>':'')+'<div class="upi-code" data-upi-qr="'+E(url)+'" aria-label="Scan to pay for this order"></div><p>Confirm the recipient in your UPI app before paying '+money(amount)+' to <strong class="upi-address">'+E(id)+'</strong>.</p><a class="button small" href="'+E(url)+'">Open UPI app</a><button class="chip" type="button" data-cloud="copy-upi" data-id="'+E(o.id)+'">Copy UPI ID</button><form class="form-stack" id="cloud-upi-'+E(o.id)+'" data-sale="'+E(o.id)+'"><label>Already paid? Enter the 12-digit UTR<input name="reference" required minlength="6" maxlength="80" autocomplete="off"></label><small>Find the UPI reference in your payment app. Other reference formats need seller review. Never enter a PIN or OTP.</small><button class="button small">Submit reference</button></form></section>';
+ return rejected+'<section class="upi-desk form-stack"><h3>'+(shipping?'Pay delivery fee':'Pay by UPI')+' · '+money(amount)+'</h3>'+(o.hold_until?'<small>Submit your reference by '+E(new Date(o.hold_until).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}))+' IST</small>':'')+'<div class="upi-code" data-upi-qr="'+E(url)+'" aria-label="Scan to pay for this order"></div><p>Confirm the recipient in your UPI app before paying '+money(amount)+' to <strong class="upi-address">'+E(id)+'</strong>.</p><a class="button small" href="'+E(url)+'">Open UPI app</a><button class="chip" type="button" data-cloud="copy-upi" data-id="'+E(o.id)+'">Copy UPI ID</button><form class="form-stack" id="cloud-upi-'+E(o.id)+'" data-sale="'+E(o.id)+'"><label>Already paid? Enter the 12-digit UTR<input name="reference" placeholder="UPI reference number" required minlength="6" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="chip" type="button" data-cloud="paste-utr">Paste UTR from payment details</button><small data-utr-help role="status">Copy the reference or payment details from your UPI app. Check the number before submitting. Never enter a PIN or OTP.</small><button class="button small">Submit reference</button></form></section>';
 }
 function handoverHTML(o){
  if(o.status==='cancelled')return o.payment==='paid'?'<p class="tracking-reference">Payment received on a cancelled order. Contact the seller about a refund.</p>':'';
@@ -167,33 +167,69 @@ function purchaseDetail(o){
  const shipping=o.shipping_reference?'<section class="journey-panel journey-priority"><h3>'+E(o.courier||'Shipment')+'</h3><p>Tracking number <b>'+E(o.shipping_reference)+'</b></p>'+(o.shipment_note&&o.status==='shipped'?'<p>'+E(o.shipment_note)+'</p>':'')+'</section>':'';
  const payment=liveOrder?'<section class="journey-panel journey-priority"><h3>Payment</h3><p>'+E(o.gateway_started&&o.payment_method!=='cod'?'Razorpay':paymentName(o.payment_method))+' · '+E(paymentStatus(o))+'</p>'+upiPaymentHTML(o)+handoverHTML(o)+'</section>':'';
  const breakdown='<section class="journey-panel"><h3>Order summary</h3><div class="customer-order-items">'+allItems(o).map(i=>'<p>'+E(i.name)+' × '+E(i.qty)+'<span>'+money(i.line_total??i.qty*i.unit_price)+'</span></p>').join('')+'</div>'+(o.discount?'<p class="customer-order-total">Discount <strong>−'+money(o.discount)+'</strong></p>':'')+(liveOrder?'<p class="customer-order-total">Delivery fee <strong>'+money(o.shipping)+'</strong></p>':'<p>Delivery fee pending</p>')+'<p class="customer-order-total"><b>'+(liveOrder?'Total':'Item subtotal')+'</b><strong>'+money(orderTotal(o))+'</strong></p></section>';
- const files=[...(o.bills||[]),...(o.proforma?[o.proforma]:[])];
- const docs=files.length?'<section class="journey-panel"><h3>Documents</h3>'+files.map(b=>{
-  const name=({proforma:'payment request',order_summary:'invoice',shipping_receipt:'delivery receipt',receipt:'receipt'})[b.kind]||'bill';
-  return '<div class="journey-doc"><small>'+E(date(b.issued_at))+' · '+E(pretty(name))+'</small><div class="customer-bill-actions"><button class="chip" data-cloud="download-bill" data-id="'+E(b.id)+'">Download '+name+'</button><button class="chip" data-cloud="print-customer-bill" data-id="'+E(b.id)+'">Print / save '+name+'</button></div></div>';
+ const files=orderDocuments(o);
+ const docs=files.length?'<section class="journey-panel"><h3>Billing</h3>'+files.map(b=>{
+  const name=b.invoiceNo&&b.receiptNo?'paid invoice':b.invoiceNo&&b.feeNo?'invoice with fee receipt':({proforma:'payment request',order_summary:'invoice',shipping_receipt:'delivery receipt',receipt:'receipt'})[b.kind]||'bill';
+  return '<div class="journey-doc"><small>'+E(date(b.issued_at))+' · '+E(pretty(name))+'</small><div class="customer-bill-actions"><button class="chip" data-cloud="download-bill" data-id="'+E(b.id)+'">Download '+name+' PDF</button><button class="chip" data-cloud="print-customer-bill" data-id="'+E(b.id)+'">Print / save '+name+'</button></div></div>';
  }).join('')+'</section>':'';
  return '<article class="journey-detail customer-order-card" data-order-id="'+E(o.id)+'"><header class="journey-hero"><small>'+E(trackRef(o))+' · '+E(date(o.request_created||o.created_at))+'</small><h2>'+E(title)+'</h2><p>'+E(hint)+'</p>'+(etaText(o)?'<strong>'+E(etaText(o))+'</strong>':'')+'</header>'+milestones(step)+'<div class="journey-grid"><div>'+shipping+payment+breakdown+docs+reviewsHTML(o)+'</div><div>'+historyHTML(o)+'</div></div></article>';
 }
 function ordersHTML(orders=[]){return orders.map(purchaseDetail).join('')}
 
-function reviewsHTML(o){return (o.status==='delivered'&&o.payment==='paid'?o.items.map(i=>{const r=(o.reviews||[]).find(x=>x.sku===i.sku);return r?'<small>Review for '+E(i.name)+': '+E(pretty(r.status))+'</small>':'<details class="review-write"><summary>Review '+E(i.name)+'</summary><form id="cloud-review-'+E(o.id)+'-'+E(i.sku)+'" data-sale="'+E(o.id)+'" data-sku="'+E(i.sku)+'" class="form-stack"><label>Rating<select name="rating" required><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Average</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></label><label>Your review<textarea name="body" minlength="5" maxlength="700" required rows="3" placeholder="Share your experience, without personal details"></textarea></label><button class="button small">Submit review</button></form></details>'}).join(''):'')}
+const canReview=o=>o.payment==='paid'&&!o.shipping_refunded&&['confirmed','packing','packed','shipped','delivered'].includes(o.status);
+function reviewForm(sale,sku){
+ return '<form id="cloud-review-'+E(sale)+'-'+E(sku)+'" data-sale="'+E(sale)+'" data-sku="'+E(sku)+'" class="form-stack purchase-review"><fieldset><legend>Rate this gift</legend><div class="rate-stars">'+[1,2,3,4,5].map(n=>'<label><input required type="radio" name="rating" value="'+n+'" aria-label="'+n+' out of 5 stars"><span aria-hidden="true">★</span></label>').join('')+'</div></fieldset><label>Your review<textarea name="body" minlength="5" maxlength="700" rows="3" placeholder="How did it look and feel? Leave out personal details." required></textarea></label><small>Verified purchase · Published after seller review</small><p role="alert" hidden></p><button class="button small">Submit review</button></form>';
+}
+function reviewsHTML(o){
+ return canReview(o)?o.items.map(i=>{
+  const r=(o.reviews||[]).find(x=>x.sku===i.sku);
+  return r?'<small>Review for '+E(i.name)+' · '+E(pretty(r.status))+'</small>':'<details class="review-write"><summary>Review '+E(i.name)+'</summary>'+reviewForm(o.id,i.sku)+'</details>';
+ }).join(''):'';
+}
+function productReviewBox(sku,x){
+ if(x.error)return '<p>Sign in again to check your purchases.</p>';
+ if(x.sale&&x.status)return '<p class="review-note">Your review · '+E(pretty(x.status))+'</p>';
+ if(x.sale)return '<details class="review-write"><summary>Write a review</summary>'+reviewForm(x.sale,sku)+'</details>';
+ return x.guest?'<a href="#account" class="chip">Sign in to review a purchase</a>':'<small>Reviews are open to buyers who have paid for this gift in full.</small>';
+}
+function extractUTR(raw){
+ const s=String(raw||'').trim().slice(0,3000);
+ if(/^\d{12}$/.test(s))return s;
+ const refs=new Set(Array.from(s.matchAll(/\b(?:UTR|RRN|UPI\s*(?:transaction\s*id|ref(?:erence)?)|bank\s*ref(?:erence)?)(?:\s*(?:no\.?|number|id))?\s*[:#=–-]?\s*(\d{12})\b/gi),m=>m[1]));
+ return refs.size===1?[...refs][0]:'';
+}
+// Group only the documents of a single sale. Keep immutable bill identifiers.
+function combineBills(bills=[],method){
+ const summary=bills.find(b=>b.kind==='order_summary'),fee=bills.find(b=>b.kind==='shipping_receipt'),paid=bills.find(b=>b.kind==='receipt');
+ const b=paid||fee||summary||bills[0];
+ if(!b)return null;
+ const snapshot={...summary?.snapshot,...b.snapshot};
+ snapshot.payment_method=method||snapshot.payment_method||(fee||snapshot.shipping_paid?'cod':snapshot.payment_reference?'upi_manual':'');
+ return {...b,snapshot,invoiceNo:summary?.bill_no,feeNo:fee?.bill_no,receiptNo:paid?.bill_no};
+}
+function orderDocuments(o){
+ const doc=combineBills(o.bills,o.payment_method);
+ return doc?[doc]:o.status==='awaiting_payment'&&o.proforma?[o.proforma]:[];
+}
 // Render issued snapshots only. A receipt always refers to a recorded payment.
 function billHTML(b){
  const s=b.snapshot||{},seller=s.seller||{},customer=s.customer||{};
  const shipping=b.kind==='shipping_receipt',receipt=b.kind==='receipt'||shipping;
  const paidNow=shipping?s.shipping_paid:s.total-(s.shipping_paid||0);
  const proforma=b.kind==='proforma',code=(proforma?'PF-':'BILL-')+String(b.bill_no).padStart(6,'0');
+ const title=b.invoiceNo&&b.receiptNo?'Paid invoice':b.invoiceNo&&b.feeNo?'Invoice · delivery fee paid':proforma?'Pro forma invoice · unpaid':shipping?'Delivery fee receipt':receipt?'Payment receipt':'Invoice';
+ const ids=[b.invoiceNo?'Invoice BILL-'+String(b.invoiceNo).padStart(6,'0'):'',b.feeNo?'Fee receipt BILL-'+String(b.feeNo).padStart(6,'0'):'',b.receiptNo?'Receipt BILL-'+String(b.receiptNo).padStart(6,'0'):''].filter(Boolean);
  const lines=values=>values.filter(Boolean).map(E).join('<br>');
  const method=/^pay_/.test(shipping?s.shipping_utr:s.payment_reference)&&s.payment_method!=='cod'?'Razorpay':shipping&&/^pay_/.test(s.shipping_utr)?'Razorpay · shipping only':shipping?'UPI · shipping only':s.payment_method==='upi_manual'?'UPI':s.payment_method==='cod'?'Cash on delivery':'';
  const row=(label,amount,accent='')=>'<div class="'+accent+'"><span>'+label+'</span><strong>'+money(amount)+'</strong></div>';
  const items=(s.items||[]).map(i=>'<tr><td>'+E(i.name)+(i.sku?'<small>'+E(i.sku)+'</small>':'')+'</td><td>'+E(i.qty)+'</td><td>'+money(i.unit_price)+'</td><td>'+money(i.line_total??i.qty*i.unit_price)+'</td></tr>').join('');
  const credit=receipt&&/^pay_/.test(shipping?s.shipping_utr:s.payment_reference)?'<p>Razorpay reference <b>'+E(shipping?s.shipping_utr:s.payment_reference)+'</b></p>':shipping?'<p>UPI reference <b>'+E(s.shipping_utr)+'</b></p>':receipt&&s.payment_method==='upi_manual'&&s.payment_reference?'<p>UPI reference <b>'+E(s.payment_reference)+'</b></p>':'';
- return '<section class="g-document"><header><div class="doc-brand"><img src="/assets/brand/g-store-mark-v2.webp" width="46" height="46" alt=""><strong>G-store</strong></div><div><h2>'+(proforma?'Pro forma invoice · unpaid':shipping?'Delivery fee receipt':receipt?'Payment receipt':'Invoice')+'</h2><b>'+E(code)+'</b></div></header>'+
+ return '<section class="g-document"><header><div class="doc-brand"><img src="/assets/brand/g-store-mail-v2.png" width="46" height="46" alt=""><strong>G-store</strong></div><div><h2>'+title+'</h2><b>'+E(ids.join(' · ')||code)+'</b></div></header>'+
   '<div class="doc-meta"><span>Order '+E(orderNo(s.order_no))+'</span><span>Issued '+E(date(b.issued_at))+'</span></div>'+
   '<div class="doc-address"><div><small>From</small>'+lines([seller.name,seller.address,seller.contact])+'</div><div><small>Bill to</small>'+lines([customer.name,customer.address,[customer.city,customer.pin].filter(Boolean).join(' ')])+'</div></div>'+
   '<table><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>'+items+'</tbody></table>'+
   '<div class="doc-totals">'+row('Subtotal',s.subtotal)+row('Delivery',s.shipping)+(Number(s.discount)>0?row('Discount',-s.discount):'')+(s.shipping_paid?row('Order total',s.total)+(shipping?row('Balance at delivery',s.total-s.shipping_paid):row('Delivery fee prepaid',s.shipping_paid)):'')+row(receipt?'Amount received':s.shipping_paid?'Balance at delivery':'Invoice total',receipt?paidNow:s.total-(s.shipping_paid||0),'doc-total')+'</div>'+
-  '<div class="doc-payment"><b>'+E(shipping?'Delivery fee paid':s.shipping_paid&&s.payment==='unpaid'?'Part paid':pretty(s.payment))+' at issue</b>'+(method?' · '+E(method):'')+credit+'</div>'+
+  '<div class="doc-payment"><b>'+E(shipping?'Delivery fee paid':s.shipping_paid&&s.payment==='unpaid'?'Part paid':pretty(s.payment))+' at issue</b>'+(method?' · '+E(method):'')+credit+(receipt&&!shipping&&s.payment==='paid'?'<p>Balance due <b>'+money(0)+'</b></p>':'')+'</div>'+
   (proforma?'<p><b>Due now · '+money(s.due_now)+'</b> · Balance at delivery '+money(s.total-s.due_now)+'</p><p>Payment request only. Check My orders before paying.</p>':'')+
   '<footer>Thank you for choosing G-store.<small>Seller-issued document. Not a GST tax invoice.</small></footer></section>';
 }
@@ -201,7 +237,7 @@ function downloadHTML(b){
  const css='body{max-width:680px;margin:5% auto;padding:20px;color:#292321;font:16px/1.6 system-ui}header,.doc-address,.doc-meta,.doc-totals div{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}header{border-bottom:2px solid #c5a46d}h2,.doc-brand,.doc-total{color:#782e42;font:600 24px Georgia}small{display:block;color:#765854}table{width:100%;text-align:left;border-collapse:collapse;margin:20px 0}td,th{padding:6px;border-bottom:1px solid #dccfc6}footer,.doc-payment{margin-top:20px}';
  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>G-store · '+E(b.bill_no)+'</title><style>'+css+'</style><body>'+billHTML(b).replace(/<img[^>]*>/g,'')+'</body></html>';
 }
-const api={trackList,trackingState,trackKey,purchaseDetail,downloadHTML,addressData,addressIssues,addressError,profilePatch,fields,deliveryResult,reviewHTML,progressHTML,paymentName,date,ordersHTML,billHTML};
+const api={combineBills,orderDocuments,productReviewBox,extractUTR,trackList,trackingState,trackKey,purchaseDetail,downloadHTML,addressData,addressIssues,addressError,profilePatch,fields,deliveryResult,reviewHTML,progressHTML,paymentName,date,ordersHTML,billHTML};
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.GStoreCommerce=api;
 })(typeof window!=='undefined'?window:null);

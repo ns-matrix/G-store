@@ -369,3 +369,25 @@
  .journey .customer-bill-actions .chip{flex:1;min-height:44px;line-height:1.25}
  .journey .upi-desk{min-width:0}
 }
+
+/* Verified purchases */
+.verified-section #live-product-reviews,.purchase-review{display:grid;gap:14px;min-width:0;padding-top:14px}
+.verified-section #live-product-reviews>p{margin:0}
+.review-write,.review-note{border:1px solid #ddcec0;border-radius:15px;padding:16px;background:#fffcf8;min-width:0;overflow-wrap:anywhere}
+.review-write>summary{font-size:16px;cursor:pointer;color:#70293e;font-weight:600}
+.review-write fieldset{border:none;min-width:0;margin:0;padding:0}
+.purchase-review label,.purchase-review legend{font-size:15px}
+.purchase-review .rate-stars{display:flex;flex-direction:row;gap:1px;width:fit-content}
+.purchase-review .rate-stars label{display:grid;place-items:center;position:relative;cursor:pointer;width:42px;height:44px;font:30px/1 system-ui;color:#dacebf}
+.purchase-review .rate-stars input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;min-height:0;cursor:pointer}
+.rate-stars label:has(input:checked) span,.rate-stars label:has(~ label input:checked) span,.rate-stars label:hover span,.rate-stars label:has(~ label:hover) span{color:#9a6429}
+.rate-stars input:focus-visible+span{outline:2px solid #782e42;border-radius:5px}
+.purchase-review textarea{width:100%;padding:12px;font-size:16px;margin-top:7px}
+.journey-doc [data-cloud=download-bill]{background:#70283d;color:#fff;min-height:42px}
+.journey-doc .chip{padding:9px 15px;white-space:normal}
+.g-document .doc-brand{gap:6px}
+.g-document header b{display:block;font-size:11px;max-width:295px;margin-top:6px;overflow-wrap:anywhere}
+.g-document .doc-meta{flex-wrap:wrap}
+.g-document .doc-payment{border-radius:4px}
+.g-document footer{color:#782e42}
+@media(max-width:500px){.journey-doc .customer-bill-actions{display:grid;grid-template-columns:1fr;width:100%}}

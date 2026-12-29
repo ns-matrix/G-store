@@ -142,6 +142,12 @@
     quotes.delete(f);paintQuote(f,null);
     if(/^[1-9][0-9]{5}$/.test(pin))pinTimer=setTimeout(()=>{if(f.isConnected)window.GStoreAddress.estimate(f)},300);
   }
+  document.addEventListener('paste',e=>{
+    const field=e.target;if(!field.matches?.('form[id^=cloud-upi-] input[name=reference]'))return;
+    const raw=e.clipboardData?.getData('text/plain')||'',ref=window.GStoreCommerce.extractUTR(raw);
+    if(ref){e.preventDefault();field.value=ref}
+    else if(/\s/.test(raw.trim())||raw.length>80){e.preventDefault();field.form.querySelector('[data-utr-help]').textContent='Could not find a single UTR. Paste only the reference number.'}
+  });
   document.addEventListener('input',e=>{if(e.target.name==='pin'&&e.target.form?.id==='cloud-order')refreshPin(e.target.form)});
   async function gateway(action,sale,details={}){
     const res=await fetch(base+'/functions/v1/order-gateway',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({...details,action,sale}),cache:'no-store',redirect:'error'});
@@ -150,13 +156,22 @@
     return payload;
   }
   function allBills(){
-    return customerOrders.flatMap(o=>[...(o.bills||[]),...(o.proforma?[o.proforma]:[])]);
+    return customerOrders.flatMap(window.GStoreCommerce.orderDocuments);
   }
   async function downloadBill(id){
     const b=allBills().find(v=>v.id===id);if(!b)return;
-    const data=window.GStoreCommerce.downloadHTML(b);
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/html;charset=utf-8'}));
-    a.download='G-store-'+b.kind+'-'+b.bill_no+'.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    const o=customerOrders.find(x=>window.GStoreCommerce.orderDocuments(x).some(d=>d.id===id));
+    let file,ext='pdf';
+    try{
+      const r=await fetch('/api/invoice',{method:'POST',headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({sale:o.id,bill:id}),cache:'no-store',redirect:'error'});
+      if(!r.ok||!r.headers.get('content-type')?.includes('application/pdf'))throw Error();
+      file=await r.blob();
+    }catch{
+      file=new Blob([window.GStoreCommerce.downloadHTML(b)],{type:'text/html;charset=utf-8'});ext='html';
+      const msg=document.querySelector('.journey .cloud-message');if(msg){msg.hidden=false;msg.textContent='PDF unavailable. Downloaded a printable HTML copy instead.'}
+    }
+    const a=document.createElement('a');a.href=URL.createObjectURL(file);
+    a.download='G-store-GT-'+String(o.order_no).padStart(6,'0')+'.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   }
   async function payOnline(id,sync=false){
     if(busy)return;
@@ -382,7 +397,16 @@
       await api('rpc/gstore_submit_upi_reference',{auth:true,method:'POST',data:{p_sale:f.dataset.sale,p_reference:reference}});
       await loadTracking();message='Reference received. We’ll confirm your order after checking the credit. Please don’t pay again.';
     });
-    else if(f.id.startsWith('cloud-review-'))run(async()=>{if(!customerAccount?.verified_at||admin)throw Error('Sign in as a verified buyer.');const d=Object.fromEntries(new FormData(f));await api('rpc/gstore_submit_review',{auth:true,method:'POST',data:{p_sale:f.dataset.sale,p_sku:f.dataset.sku,p_rating:Number(d.rating),p_body:d.body.trim()}});await loadTracking();message='Review submitted for moderation.';});
+    else if(f.id.startsWith('cloud-review-')){
+      const btn=f.querySelector('button'),error=f.querySelector('[role=alert]');
+      if(btn.disabled)return;btn.disabled=true;
+      const d=Object.fromEntries(new FormData(f));
+      api('rpc/gstore_submit_review',{auth:true,method:'POST',data:{p_sale:f.dataset.sale,p_sku:f.dataset.sku,p_rating:Number(d.rating),p_body:d.body.trim()}}).then(()=>{
+        const order=customerOrders.find(x=>x.id===f.dataset.sale);
+        if(order){order.reviews=order.reviews||[];order.reviews.push({sku:f.dataset.sku,status:'pending'})}
+        f.closest('.review-write').outerHTML='<p role="status" class="review-note">Thank you. Your review is pending approval.</p>';
+      }).catch(e=>{btn.disabled=false;error.hidden=false;error.textContent=e.message||'Could not submit this review.'});
+    }
   },true);
   document.addEventListener('click',e=>{const b=e.target.closest('[data-cloud]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();switch(b.dataset.cloud){
     case 'copy-upi':{const o=customerOrders.find(x=>x.id===b.dataset.id);if(!o?.seller_upi_id)break;navigator.clipboard?.writeText(o.seller_upi_id).then(()=>b.textContent='Copied').catch(()=>b.textContent='Select the UPI ID above to copy');break;}
@@ -391,6 +415,16 @@
     case 'check-checkout-pin':window.GStoreAddress.estimate(b.closest('form'));break;
     case 'online-payment':void payOnline(b.dataset.id);break;
     case 'sync-payment':void payOnline(b.dataset.id,true);break;
+    case 'paste-utr':{
+      const form=b.closest('form'),hint=form.querySelector('[data-utr-help]');
+      const fallback=()=>{hint.textContent='Paste the 12-digit UTR in the field above.';form.elements.reference.focus()};
+      if(!navigator.clipboard?.readText){fallback();break}
+      navigator.clipboard.readText().then(raw=>{
+        const ref=window.GStoreCommerce.extractUTR(raw);
+        if(!ref)return fallback();
+        form.elements.reference.value=ref;hint.textContent='UTR found. Check the 12 digits and submit once.';
+      }).catch(fallback);break;
+    }
     case 'download-bill':void downloadBill(b.dataset.id);break;
     case 'print-customer-bill':{const bill=allBills().find(x=>x.id===b.dataset.id);if(!bill)break;const old=document.getElementById('customer-print-root');if(old)old.remove();const el=document.createElement('div');el.id='customer-print-root';el.innerHTML=window.GStoreCommerce.billHTML(bill);document.body.append(el);document.body.classList.add('customer-print-mode');const cleanup=()=>{document.body.classList.remove('customer-print-mode');el.remove()};window.addEventListener('afterprint',cleanup,{once:true});try{window.print()}catch{cleanup()}break;}
     case 'toggle-password':{const input=b.closest('.password-field')?.querySelector('input');if(!input)break;const show=input.type==='password';input.type=show?'text':'password';b.setAttribute('aria-pressed',String(show));b.setAttribute('aria-label',(show?'Hide ':'Show ')+(input.name==='confirm'?'confirm new password':input.autocomplete==='new-password'?'new password':'password'));b.textContent=show?'Hide':'Show';break;}
@@ -424,7 +458,18 @@
   let trackingLoading=false,trackingLoadedFor='';
   let trackingPoll=null;
   function syncTrackingPoll(){const active=parse().page==='track'&&customerAccount?.verified_at&&currentUser?.id&&!admin;if(!active){if(trackingPoll){clearInterval(trackingPoll);trackingPoll=null}return}if(!trackingPoll)trackingPoll=setInterval(async()=>{if(document.hidden||document.querySelector('.pay-window[open]')||trackingLoading||busy||document.activeElement?.closest?.('.customer-order-card form')||parse().page!=='track')return;trackingLoading=true;const before=JSON.stringify([customerRequests,customerOrders]);try{await loadTracking();if((before!==JSON.stringify([customerRequests,customerOrders])||!document.querySelector('.journey-detail,.journey-list'))&&parse().page==='track'){message='';render()}}catch{}finally{trackingLoading=false}},15000)}
-  document.addEventListener('heartcraft:render',()=>{syncTrackingPoll();if(parse().page==='track'&&customerAccount?.verified_at&&currentUser?.id&&!admin&&trackingLoadedFor!==currentUser.id&&!trackingLoading&&!trackingError){trackingLoading=true;loadTracking().then(()=>{if(parse().page==='track')render()}).catch(()=>{if(parse().page==='track')render()}).finally(()=>{trackingLoading=false;syncTrackingPoll()})}const node=document.getElementById('live-product-reviews');if(!node)return;const sku=node.dataset.sku;if(node.dataset.loaded===sku)return;const own=node;api('rpc/gstore_product_reviews',{method:'POST',data:{p_sku:sku}}).then(r=>{if(own.isConnected){own.innerHTML=window.GStoreCommerce.reviewHTML(r);own.dataset.loaded=sku;const title=own.parentElement.querySelector('summary');if(title)title.textContent='Customer reviews ('+Number(r.count||0)+')'}}).catch(()=>{if(own.isConnected)own.innerHTML=window.GStoreCommerce.reviewHTML({error:true})});});
+  document.addEventListener('heartcraft:render',()=>{syncTrackingPoll();if(parse().page==='track'&&customerAccount?.verified_at&&currentUser?.id&&!admin&&trackingLoadedFor!==currentUser.id&&!trackingLoading&&!trackingError){trackingLoading=true;loadTracking().then(()=>{if(parse().page==='track')render()}).catch(()=>{if(parse().page==='track')render()}).finally(()=>{trackingLoading=false;syncTrackingPoll()})}const node=document.getElementById('live-product-reviews');
+    if(!node||node.dataset.loaded)return;
+    const sku=node.dataset.sku;node.dataset.loaded=sku;
+    const req={method:'POST',data:{p_sku:sku}};
+    const eligible=!session?Promise.resolve({guest:true}):admin?Promise.resolve({}):api('rpc/gstore_review_eligibility',{...req,auth:true}).catch(()=>({error:true}));
+    Promise.all([api('rpc/gstore_product_reviews',req).catch(()=>({error:true})),eligible]).then(([r,x])=>{
+      if(!node.isConnected)return;
+      const c=window.GStoreCommerce;
+      node.innerHTML=c.reviewHTML(r)+c.productReviewBox(sku,x);
+      const title=node.parentElement.querySelector('summary');if(title&&!r.error)title.textContent='Customer reviews ('+Number(r.count||0)+')';
+    });
+  });
   window.CloudStore={checkDelivery,offer,async setRazorpay(active){if(!admin)throw Error('Seller required');return gateway(active?'enable':'disable')},deliveryResult(p,fresh){return deliveryCache.get(p+':'+!!fresh)||{ok:false,message:'Check delivery availability for this PIN.',dates:[]}},asset,isAsset,adminHTML,requestHTML,trackHTML,accountHTML,previewImage:processImage,selectProduct(sku){if(!admin)return;activeSku=sku;activeJob='';clearPreviews();message=''},async sendOrderMail(){
       if(!admin)throw Error('Administrator access required');
       const r=await fetch('/api/order-mail',{method:'POST',headers:{Authorization:'Bearer '+await token()},cache:'no-store'});

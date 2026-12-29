@@ -114,7 +114,7 @@ The Seller studio includes **Brand & stationery**: approved logo downloads (full
 - Customers can save one delivery address/recipient/phone/PIN and optional coordinates in their verified account. Browser autofill is supported. Location is collected only on the customer's explicit click; no geocoding or background tracking.
 - Seller studio → Delivery zones: add enabled six-digit PIN start/end and estimated day ranges. Perishable products require a fresh-enabled range. The public lookup returns only eligibility and estimated days; no ranges are seeded. Actual checkout validates the PIN on the server.
 - Seller studio → Orders: review website requests, confirm a quote with the buyer, mark quoted and convert to an unpaid order with agreed shipping and discount. Stock is reserved using the existing atomic seller order workflow; the customer can view their linked order and print seller-issued bills/receipts from My orders. Bills are not GST invoices.
-- Paid, delivered linked orders allow one review per product. Seller studio → Product reviews approves or rejects submissions. Only approved, anonymous verified-purchase reviews display publicly. No sample reviews are published.
+- Fully paid website purchases allow one review per product from the product page or My orders. A COD deposit alone does not qualify. Seller studio → Product reviews approves or rejects submissions. Only approved, anonymous verified-purchase reviews display publicly. No sample reviews are published.
 - Buyers choose COD or UPI during checkout. Direct UPI supports automatic FamApp matching and manual review. The hosted worker runs without a tunnel.
 - Migrations: `20261227_customer_delivery_reviews.sql`, `20261227_delivery_readiness.sql`. Test JavaScript with `node tests/test_customer_commerce.js`; SQL fixture `tests/test_customer_commerce.sql` is rollback-only on the dedicated store DB.
 
@@ -130,7 +130,7 @@ Apply migrations through `20270107_packaging_totals.sql`. Keep signup email veri
 
 ### Order email setup
 
-Set GMAIL_USER and a new GMAIL_APP_PASSWORD as sensitive production environment variables on Vercel, then redeploy. Do not put either credential in the repository. Seller actions can also trigger the /api/order-mail sender. It uses the seller session and a restricted RPC to claim queued events. It never takes addresses or contents from client input. The confirmation email includes the issued invoice and receipt inline, with a link to print. Dispatch links to the private tracking page. The handover code stays out of email.
+Set GMAIL_USER and a new GMAIL_APP_PASSWORD as sensitive production environment variables on Vercel, then redeploy. Do not put either credential in the repository. Seller actions can also trigger the /api/order-mail sender. It uses the seller session and a restricted RPC to claim queued events. It never takes addresses or contents from client input. The confirmation email includes one PDF with the invoice and payment reference, plus a tracking link. Dispatch links to the private tracking page. The handover code stays out of email.
 
 If mail is unavailable the sale still commits. Orders → Order emails → Send queued emails processes up to four due events per call. Failed attempts become eligible after five minutes and retry on another eligible seller action or manual send. SMTP acceptance does not guarantee inbox delivery.
 
@@ -138,11 +138,11 @@ Run node tests/test_order_flow.js and node tests/test_customer_commerce.js. The 
 
 ### Regional checkout and payment providers
 
-Apply the migrations through 20270111_automatic_payments.sql. In Delivery zones edit a range, select automatic approval and optionally override the delivery fee. Only publish a business contact if you want customers with matching PINs to see it. In Settings save the default fee and enable automatic approval. The narrowest eligible range wins. Other enabled ranges require a seller quote. A postal range does not establish a district boundary.
+Apply the migrations through 20270112_product_reviews.sql. In Delivery zones edit a range, select automatic approval and optionally override the delivery fee. Only publish a business contact if you want customers with matching PINs to see it. In Settings save the default fee and enable automatic approval. The narrowest eligible range wins. Other enabled ranges require a seller quote. A postal range does not establish a district boundary.
 
 Bank UPI is the default. For optional Razorpay deploy supabase/functions/order-gateway from this repository. The function checks Supabase users and signed raw Razorpay events internally. Set RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET in Edge Function secrets. Register payment.captured against https://usxrunyyvgvlvcfjgoyq.supabase.co/functions/v1/order-gateway and use automatic capture. In seller Settings enable Razorpay after setup. The server checks the signed callback, bound order, INR amount and captured state. Review exceptions in the merchant dashboard. New unbound orders return to QR when disabled. Existing Razorpay sessions stay linked to prevent a second charge. Review any late captures on cancelled orders and reconcile externally.
 
-Buyers receive an unpaid pro forma invoice when payment is requested. A verified payment generates a separate receipt and invoice. The order page supports standalone HTML downloads and print/save PDF. Gmail sending requires the Vercel variables above. The scheduled worker retries eligible new events after five minutes, up to ten attempts. Use Orders for manual follow-up.
+Buyers receive an unpaid pro forma invoice when payment is requested. A verified payment retains the individual accounting identifiers and displays a combined paid invoice. My orders downloads a private PDF, with printable HTML available if the PDF service is unavailable. Gmail sending requires the Vercel variables above. The scheduled worker retries eligible new events after five minutes, up to ten attempts. Use Orders for manual follow-up.
 
 Test with Node 24 or newer using node tests/test_razorpay.js and node tests/test_order_flow.js. The rollback-only SQL fixture tests both manual and automatic confirmation paths.
 
