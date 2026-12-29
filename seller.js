@@ -181,7 +181,7 @@
    (j?panel('Review · '+j.sku,'<p class="seller-muted">Inspect original captures and background-free cutouts. The GLB is loaded in the 3D inspection panel above.</p><div class="seller-review-grid">'+ctx.previews.filter(x=>x.kind!=='model').map(x=>x.url?'<figure><img src="'+E(x.url)+'" alt="'+E(x.label)+'"><figcaption>'+E(x.label)+'</figcaption></figure>':'').join('')+'</div>'+(cuts.length>=4?'<div class="seller-photo-spin"><div><img id="seller-spin-photo" src="'+E(cuts[0].url)+'" alt="Photographed angle"></div><label>Photo spin (actual capture sequence)<input type="range" min="0" max="'+(cuts.length-1)+'" value="0" data-seller-spin></label></div>':'')+(model?'<p class="seller-notice">GLB loaded for private inspection. Use Front, Back, Top and orbit toolbar.</p>':'')+'<div class="seller-actions"><button class="seller-btn primary" data-cloud="publish" data-job="'+E(j.id)+'" '+(j.status!=='review'?'disabled':'')+'>Approve & publish</button><button class="seller-btn secondary" data-cloud="retake" data-job="'+E(j.id)+'" '+(j.status!=='review'?'disabled':'')+'>Needs retake</button></div>'):'');
  }
  function orderTable(rows,actions=true){
-  return rows.length?'<div class="seller-table-scroll"><table class="seller-table"><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Amount</th><th>Fulfilment</th><th>Payment</th>'+(actions?'<th></th>':'')+'</tr></thead><tbody>'+rows.map(o=>'<tr><td><button class="seller-text-btn" data-seller-action="open-order" data-id="'+E(o.id)+'">'+number(o.order_no)+'</button><small>'+E(o.auto_checkout?'Website':pretty(o.channel))+'</small></td><td>'+E(o.customer_snapshot?.name)+'</td><td>'+E(date(o.created_at))+'</td><td><b>'+currency(o.total)+'</b></td><td>'+badge(o.status==='shipped'?o.delivery_stage||'shipped':o.status)+'</td><td>'+badge(o.shipping_refunded?'fee refunded':o.payment==='unpaid'&&o.shipping_paid?'part paid':o.payment)+'<small>'+payLabel(o.payment_method)+'</small></td>'+(actions?'<td>'+btn('Details','open-order','data-id="'+E(o.id)+'"','secondary small')+'</td>':'')+'</tr>').join('')+'</tbody></table></div>':empty('No orders found','Create an order or select a different filter.');
+  return rows.length?'<div class="seller-table-scroll"><table class="seller-table"><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Amount</th><th>Fulfilment</th><th>Payment</th>'+(actions?'<th></th>':'')+'</tr></thead><tbody>'+rows.map(o=>'<tr><td>'+(actions?'<b>'+number(o.order_no)+'</b>':'<button class="seller-text-btn" data-seller-action="open-order" data-id="'+E(o.id)+'">'+number(o.order_no)+'</button>')+'<small>'+E(o.auto_checkout?'Website':pretty(o.channel))+'</small></td><td>'+E(o.customer_snapshot?.name)+'</td><td>'+E(date(o.created_at))+'</td><td><b>'+currency(o.total)+'</b></td><td>'+badge(o.status==='shipped'?o.delivery_stage||'shipped':o.status)+'</td><td>'+badge(o.shipping_refunded?'fee refunded':o.payment==='unpaid'&&o.shipping_paid?'part paid':o.payment)+'<small>'+payLabel(o.payment_method)+'</small></td>'+(actions?'<td>'+btn('Details','open-order','data-id="'+E(o.id)+'"','secondary small')+'</td>':'')+'</tr>').join('')+'</tbody></table></div>':empty('No orders found','Create an order or select a different filter.');
  }
  const indiaDay=(days=0)=>new Date(Date.now()+days*86400000).toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
  const payMatch=o=>payFilter==='all'||(o.payment_method==='cod'?'cod':'prepaid')===payFilter;
@@ -196,7 +196,8 @@
   }).join('')+'</nav>';
  }
  function pdfButtons(id){
-  return [['label','4 × 6 labels'],['a4','A4 labels'],['invoices','Invoices & receipts'],['register','Daily register']].filter(([kind])=>!id||kind==='label'||kind==='a4').map(([kind,name])=>btn(name,'dispatch-pdf','data-kind="'+kind+'" data-id="'+E(id||'')+'"',kind==='label'?'primary':'secondary')).join('');
+  const formats=[['label','4 × 6 labels'],['a4','A4 labels'],['invoices','Invoices & receipts'],['register','Daily register']].filter(([kind])=>!id||kind==='label'||kind==='a4');
+  return '<label class="seller-label">Print format<select name="print_kind">'+formats.map(([kind,name])=>'<option value="'+kind+'">'+E(name)+'</option>').join('')+'</select></label>'+btn('Download PDF','dispatch-pdf','data-id="'+E(id||'')+'"','primary');
  }
  function printPanel(open=false){
   return '<details class="seller-fold print-batch" '+(open?'open':'')+'><summary>Daily printing · Labels, invoices & register</summary><div class="seller-form-grid">'+
@@ -378,7 +379,7 @@
     const get=name=>area.querySelector('[name='+name+']')?.value;
     if(!id&&!get('day')){status.textContent='Select a date.';break}
     b.disabled=true;status.textContent='Preparing PDF…';
-    CloudStore.dispatchPrint({kind,day:id?indiaDay():get('day'),scope:id?'single':get('scope'),method:get('method')||'all',sale:id||null})
+    CloudStore.dispatchPrint({kind:get('print_kind')||kind,day:id?indiaDay():get('day'),scope:id?'single':get('scope'),method:get('method')||'all',sale:id||null})
       .then(()=>status.textContent='PDF downloaded. Open it to print at actual size.').catch(e=>status.textContent=e.message).finally(()=>b.disabled=false);break;
    }
    case 'new-order':switchSection('orders');selectedOrder='';focusAfterRender='#manual-order';render();break;
