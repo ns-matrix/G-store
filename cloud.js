@@ -274,8 +274,8 @@
       const lookup=valid?'<details class="parcel-lookup parcel-id"><summary>Tracking ID <span>'+esc(id)+'</span><small>Track another parcel</small></summary>'+parcelForm('')+'</details>':parcelForm('');
       return wrap('<h1>Track your gift</h1>'+lookup+'<div id="parcel-result" role="status">Checking delivery…</div><a class="journey-back" href="#track">My orders and invoices →</a>');
     }
-    const lookup='<details class="parcel-lookup"><summary>Track by ID</summary>'+parcelForm('')+'</details>';
-    if(!session)return wrap(parcelForm('')+'<div class="journey-login"><div><small>G-store · My orders</small><h1>Track your gift</h1><p>Use the email you ordered with to see payment, delivery updates and invoices.</p></div>'+authHTML('Sign in to view your private order history.',true)+'</div>');
+    const lookup='';
+    if(!session)return wrap('<div class="journey-login"><div><small>G-store · My orders</small><h1>My orders</h1><p>Use the email you ordered with to see payment, delivery updates and invoices.</p></div>'+authHTML('Sign in to view your private order history.',true)+'</div>');
     if(admin)return wrap(lookup+'<h1>Order tracking</h1><p>You’re signed in as a seller.</p><a class="button" href="#admin?section=orders">Manage orders</a>');
     if(currentUser?.id&&customerAccount&&!customerAccount.verified_at)return wrap(lookup+'<h1>My orders</h1><a href="#account">Verify your account to view orders</a>');
     const records=[...customerOrders,...customerRequests],selected=ref&&records.find(o=>o.id===ref||c.trackKey(o)===ref);
