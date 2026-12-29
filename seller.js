@@ -2,7 +2,7 @@
    verified Supabase admin check and is never cached in browser local storage. */
 (() => {
  'use strict';
- const tabs=[['overview','Overview','grid'],['orders','Orders','box'],['catalog','Catalog & inventory','gift'],['studio','Photo & 3D studio','camera'],['packaging','Box templates','box'],['insights','Marketing','search'],['customers','Customers','users'],['delivery','Delivery zones','box'],['reviews','Product reviews','check'],['billing','Billing & print','file'],['brand','Brand & stationery','gift'],['settings','Settings','settings']];
+ const tabs=[['overview','Overview','grid'],['orders','Orders','box'],['billing','Billing & print','file'],['catalog','Catalog & inventory','gift'],['studio','Photo & 3D studio','camera'],['packaging','Box templates','box'],['insights','Marketing','search'],['customers','Customers','users'],['delivery','Delivery zones','box'],['reviews','Product reviews','check'],['brand','Brand & stationery','gift'],['settings','Settings','settings']];
  const svg={grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',box:'<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C3 8 5 0 9 3c3 2 3 5 3 5s0-3 3-5c4-3 6 5-3 5Z"/>',camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',users:'<circle cx="9" cy="7" r="3"/><path d="M3 21v-5a6 6 0 0 1 12 0v5M17 4a3 3 0 0 1 0 6M21 21v-5a6 6 0 0 0-4-5"/>',file:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m10 2 4 0 1 3 3 1 3 3-2 3 2 3-3 3-3 1-1 3h-4l-1-3-3-1-3-3 2-3-2-3 3-3 3-1z"/>',plus:'<path d="M12 5v14M5 12h14"/>',arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',print:'<path d="M6 8V3h12v5M6 17H3V9h18v8h-3M6 14h12v7H6z"/>',upload:'<path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6"/>',check:'<path d="m5 12 4 4 10-10"/>',external:'<path d="M14 3h7v7M21 3l-9 9M11 5H4v15h15v-7"/>',refresh:'<path d="M20 8a9 9 0 1 0 0 8M20 3v5h-5"/>'};
  const ico=n=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(svg[n]||svg.grid)+'</svg>';
  let focusAfterRender='',mailStatus={},automation={},productEditorOpen=false,orderDateFilter='all';
@@ -69,7 +69,7 @@
   const linked=!!o.website_request_id,paid=o.payment==='paid';
   if(!linked||o.status==='cancelled'||o.status==='delivered'||o.payment==='refunded')return '';
   if(o.shipping_refunded)return '<p class="seller-notice">Shipping refunded. Cancel to restore stock.</p>';
-  const step=o.status==='shipped'&&o.auto_checkout&&o.delivery_stage!=='out_for_delivery'?'Publish the next courier update above. Mark out for delivery before collection and handover.':o.status==='awaiting_payment'?'Awaiting '+currency(o.payment_method==='cod'?o.shipping:o.total)+' via UPI. Check the exact bank credit before verifying.':o.status==='packing'&&o.auto_checkout?'Seal the parcel and mark packed before dispatch.':o.status==='shipped'?(paid?'Ask for the six-digit delivery code at handover. Enter it below to complete delivery.':'Collect '+currency(o.total-(o.shipping_paid||0))+' at the door. Record the cash reference before handover.'):
+  const step=o.status==='shipped'&&o.auto_checkout&&o.delivery_stage!=='out_for_delivery'?'Select Out for delivery in the delivery form, then save the update. This unlocks handover confirmation.':o.status==='awaiting_payment'?'Awaiting '+currency(o.payment_method==='cod'?o.shipping:o.total)+' via UPI. Check the exact bank credit before verifying.':o.status==='packing'&&o.auto_checkout?'Seal the parcel and mark packed before dispatch.':o.status==='shipped'?(paid?'Payment received. Enter the buyer’s six-digit delivery code at handover and confirm delivery.':'Collect '+currency(o.total-(o.shipping_paid||0))+' at the door. Record the cash reference before handover.'):
     o.payment_method==='upi_manual'&&!paid?'Check the UPI credit before dispatch. The buyer can pay from My orders.':
     o.status==='confirmed'?'Start packing when the items are ready.':'Check the courier and dispatch reference before marking this order shipped.';
   return '<p class="seller-notice"><strong>'+payLabel(o.payment_method)+'</strong> · '+step+'</p>';
@@ -248,20 +248,20 @@
   const initial=o.status===(o.auto_checkout?'packed':'packing');
   if(!o.website_request_id||(!initial&&o.status!=='shipped')||o.payment==='refunded'||o.shipping_refunded)return '';
   const options=[['out_for_delivery','Out for delivery'],['attempted','Delivery attempted'],['delayed','Delivery delayed'],['in_transit','Back in transit'],['update','Update courier or ETA']].filter(([id])=>id!==o.delivery_stage&&(id!=='attempted'||o.delivery_stage==='out_for_delivery'));
-  const control=initial?'<input type="hidden" name="step" value="shipped">':label('Publish update','<select required name="step"><option value="">Select update</option>'+options.map(([id,title])=>'<option value="'+id+'">'+title+'</option>').join('')+'</select>');
-  return '<section class="seller-shipment"><h3>'+(initial?'Dispatch parcel':'Shipment · '+E(pretty(o.delivery_stage||'in_transit')))+'</h3>'+presets()+'<form class="seller-form" data-seller-form="shipment" data-id="'+E(o.id)+'"><div class="seller-form-grid">'+
+  const control=initial?'<input type="hidden" name="step" value="shipped">':label('Publish update','<select required name="step"><option value="">Select update</option>'+options.map(([id,title])=>'<option value="'+id+'" '+(id==='out_for_delivery'?'selected':'')+'>'+title+'</option>').join('')+'</select>');
+  return '<section class="seller-shipment"><h3>'+(initial?'Dispatch parcel':'Update delivery · '+E(pretty(o.delivery_stage||'in_transit')))+'</h3>'+presets()+'<form class="seller-form" data-seller-form="shipment" data-id="'+E(o.id)+'"><div class="seller-form-grid">'+
    label('Courier or local delivery',input('courier',o.courier||(o.parcel_code?'Local delivery':''),'required minlength="2" maxlength="80" placeholder="e.g. Local delivery"'))+
    label('Tracking or dispatch number',input('tracking',o.shipping_reference||(!o.courier&&o.parcel_code?number(o.order_no):''),'required minlength="2" maxlength="180"'))+
    label('Revised delivery date (optional)',input('eta','','type="date"'))+control+'</div>'+deliveryWindowFields()+
    label('Public delivery note','<textarea name="note" maxlength="220" rows="2" placeholder="Required for delays and delivery attempts"></textarea>')+
-   '<small>Anyone with the tracking ID can see this. Leave out personal details and codes.</small><button class="seller-btn primary">'+(initial?'Mark shipped':'Publish tracking update')+'</button></form></section>';
+   '<small>Anyone with the tracking ID can see this. Leave out personal details and codes.</small><button class="seller-btn primary">'+(initial?'Mark shipped':'Save delivery status & notify buyer')+'</button></form></section>';
  }
  function orderJourney(o){
  const steps=[['awaiting_payment','Payment'],['confirmed','Confirmed'],['packing','Packing'],['packed','Ready to ship'],['shipped','Shipped'],['out_for_delivery','Out for delivery'],['delivered','Delivered']];
  const current=o.status==='shipped'&&o.delivery_stage==='out_for_delivery'?'out_for_delivery':o.status;
  const index=steps.findIndex(x=>x[0]===current);
  if(o.status==='cancelled'||o.payment==='refunded'||o.shipping_refunded)return '<p class="seller-notice">Order closed · '+E(o.status==='cancelled'?'Cancelled':'Refund recorded')+'</p>';
- const next={awaiting_payment:'Verify payment or delivery fee',confirmed:'Start packing',packing:'Finish packing',packed:'Download label and dispatch',shipped:'Update delivery progress',out_for_delivery:'Confirm handover and any COD balance',delivered:'Order complete'}[current]||'Review order';
+ const next={awaiting_payment:'Verify payment or delivery fee',confirmed:'Start packing',packing:'Finish packing',packed:'Download label and dispatch',shipped:'Update delivery progress',out_for_delivery:o.payment==='paid'?'Confirm delivery with buyer code':'Record COD collection, then confirm delivery',delivered:'Order complete'}[current]||'Review order';
  return '<section class="seller-panel"><h2>Order progress</h2><p class="seller-muted">Next action: <strong>'+E(next)+'</strong></p><div class="order-progress" style="display:flex;flex-wrap:wrap;gap:8px">'+steps.map(([key,name],i)=>'<span style="border:1px solid currentColor;border-radius:8px;padding:8px 12px;'+(i===index?'font-weight:700;':'')+'" '+(i===index?'aria-current="step"':'')+'>'+E((index>=0&&i<index?'✓ ':i===index?'● ':'○ ')+name)+'</span>').join('')+'</div></section>';
  }
  function orderDetail(o){
@@ -369,9 +369,9 @@
    }
    case 'shipment':{
     const note=deliveryWindow(d);
-    if(['delayed','attempted'].includes(d.step)&&note.length<3)throw Error('Add a delivery note for the buyer.');
+    if(['delayed','attempted'].includes(d.step)&&d.note.trim().length<3)throw Error('Add a delivery note for the buyer.');
     await rpc('gstore_shipment_update',{p_sale:f.dataset.id,p_step:d.step,p_courier:d.courier.trim(),p_reference:d.tracking.trim(),p_eta:d.eta||null,p_note:note});
-    localNotice='Tracking updated for the buyer.';
+    localNotice='Delivery status saved: '+pretty(d.step)+'.';
     await deliverMail();
     break;
    }
