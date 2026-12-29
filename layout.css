@@ -280,3 +280,12 @@
 .order-guide{line-height:1.6;display:grid;gap:10px;padding-inline-start:22px}
 .seller-fold details{margin-block:12px}
 @media(max-width:560px){.dispatch-board{grid-template-columns:repeat(2,minmax(0,1fr))}.customer-order-card .order-progress.auto-steps li{font-size:10px;overflow-wrap:anywhere}.order-progress.auto-steps{margin-inline:-5px}}
+
+.pay-window{width:min(440px,94vw);box-sizing:border-box;padding:16px;max-height:90dvh;border:1px solid #d4b388;background:#fffbf5;color:#382723;border-radius:20px;overflow:auto;overscroll-behavior:contain;margin:auto}
+.pay-window::backdrop{background:rgba(41,35,33,.65)}
+.pay-window>.chip{display:block;margin:0 0 8px auto}
+.pay-window .upi-desk{padding:10px;min-width:0}
+.pay-window input{width:100%;box-sizing:border-box;font-size:16px}
+.gateway-switch{padding:14px;margin-block:14px;background:#fbf6ee;border-radius:14px;overflow-wrap:anywhere}
+.gateway-switch details{margin-top:10px}
+.customer-bill-actions{display:flex;flex-wrap:wrap;gap:8px}

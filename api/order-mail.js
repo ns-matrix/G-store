@@ -7,6 +7,7 @@ const origin='https://g-store-bice.vercel.app';
 function template(job){
  const id='GT-'+String(job.order_no).padStart(6,'0'),cod=job.method==='cod';
  const messages={
+  payment_due:['Payment request','Your delivery is approved. Review the unpaid pro forma invoice and pay '+money(cod?job.shipping:job.total)+' from My orders.'+(cod?' The remaining '+money(job.total-job.shipping)+' is due at delivery.':'')+' If you already paid, submit your reference or check the payment status.'],
   confirmed:['Order placed',cod?'Your delivery fee of '+money(job.shipping)+' is verified. Pay '+money(job.total-job.shipping)+' when your order arrives.':'Your payment of '+money(job.total)+' is verified. Your order is confirmed.'],
   shipped:['Your gift has shipped',job.status==='shipped'?'Open My orders for your private delivery code. Share it only when you receive your parcel.':'Your parcel was dispatched. Check My orders for the latest status.'],
   collected:['Cash payment received','We recorded '+money(job.total-job.shipping)+' at delivery. Your delivery fee was already paid.'],
@@ -28,19 +29,21 @@ module.exports=async function handler(req,res){
   if(!r.ok)throw Error('Unauthorized');
   return r.json();
  };
- try{await rpc({p_action:'status'})}catch{return res.status(403).end()}
+ const sale=req.body?.sale;
+ if(sale&&!/^[a-f0-9-]{36}$/i.test(sale))return res.status(400).end();
+ try{if(!sale)await rpc({p_action:'status'})}catch{return res.status(403).end()}
  const user=process.env.GMAIL_USER,pass=process.env.GMAIL_APP_PASSWORD?.replace(/\s/g,'');
  if(!user||!pass)return res.status(200).json({configured:false,sent:0});
  let sent=0;
  try{
   const smtp=require('nodemailer').createTransport({host:'smtp.gmail.com',port:465,secure:true,auth:{user,pass},connectionTimeout:7000,greetingTimeout:7000,socketTimeout:12000,disableFileAccess:true,disableUrlAccess:true});
-  for(let i=0;i<4;i++){
-   const job=await rpc({p_action:'claim'});
+  for(let i=0;i<(sale?1:4);i++){
+   const job=await rpc(sale?{p_action:'notice',p_id:sale}:{p_action:'claim'});
    if(!job)break;
    if(!/^[^@\s<>,;]+@[^@\s<>,;]+$/.test(job.email))throw Error('Address unavailable');
    const result=await smtp.sendMail({from:{name:'G-store',address:user},to:{address:job.email,name:''},messageId:'<'+job.id+'@g-store-bice.vercel.app>',...template(job)});
    if(!result.accepted.length)throw Error('Mail declined');
-   await rpc({p_action:'sent',p_id:job.id,p_lease:job.lease});sent++;
+   await rpc({p_action:sale?'notice_sent':'sent',p_id:job.id,p_lease:job.lease});sent++;
   }
   return res.status(200).json({configured:true,sent});
  }catch{return res.status(503).json({sent,retry:true})}

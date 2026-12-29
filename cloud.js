@@ -112,12 +112,101 @@
     if(!admin)return '<div class="seller-auth"><div class="seller-auth-main"><div class="panel form-stack"><h1>Restricted administration</h1><p>Sign in with the verified store administrator account.</p>'+status()+'<button class="button secondary" data-cloud="signout">Sign out</button></div></div></div>';
     return window.SellerPanel.render({products,jobs,requests,settings,activeSku,activeJob,previews,message,views,asset});
   }
-  const autoCheckout=()=>settings.auto_approval===true&&Number(settings.delivery_fee)>0;
-  function paymentChoices(){
+  // Resolve pricing from the selected delivery PIN. Never trust a cached fee when creating an order.
+  const quotes=new WeakMap();
+  function paintQuote(f,quote){
+    if(!f?.isConnected)return;
+    const old=f.elements.payment_method?.value;
+    const auto=!!quote?.automatic,fee=auto?quote.fee:0;
+    const summary=f.querySelector('.customer-payment-summary');
+    summary.innerHTML='<span>Items</span><strong>'+rupee(calc().subtotal)+'</strong><span>Delivery</span><strong>'+(auto?rupee(fee):quote?.ok?'Seller quote':quote?'Unavailable':'Enter PIN')+'</strong>'+(auto?'<span>Total</span><strong>'+rupee(calc().subtotal+fee)+'</strong>':'');
+    if(quote?.ok&&quote.contact)summary.insertAdjacentHTML('beforeend','<span>Local support</span><strong style="overflow-wrap:anywhere">'+esc(quote.contact)+'</strong>');
+    const choices=f.querySelector('.payment-choice');
+    choices.innerHTML='<legend>How would you like to pay?</legend>'+paymentChoices(quote);
+    const previous=Array.from(choices.querySelectorAll('input')).find(el=>el.value===old);
+    if(previous)previous.checked=true;
+    const submit=f.querySelector('[data-place]');
+    submit.textContent=auto?'Continue to payment':quote?.ok?'Request delivery quote':'Check delivery and continue';
+    f.querySelector('[data-pay-note]').textContent=auto?'Reserve for 60 minutes. We confirm your order after payment verification.':quote?.ok?'Review your delivery quote in My orders before paying.':'Check your PIN to see payment options.';
+  }
+  function offer(f,pin,quote){
+    if(f?.id!=='cloud-order'||f.elements.pin.value.trim()!==pin||!f.isConnected)return;
+    quotes.set(f,{pin,...quote});paintQuote(f,quote);
+  }
+  let pinTimer,openFor='',recentRequests=new Set();
+  function refreshPin(f){
+    const pin=f.elements.pin.value.trim();
+    clearTimeout(pinTimer);
+    if(quotes.get(f)?.pin===pin)return;
+    quotes.delete(f);paintQuote(f,null);
+    if(/^[1-9][0-9]{5}$/.test(pin))pinTimer=setTimeout(()=>{if(f.isConnected)window.GStoreAddress.estimate(f)},300);
+  }
+  document.addEventListener('input',e=>{if(e.target.name==='pin'&&e.target.form?.id==='cloud-order')refreshPin(e.target.form)});
+  async function gateway(action,sale,details={}){
+    const res=await fetch(base+'/functions/v1/order-gateway',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({...details,action,sale}),cache:'no-store',redirect:'error'});
+    const payload=await res.json();
+    if(!res.ok)throw Error(payload.error||'Payment service unavailable. Check My orders.');
+    return payload;
+  }
+  function allBills(){
+    return customerOrders.flatMap(o=>[...(o.bills||[]),...(o.proforma?[o.proforma]:[])]);
+  }
+  async function downloadBill(id){
+    const b=allBills().find(v=>v.id===id);if(!b)return;
+    const data=window.GStoreCommerce.downloadHTML(b);
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/html;charset=utf-8'}));
+    a.download='G-store-'+b.kind+'-'+b.bill_no+'.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  }
+  async function payOnline(id,sync=false){
+    if(busy)return;
+    const order=customerOrders.find(x=>x.id===id);if(!order)return;
+    const notify=async text=>{busy=false;await loadTracking();message=text;render()};
+    busy=true;
+    try{
+      const x=await gateway(sync?'sync':'start',id);
+      if(x.received)return await notify('Payment received by Razorpay. Awaiting seller verification.');
+      if(x.pending)return await notify('Capture pending. Check again before paying.');
+      if(x.fallback){openFor=id;return await notify('Razorpay is paused. Use the bank QR below.')}
+      if(!window.Razorpay)await new Promise((resolve,reject)=>{
+        const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';
+        script.onload=resolve;script.onerror=()=>reject(Error('Unable to load Razorpay. Retry from My orders.'));document.head.append(script);
+      });
+      const checkout=new window.Razorpay({key:x.key,order_id:x.order,amount:x.amount,currency:'INR',name:'G-store',description:order.payment_method==='cod'?'Delivery fee':'Gift order',
+        modal:{ondismiss:()=>{busy=false;loadTracking().then(()=>render()).catch(()=>{})}},
+        handler:async receipt=>{
+         try{await gateway('verify',id,receipt);await notify('Razorpay payment received. Awaiting seller verification.')}
+         catch{message='Payment check pending. If charged, do not pay again. Use Check payment.';try{await loadTracking()}catch{}render()}
+         finally{busy=false}
+        }});
+      checkout.open();
+    }catch(err){busy=false;message=err.message||'Check payment status before retrying.';try{await loadTracking()}catch{}render()}
+  }
+  function showPayment(id){
+    const order=customerOrders.find(x=>x.id===id);if(!order||order.status!=='awaiting_payment'||order.gateway_capture||order.upi_submission?.status==='pending'||order.hold_until&&Date.parse(order.hold_until)<=Date.now())return;
+    if(order.use_razorpay){void payOnline(id);return}
+    const card=[...document.querySelectorAll('[data-order-id]')].find(el=>el.dataset.orderId===id);
+    const desk=card?.querySelector('.upi-desk');if(!desk)return;
+    const dialog=document.createElement('dialog');if(!dialog.showModal)return;
+    dialog.className='pay-window';dialog.setAttribute('aria-label','Pay G-store');
+    dialog.innerHTML='<button type="button" class="chip">Close</button>';
+    desk.before(dialog);dialog.append(desk);
+    dialog.firstElementChild.onclick=()=>dialog.close();
+    dialog.onclose=()=>{dialog.before(desk);dialog.remove()};
+    dialog.showModal();
+  }
+  document.addEventListener('heartcraft:render',()=>{
+    const f=document.getElementById('cloud-order');if(f)refreshPin(f);
+    if(parse().page!=='track'||!currentUser?.id||admin)return;
+    // Open only once after checkout or when a new seller quote has just arrived.
+    const id=openFor;openFor='';
+    if(id)setTimeout(()=>{if(parse().page==='track'&&!busy)showPayment(id)},160);
+  });
+
+  function paymentChoices(quote){
     const options=[];
-    const fee=Number(settings.delivery_fee);
-    if(settings.cod_enabled!==false&&settings.upi_ready)options.push(['cod','Cash on delivery',!autoCheckout()?'Pay the quoted delivery fee by UPI first, then the item balance at your door.':'Pay '+rupee(fee)+' delivery by UPI now, then '+rupee(calc().subtotal)+' at your door.']);
-    if(settings.upi_ready)options.push(['upi_manual','UPI · QR or payment app',!autoCheckout()?'Pay the full amount after the seller confirms delivery charges.':'Pay '+rupee(calc().subtotal+fee)+' now, including delivery.']);
+    const fee=Number(quote?.fee),auto=quote?.automatic;
+    if(settings.cod_enabled!==false&&settings.upi_ready)options.push(['cod','Cash on delivery',!auto?'Pay the delivery fee online first, then the item balance at your door.':'Pay '+rupee(fee)+' delivery now, then '+rupee(calc().subtotal)+' at your door.']);
+    if(settings.upi_ready)options.push(['upi_manual',settings.razorpay_enabled?'Online · Razorpay':'UPI · QR or payment app',!auto?'Pay the full amount after the seller confirms delivery charges.':'Pay '+rupee(calc().subtotal+fee)+' now, including delivery.']);
     return options.map(([id,title,detail],i)=>'<label><input type="radio" name="payment_method" required value="'+id+'" '+(!i?'checked':'')+'><span><strong>'+title+'</strong><small>'+detail+'</small></span></label>').join('')||'<p>No payment method is available. Contact the seller.</p>';
   }
   function requestHTML(){
@@ -127,7 +216,7 @@
     if(!settings.requests_open)return '<div class="wrap">'+heading('Order requests are not open','Our collection is available to explore. Ordering will open once delivery and support are confirmed.')+'<a class="button" href="#shop">Keep exploring</a></div>';
     if(!session)return '<div class="wrap">'+heading('Checkout')+authHTML('Sign in or use a one-time email code.',true)+'</div>';
     if(!customerAccount?.verified_at||admin)return '<div class="wrap">'+heading('Verify your account','Confirm your email and sign in with a customer account before requesting a gift.')+'<a class="button" href="#account">My account</a></div>';
-    return '<div class="wrap">'+heading('Checkout','Confirm your delivery address and payment.')+'<form id="cloud-order" class="panel maxwidth form-stack"><div class="order-identity"><b>'+esc(customerAccount.display_name||'Your account')+'</b><br>'+esc(customerAccount.email)+'</div><div class="customer-payment-summary"><span>Items</span><strong>'+rupee(calc().subtotal)+'</strong>'+(autoCheckout()?'<span>Delivery</span><strong>'+rupee(settings.delivery_fee)+'</strong><span>Total</span><strong>'+rupee(calc().subtotal+Number(settings.delivery_fee))+'</strong>':'<span>Delivery</span><strong>Seller quote</strong>')+'</div><h2>Delivery details</h2>'+window.GStoreCommerce.fields(customerAccount,true)+'<button type="button" class="button secondary small" data-cloud="check-checkout-pin">Check delivery estimate</button><p data-checkout-delivery class="form-note" role="status">Check delivery for this PIN.</p><label class="inline-check"><input type="checkbox" name="save_address"> Save these delivery details to my account</label><label>Gift note / packaging request<textarea name="note" maxlength="350" rows="4"></textarea></label><fieldset class="payment-choice"><legend>How would you like to pay?</legend>'+paymentChoices()+'</fieldset><p class="smalltext muted">'+(autoCheckout()?'Pay by UPI and submit your reference within 60 minutes.':'Review the delivery fee in My orders before paying.')+' We confirm your order after checking the credit.</p><details class="details"><summary>Seller’s delivery terms</summary><p>'+esc(settings.delivery_terms)+'</p></details><label class="inline-check"><input type="checkbox" required name="consent"> Share my email, phone, address and optional map pin with G-store for delivery.</label><button class="button" '+(settings.upi_ready?'':'disabled')+'>'+(autoCheckout()?'Continue to payment':'Request delivery quote')+'</button>'+status()+'</form><a class="link" href="#track">View my orders</a></div>';
+    return '<div class="wrap">'+heading('Checkout','Confirm your delivery address and payment.')+'<form id="cloud-order" class="panel maxwidth form-stack"><div class="order-identity"><b>'+esc(customerAccount.display_name||'Your account')+'</b><br>'+esc(customerAccount.email)+'</div><div class="customer-payment-summary"><span>Items</span><strong>'+rupee(calc().subtotal)+'</strong><span>Delivery</span><strong>Enter PIN</strong></div><h2>Delivery details</h2>'+window.GStoreCommerce.fields(customerAccount,true)+'<button type="button" class="button secondary small" data-cloud="check-checkout-pin">Check delivery estimate</button><p data-checkout-delivery class="form-note" role="status">Check delivery for this PIN.</p><label class="inline-check"><input type="checkbox" name="save_address"> Save these delivery details to my account</label><label>Gift note / packaging request<textarea name="note" maxlength="350" rows="4"></textarea></label><fieldset class="payment-choice"><legend>How would you like to pay?</legend>'+paymentChoices()+'</fieldset><p data-pay-note class="smalltext muted">Check your PIN before placing an order.</p><details class="details"><summary>Seller’s delivery terms</summary><p>'+esc(settings.delivery_terms)+'</p></details><label class="inline-check"><input type="checkbox" required name="consent"> Share my email, phone, address and optional map pin with G-store for delivery.</label><button data-place class="button" '+(settings.upi_ready?'':'disabled')+'>'+('Check delivery and continue')+'</button>'+status()+'</form><a class="link" href="#track">View my orders</a></div>';
   }
   function trackHTML(){
     if(!window.CloudStore.live&&!settings.customer_auth_ready&&!session)return '<div class="wrap">'+heading('My orders','Real ordering is not available yet.')+authHTML('Sign in to your customer account.',true)+'</div>';
@@ -190,8 +279,12 @@
     await api('gstore_capture_jobs?id=eq.'+id,{auth:true,method:'PATCH',data:{status:'published'}});
     await reloadAdmin();await reloadCatalog(false);clearPreviews();activeJob='';message='Product published across all devices.';
   }
-  async function signout(){trackingLoadedFor='';try{document.getElementById('customer-print-root')?.remove();document.body.classList.remove('customer-print-mode')}catch{}try{if(session)await fetch(base+'/auth/v1/logout',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+await token()}})}catch{}saveSession(null);admin=false;currentUser=null;customerAccount=null;authMode='signin';authEmail='';authName='';products=[];jobs=[];requests=[];customerRequests=[];customerOrders=[];try{sessionStorage.removeItem('giftoori.last-request')}catch{}activeSku='';activeJob='';clearPreviews();window.SellerPanel?.clear();message='Signed out.'}
-  async function loadTracking(){await getUser();if(!currentUser?.id||admin){customerRequests=[];customerOrders=[];return}const uid=currentUser.id;const [r,o]=await Promise.all([api('gstore_order_requests?select=id,items,subtotal,status,payment_method,created_at,updated_at&customer_id=eq.'+encodeURIComponent(uid)+'&order=created_at.desc&limit=50',{auth:true}),api('rpc/gstore_my_orders',{auth:true,method:'POST',data:{}})]);if(!session||currentUser?.id!==uid||admin)return;customerOrders=o||[];customerRequests=(r||[]).filter(req=>!customerOrders.some(order=>order.request_id===req.id));trackingLoadedFor=uid;}
+  async function signout(){openFor='';recentRequests.clear();trackingLoadedFor='';try{document.getElementById('customer-print-root')?.remove();document.body.classList.remove('customer-print-mode')}catch{}try{if(session)await fetch(base+'/auth/v1/logout',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+await token()}})}catch{}saveSession(null);admin=false;currentUser=null;customerAccount=null;authMode='signin';authEmail='';authName='';products=[];jobs=[];requests=[];customerRequests=[];customerOrders=[];try{sessionStorage.removeItem('giftoori.last-request')}catch{}activeSku='';activeJob='';clearPreviews();window.SellerPanel?.clear();message='Signed out.'}
+  async function loadTracking(){await getUser();if(!currentUser?.id||admin){customerRequests=[];customerOrders=[];return}const uid=currentUser.id;const [r,o]=await Promise.all([api('gstore_order_requests?select=id,items,subtotal,status,payment_method,created_at,updated_at&customer_id=eq.'+encodeURIComponent(uid)+'&order=created_at.desc&limit=50',{auth:true}),api('rpc/gstore_my_orders',{auth:true,method:'POST',data:{}})]);if(!session||currentUser?.id!==uid||admin)return;customerOrders=o||[];
+    const justApproved=customerOrders.find(x=>recentRequests.has(x.request_id)&&x.status==='awaiting_payment');
+    if(justApproved&&!openFor)openFor=justApproved.id;
+    recentRequests=new Set((r||[]).filter(x=>!['closed','cancelled'].includes(x.status)).map(x=>x.id));
+    customerRequests=(r||[]).filter(req=>!customerOrders.some(order=>order.request_id===req.id));trackingLoadedFor=uid;}
   async function run(f){
     if(busy)return;busy=true;message='Working…';const controls=[...document.querySelectorAll('[data-cloud],form[id^=cloud-] button,.seller-shell button')],states=controls.map(b=>b.disabled);
     controls.forEach(b=>b.disabled=true);const msg=document.querySelector('#seller-message,.cloud-message');if(msg){msg.hidden=false;msg.textContent=message}
@@ -245,7 +338,16 @@
       settings=updated[0];await reloadCatalog(false);
       message=ready?(settings.requests_open?'Store settings saved. Order requests are open.':'Store settings saved. Order requests remain paused.'):'Settings saved, but the public catalogue could not be refreshed. Please reload.';
     });
-    else if(f.id==='cloud-order')run(async()=>{if(!ready||!window.CloudStore.live||!settings.requests_open||!customerAccount?.verified_at||admin)throw Error('Verified customer account and live ordering required.');const d=Object.fromEntries(new FormData(f));if(!d.consent)throw Error('Confirm sharing delivery details with the seller.');if(!({cod:settings.cod_enabled!==false,upi_manual:settings.upi_ready})[d.payment_method])throw Error('Choose a payment option.');const address=window.GStoreCommerce.addressData(d),err=window.GStoreCommerce.addressError(address,true);if(err)throw Error(err);let items=[],pack=[],boxes=[];for(const l of cart){if(l.type==='builder'){boxes.push({kind:l.package,qty:l.qty});pack.push(l.package+' packaging × '+l.qty);for(const sku of l.items)items.push({sku,qty:l.qty})}else items.push({sku:l.sku,qty:l.qty})}const note=[d.note,...pack].filter(Boolean).join('\n');const payload=new TextEncoder().encode(JSON.stringify({customer:currentUser.id,items,address,note,payment_method:d.payment_method}));const signature=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',payload)),b=>b.toString(16).padStart(2,'0')).join('');let existing;try{existing=JSON.parse(sessionStorage.getItem('giftoori.last-request')||'null')}catch{}const p_key=existing?.signature===signature?existing.key:crypto.randomUUID();sessionStorage.setItem('giftoori.last-request',JSON.stringify({signature,key:p_key}));const useFee=autoCheckout();const id=await api(useFee?'rpc/gstore_checkout':'rpc/gstore_create_delivery_request',{auth:true,method:'POST',data:{p_key,...(useFee?{p_fee:settings.delivery_fee,p_subtotal:calc().subtotal}:{}),p_items:items,p_pin:address.pin,p_note:note,p_address:{...address,boxes},p_payment_method:d.payment_method}});let addressSaved=true;if(d.save_address){try{const updated=await api('gstore_customer_accounts?user_id=eq.'+encodeURIComponent(currentUser.id),{auth:true,method:'PATCH',headers:{Prefer:'return=representation'},data:window.GStoreCommerce.profilePatch(address)});addressSaved=updated?.length===1;await loadAccount()}catch{addressSaved=false}}cart=[];persistCart();sessionStorage.removeItem('giftoori.last-request');try{await loadTracking()}catch{}message=(useFee?'Checkout approved. Pay the amount shown below and submit your UPI reference.':'Request received. Review the delivery fee here once the seller approves your quote.')+(!addressSaved?' Your address was attached to the request but could not be saved to your profile.':'');nav('track')});
+    else if(f.id==='cloud-order')run(async()=>{if(!ready||!window.CloudStore.live||!settings.requests_open||!customerAccount?.verified_at||admin)throw Error('Verified customer account and live ordering required.');const d=Object.fromEntries(new FormData(f));if(!d.consent)throw Error('Confirm sharing delivery details with the seller.');if(!({cod:settings.cod_enabled!==false,upi_manual:settings.upi_ready})[d.payment_method])throw Error('Choose a payment option.');const address=window.GStoreCommerce.addressData(d),err=window.GStoreCommerce.addressError(address,true);if(err)throw Error(err);let items=[],pack=[],boxes=[];for(const l of cart){if(l.type==='builder'){boxes.push({kind:l.package,qty:l.qty});pack.push(l.package+' packaging × '+l.qty);for(const sku of l.items)items.push({sku,qty:l.qty})}else items.push({sku:l.sku,qty:l.qty})}const note=[d.note,...pack].filter(Boolean).join('\n');const payload=new TextEncoder().encode(JSON.stringify({customer:currentUser.id,items,address,note,payment_method:d.payment_method}));const signature=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',payload)),b=>b.toString(16).padStart(2,'0')).join('');let existing;try{existing=JSON.parse(sessionStorage.getItem('giftoori.last-request')||'null')}catch{}const p_key=existing?.signature===signature?existing.key:crypto.randomUUID();sessionStorage.setItem('giftoori.last-request',JSON.stringify({signature,key:p_key}));const seen=quotes.get(f);
+      const actual=await checkDelivery(address.pin,isPerishable());
+      offer(f,address.pin,actual);
+      if(!actual.ok)throw Error(actual.message);
+      if(!seen||seen.pin!==address.pin||seen.automatic!==actual.automatic||seen.fee!==actual.fee)throw Error('Review the delivery options and confirm again.');
+      const useFee=actual.automatic;const id=await api(useFee?'rpc/gstore_checkout':'rpc/gstore_create_delivery_request',{auth:true,method:'POST',data:{p_key,...(useFee?{p_fee:actual.fee,p_subtotal:calc().subtotal}:{}),p_items:items,p_pin:address.pin,p_note:note,p_address:{...address,boxes},p_payment_method:d.payment_method}});if(useFee){
+        openFor=id;
+        void token().then(t=>fetch('/api/order-mail',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({sale:id}),keepalive:true})).catch(()=>{});
+      }
+      let addressSaved=true;if(d.save_address){try{const updated=await api('gstore_customer_accounts?user_id=eq.'+encodeURIComponent(currentUser.id),{auth:true,method:'PATCH',headers:{Prefer:'return=representation'},data:window.GStoreCommerce.profilePatch(address)});addressSaved=updated?.length===1;await loadAccount()}catch{addressSaved=false}}cart=[];persistCart();sessionStorage.removeItem('giftoori.last-request');try{await loadTracking()}catch{}message=(useFee?'Checkout approved. Complete payment below. Check My orders before paying again.':'Request received. Review the delivery fee here once the seller approves your quote.')+(!addressSaved?' Your address was attached to the request but could not be saved to your profile.':'');nav('track')});
     else if(f.id.startsWith('cloud-upi-'))run(async()=>{
       if(!customerAccount?.verified_at||admin)throw Error('Sign in as a verified buyer.');
       const reference=f.elements.reference.value.trim();
@@ -260,7 +362,10 @@
     case 'locate-address':window.GStoreAddress.locate(b.closest('form'),b);break;
     case 'clear-address-pin':window.GStoreAddress.clear(b.closest('form'));break;
     case 'check-checkout-pin':window.GStoreAddress.estimate(b.closest('form'));break;
-    case 'print-customer-bill':{const bill=customerOrders.flatMap(o=>o.bills||[]).find(x=>x.id===b.dataset.id);if(!bill)break;const old=document.getElementById('customer-print-root');if(old)old.remove();const el=document.createElement('div');el.id='customer-print-root';el.innerHTML=window.GStoreCommerce.billHTML(bill);document.body.append(el);document.body.classList.add('customer-print-mode');const cleanup=()=>{document.body.classList.remove('customer-print-mode');el.remove()};window.addEventListener('afterprint',cleanup,{once:true});try{window.print()}catch{cleanup()}break;}
+    case 'online-payment':void payOnline(b.dataset.id);break;
+    case 'sync-payment':void payOnline(b.dataset.id,true);break;
+    case 'download-bill':void downloadBill(b.dataset.id);break;
+    case 'print-customer-bill':{const bill=allBills().find(x=>x.id===b.dataset.id);if(!bill)break;const old=document.getElementById('customer-print-root');if(old)old.remove();const el=document.createElement('div');el.id='customer-print-root';el.innerHTML=window.GStoreCommerce.billHTML(bill);document.body.append(el);document.body.classList.add('customer-print-mode');const cleanup=()=>{document.body.classList.remove('customer-print-mode');el.remove()};window.addEventListener('afterprint',cleanup,{once:true});try{window.print()}catch{cleanup()}break;}
     case 'toggle-password':{const input=b.closest('.password-field')?.querySelector('input');if(!input)break;const show=input.type==='password';input.type=show?'text':'password';b.setAttribute('aria-pressed',String(show));b.setAttribute('aria-label',(show?'Hide ':'Show ')+(input.name==='confirm'?'confirm new password':input.autocomplete==='new-password'?'new password':'password'));b.textContent=show?'Hide':'Show';break;}
     case 'new':activeSku='';activeJob='';clearPreviews();window.SellerPanel.setSection('catalog');message='';render();document.querySelector('.seller-product-editor')?.scrollIntoView({block:'start',behavior:'smooth'});break;
     case 'edit':activeSku=b.dataset.sku;activeJob='';clearPreviews();window.SellerPanel.setSection('catalog');message='';render();document.querySelector('.seller-product-editor')?.scrollIntoView({block:'start',behavior:'smooth'});break;
@@ -282,7 +387,7 @@
   document.addEventListener('change',e=>{const el=e.target;if(el.matches('[data-cloud-request]'))run(async()=>{await api('gstore_order_requests?id=eq.'+el.dataset.cloudRequest,{auth:true,method:'PATCH',data:{status:el.value}});await reloadAdmin();message='Request status updated.'})},true);
   // SHA-free product photos come from an explicitly constrained storage origin, not arbitrary submitted URLs.
   const deliveryCache=new Map();
-  async function checkDelivery(p,fresh=false){try{const r=await api('rpc/gstore_delivery_check',{method:'POST',data:{p_pin:p,p_fresh:!!fresh}}),v=window.GStoreCommerce.deliveryResult(r);deliveryCache.set(p+':'+!!fresh,v);return v}catch{const v={ok:false,message:'Delivery check temporarily unavailable. Please try again.',dates:[]};deliveryCache.set(p+':'+!!fresh,v);return v}}
+  async function checkDelivery(p,fresh=false){try{const r=await api('rpc/gstore_delivery_check',{method:'POST',data:{p_pin:p,p_fresh:!!fresh}}),v={...window.GStoreCommerce.deliveryResult(r),automatic:r?.automatic===true&&Number(r?.fee)>0,fee:Number(r?.fee)||0,contact:r?.contact||""};deliveryCache.set(p+':'+!!fresh,v);return v}catch{const v={ok:false,message:'Delivery check temporarily unavailable. Please try again.',dates:[]};deliveryCache.set(p+':'+!!fresh,v);return v}}
   document.addEventListener('heartcraft:render',()=>{
     document.querySelectorAll('[data-upi-qr]').forEach(el=>{
       if(!window.QRCode||el.childElementCount)return;
@@ -291,9 +396,9 @@
   });
   let trackingLoading=false,trackingLoadedFor='';
   let trackingPoll=null;
-  function syncTrackingPoll(){const active=parse().page==='track'&&customerAccount?.verified_at&&currentUser?.id&&!admin;if(!active){if(trackingPoll){clearInterval(trackingPoll);trackingPoll=null}return}if(!trackingPoll)trackingPoll=setInterval(async()=>{if(document.hidden||trackingLoading||busy||document.activeElement?.closest?.('.customer-order-card form')||parse().page!=='track')return;trackingLoading=true;const before=JSON.stringify([customerRequests,customerOrders]);try{await loadTracking();if(before!==JSON.stringify([customerRequests,customerOrders])&&parse().page==='track')render()}catch{}finally{trackingLoading=false}},15000)}
+  function syncTrackingPoll(){const active=parse().page==='track'&&customerAccount?.verified_at&&currentUser?.id&&!admin;if(!active){if(trackingPoll){clearInterval(trackingPoll);trackingPoll=null}return}if(!trackingPoll)trackingPoll=setInterval(async()=>{if(document.hidden||document.querySelector('.pay-window[open]')||trackingLoading||busy||document.activeElement?.closest?.('.customer-order-card form')||parse().page!=='track')return;trackingLoading=true;const before=JSON.stringify([customerRequests,customerOrders]);try{await loadTracking();if(before!==JSON.stringify([customerRequests,customerOrders])&&parse().page==='track')render()}catch{}finally{trackingLoading=false}},15000)}
   document.addEventListener('heartcraft:render',()=>{syncTrackingPoll();if(parse().page==='track'&&customerAccount?.verified_at&&currentUser?.id&&!admin&&trackingLoadedFor!==currentUser.id&&!trackingLoading){trackingLoading=true;loadTracking().then(()=>{if(parse().page==='track')render()}).catch(()=>{}).finally(()=>{trackingLoading=false;syncTrackingPoll()})}const node=document.getElementById('live-product-reviews');if(!node)return;const sku=node.dataset.sku;if(node.dataset.loaded===sku)return;const own=node;api('rpc/gstore_product_reviews',{method:'POST',data:{p_sku:sku}}).then(r=>{if(own.isConnected){own.innerHTML=window.GStoreCommerce.reviewHTML(r);own.dataset.loaded=sku;const title=own.parentElement.querySelector('summary');if(title)title.textContent='Customer reviews ('+Number(r.count||0)+')'}}).catch(()=>{if(own.isConnected)own.innerHTML=window.GStoreCommerce.reviewHTML({error:true})});});
-  window.CloudStore={checkDelivery,deliveryResult(p,fresh){return deliveryCache.get(p+':'+!!fresh)||{ok:false,message:'Check delivery availability for this PIN.',dates:[]}},asset,isAsset,adminHTML,requestHTML,trackHTML,accountHTML,previewImage:processImage,selectProduct(sku){if(!admin)return;activeSku=sku;activeJob='';clearPreviews();message=''},async sendOrderMail(){
+  window.CloudStore={checkDelivery,offer,async setRazorpay(active){if(!admin)throw Error('Seller required');return gateway(active?'enable':'disable')},deliveryResult(p,fresh){return deliveryCache.get(p+':'+!!fresh)||{ok:false,message:'Check delivery availability for this PIN.',dates:[]}},asset,isAsset,adminHTML,requestHTML,trackHTML,accountHTML,previewImage:processImage,selectProduct(sku){if(!admin)return;activeSku=sku;activeJob='';clearPreviews();message=''},async sendOrderMail(){
       if(!admin)throw Error('Administrator access required');
       const r=await fetch('/api/order-mail',{method:'POST',headers:{Authorization:'Bearer '+await token()},cache:'no-store'});
       if(!r.ok)throw Error('Order saved. Email queued. Check Gmail settings or retry in Orders.');

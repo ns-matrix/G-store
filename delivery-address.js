@@ -35,7 +35,7 @@
   out.textContent='Checking PIN…';btn.disabled=true;
   try{
    const r=await root.CloudStore.checkDelivery(pin,isPerishable());
-   if(f.elements.pin.value.trim()===pin)out.textContent='PIN '+pin+' · '+r.message;
+   if(f.elements.pin.value.trim()===pin){out.textContent='PIN '+pin+' · '+r.message;root.CloudStore.offer?.(f,pin,r)}
   }catch{if(f.elements.pin.value.trim()===pin)out.textContent='Delivery check unavailable. Please try again.'}
   finally{btn.disabled=false}
  }

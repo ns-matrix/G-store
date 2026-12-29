@@ -135,3 +135,13 @@ Set GMAIL_USER and a new GMAIL_APP_PASSWORD as sensitive production environment 
 If mail is unavailable the sale still commits. Orders → Order emails → Send queued emails processes up to four due events per call. Failed attempts become eligible after five minutes and retry on another eligible seller action or manual send. SMTP acceptance does not guarantee inbox delivery.
 
 Run node tests/test_order_flow.js and node tests/test_customer_commerce.js. The SQL integration fixture tests/test_verified_checkout.sql uses synthetic data and rolls back. Run in a test database with an empty email queue.
+
+### Regional checkout and payment providers
+
+Apply the migrations through 20270109_zone_contact.sql. In Delivery zones edit a range, select automatic approval and optionally override the delivery fee. Only publish a business contact if you want customers with matching PINs to see it. In Settings save the default fee and enable automatic approval. The narrowest eligible range wins. Other enabled ranges require a seller quote. A postal range does not establish a district boundary.
+
+Bank UPI is the default. For optional Razorpay deploy supabase/functions/order-gateway from this repository. The function checks Supabase users and signed raw Razorpay events internally. Set RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET in Edge Function secrets. Register payment.captured against https://usxrunyyvgvlvcfjgoyq.supabase.co/functions/v1/order-gateway and use automatic capture. In seller Settings enable Razorpay after setup. Verify the capture ID against the merchant dashboard before confirming fulfilment. New unbound orders return to QR when disabled. Existing Razorpay sessions stay linked to prevent a second charge. Review any late captures on cancelled orders and reconcile externally.
+
+Buyers receive an unpaid pro forma invoice when payment is requested. A verified payment generates a separate receipt and invoice. The order page supports standalone HTML downloads and print/save PDF. Gmail sending requires the Vercel variables above. The email queue is retried by seller actions, not a continuous background worker.
+
+Test with Node 24 or newer using node tests/test_razorpay.js and node tests/test_order_flow.js. The rollback-only SQL fixture tests both manual and automatic confirmation paths.
