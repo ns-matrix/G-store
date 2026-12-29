@@ -80,3 +80,5 @@ body.seller-admin-mode #main{padding:0;margin:0;width:100%;max-width:none}
 
 /* Restore separate emblem and full brand name. */
 .seller-shell .seller-brand{display:flex;align-items:center;gap:10px;padding:4px 7px 10px}.seller-shell .seller-brand>img{width:42px;height:42px;flex:0 0 42px}.seller-shell .seller-brand>span{min-width:0}.seller-shell .seller-brand b{display:block;white-space:nowrap;font-size:23px}.seller-shell .seller-brand small{text-align:left;margin-top:4px}@media(max-width:760px){.seller-shell .seller-brand>img{width:32px;height:32px;flex-basis:32px}.seller-shell .seller-brand b{font-size:20px}}
+
+.seller-shell .seller-brand>img.seller-full-wordmark{display:block;width:190px;max-width:100%;height:auto;flex:0 1 auto;object-fit:contain;border:0;border-radius:0;background:transparent;mix-blend-mode:normal;margin:0}.seller-shell .seller-brand{min-width:0}@media(max-width:760px){.seller-shell .seller-brand>img.seller-full-wordmark{width:150px}}
