@@ -401,7 +401,7 @@
     if(!id&&!get('day')){status.textContent='Select a date.';break}
     b.disabled=true;status.textContent='Preparing PDF…';
     CloudStore.dispatchPrint({kind:get('print_kind')||kind,day:id?indiaDay():get('day'),scope:id?'single':get('scope'),method:get('method')||'all',sale:id||null})
-      .then(()=>status.textContent='PDF downloaded. Open it to print at actual size.').catch(e=>status.textContent=e.message).finally(()=>b.disabled=false);break;
+      .then(async()=>{status.textContent='PDF downloaded. Open it to print at actual size.';const order=sales.find(x=>x.id===id);if(!order||!['label','a4'].includes(get('print_kind')||kind)||!order.auto_checkout||order.status!=='packing'||order.shipping_refunded||order.payment==='refunded'||!(order.payment==='paid'||order.payment_method==='cod'&&Number(order.shipping_paid)>=Number(order.shipping)))return;if(!confirm('Shipping label downloaded. Confirm the parcel is packed and ready to dispatch?'))return;await mutate(async()=>{await rpc('gstore_seller_change_sale',{p_sale:id,p_action:'packed',p_reference:''});localNotice='Label generated. Order marked packed and ready to ship.';await deliverMail()})}).catch(e=>status.textContent=e.message).finally(()=>b.disabled=false);break;
    }
    case 'new-order':switchSection('orders');selectedOrder='';focusAfterRender='#manual-order';render();break;
    case 'open-order':switchSection('orders');selectedOrder=id;selectedPacking='';focusAfterRender='.seller-orders-focus';render();break;
