@@ -165,7 +165,7 @@
     busy=true;
     try{
       const x=await gateway(sync?'sync':'start',id);
-      if(x.received)return await notify('Payment received by Razorpay. Awaiting seller verification.');
+      if(x.received)return await notify(x.confirmed?'Payment verified. Your order is confirmed.':'Payment received. Review pending. Please do not pay again.');
       if(x.pending)return await notify('Capture pending. Check again before paying.');
       if(x.fallback){openFor=id;return await notify('Razorpay is paused. Use the bank QR below.')}
       if(!window.Razorpay)await new Promise((resolve,reject)=>{
@@ -175,7 +175,7 @@
       const checkout=new window.Razorpay({key:x.key,order_id:x.order,amount:x.amount,currency:'INR',name:'G-store',description:order.payment_method==='cod'?'Delivery fee':'Gift order',
         modal:{ondismiss:()=>{busy=false;loadTracking().then(()=>render()).catch(()=>{})}},
         handler:async receipt=>{
-         try{await gateway('verify',id,receipt);await notify('Razorpay payment received. Awaiting seller verification.')}
+         try{const result=await gateway('verify',id,receipt);await notify(result.confirmed?'Payment verified. Your order is confirmed.':'Payment received. Check My orders before paying again.')}
          catch{message='Payment check pending. If charged, do not pay again. Use Check payment.';try{await loadTracking()}catch{}render()}
          finally{busy=false}
         }});

@@ -7,9 +7,9 @@ const money=v=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',ma
 const date=v=>v?new Date(v).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}):'';
 const orderNo=n=>'GT-'+String(n).padStart(6,'0');
 const pretty=s=>String(s||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
-function paymentName(s){return s==='cod'?'Cash on delivery':s==='upi_manual'?'UPI (seller verified)':s==='razorpay'?'Online · Razorpay':'Seller recorded'}
+function paymentName(s){return s==='cod'?'Cash on delivery':s==='upi_manual'?'Direct UPI':s==='razorpay'?'Online · Razorpay':'Seller recorded'}
 function progressHTML(status,request=false,automatic=false){
- if(automatic&&status==='awaiting_payment')return '<p class="tracking-reference">Your items are reserved. The order is placed once the seller verifies your payment.</p>';
+ if(automatic&&status==='awaiting_payment')return '<p class="tracking-reference">Your items are reserved. The order is placed after payment verification.</p>';
  const steps=request?['Received','Reviewing','Quoted','Order confirmed']:automatic?['Placed','Packing','Packed','Shipped','Delivered']:['Confirmed','Packing','Shipped','Delivered'];
  const map=request?{received:0,reviewing:1,quoted:2,closed:3}:automatic?{confirmed:0,packing:1,packed:2,shipped:3,delivered:4}:{confirmed:0,packing:1,shipped:2,delivered:3};
  const current=map[status];
@@ -71,14 +71,14 @@ function upiPaymentHTML(o){
  if((!shipping&&o.payment_method!=='upi_manual')||o.payment!=='unpaid'||o.status==='cancelled'||!(Number(amount)>0))return '';
  const claim=o.upi_submission;
  if(o.gateway_capture)return '<p class="tracking-reference">Razorpay received your payment. Awaiting seller verification. Do not pay again.</p>';
- if(claim?.status==='pending')return '<p class="tracking-reference">Payment reference '+E(claim.reference)+' is awaiting seller verification. Please do not pay again.</p>';
+ if(claim?.status==='pending')return '<p class="tracking-reference">Payment reference '+E(claim.reference)+' is being checked against the incoming credit. Please do not pay again.</p>';
  if(o.hold_until&&Date.parse(o.hold_until)<=Date.now())return '<p>Reservation expired. If charged, contact the seller before paying again.</p>';
  if(o.use_razorpay)return '<div class="form-stack"><button class="button" type="button" data-cloud="online-payment" data-id="'+E(o.id)+'">Pay '+money(amount)+' with Razorpay</button>'+(o.gateway_started?'<button class="chip" type="button" data-cloud="sync-payment" data-id="'+E(o.id)+'">Check payment</button>':'')+'</div>';
  const id=o.seller_upi_id;
  if(!/^[A-Za-z0-9._-]{2,50}@[A-Za-z0-9.-]{2,50}$/.test(id))return '<p>UPI instructions are unavailable. Wait for the seller before paying.</p>';
  const url='upi://pay?pa='+encodeURIComponent(id)+'&pn=G-store&cu=INR&am='+Number(amount).toFixed(2)+'&tn='+encodeURIComponent(orderNo(o.order_no));
  const rejected=claim?.status==='rejected'?'<p class="tracking-reference">Reference declined. '+E(claim.review_note)+' Check your bank before paying again.</p>':'';
- return rejected+'<section class="upi-desk form-stack"><h3>'+(shipping?'Pay delivery fee':'Pay by UPI')+' · '+money(amount)+'</h3>'+(o.hold_until?'<small>Submit your reference by '+E(new Date(o.hold_until).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}))+' IST</small>':'')+'<div class="upi-code" data-upi-qr="'+E(url)+'" aria-label="Scan to pay for this order"></div><p>Confirm the recipient in your UPI app before paying '+money(amount)+' to <strong class="upi-address">'+E(id)+'</strong>.</p><a class="button small" href="'+E(url)+'">Open UPI app</a><button class="chip" type="button" data-cloud="copy-upi" data-id="'+E(o.id)+'">Copy UPI ID</button><form class="form-stack" id="cloud-upi-'+E(o.id)+'" data-sale="'+E(o.id)+'"><label>Already paid? Enter your UPI reference<input name="reference" required minlength="6" maxlength="80" autocomplete="off"></label><small>Never enter a PIN or OTP. The seller checks your payment before marking it paid.</small><button class="button small">Submit reference</button></form></section>';
+ return rejected+'<section class="upi-desk form-stack"><h3>'+(shipping?'Pay delivery fee':'Pay by UPI')+' · '+money(amount)+'</h3>'+(o.hold_until?'<small>Submit your reference by '+E(new Date(o.hold_until).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}))+' IST</small>':'')+'<div class="upi-code" data-upi-qr="'+E(url)+'" aria-label="Scan to pay for this order"></div><p>Confirm the recipient in your UPI app before paying '+money(amount)+' to <strong class="upi-address">'+E(id)+'</strong>.</p><a class="button small" href="'+E(url)+'">Open UPI app</a><button class="chip" type="button" data-cloud="copy-upi" data-id="'+E(o.id)+'">Copy UPI ID</button><form class="form-stack" id="cloud-upi-'+E(o.id)+'" data-sale="'+E(o.id)+'"><label>Already paid? Enter the 12-digit UTR<input name="reference" required minlength="6" maxlength="80" autocomplete="off"></label><small>Find the UPI reference in your payment app. Other reference formats need seller review. Never enter a PIN or OTP.</small><button class="button small">Submit reference</button></form></section>';
 }
 function handoverHTML(o){
  if(o.status==='cancelled')return o.payment==='paid'?'<p class="tracking-reference">Payment received on a cancelled order. Contact the seller about a refund.</p>':'';
@@ -111,7 +111,7 @@ function trackingState(o){
   return o.history?.some(x=>x.type==='expired')?['Reservation expired','If you paid, contact the seller before trying again.',-1]:['Cancelled','This order is closed. No payment is due.',-1];
  }
  if(o.status==='awaiting_payment'){
-  if(o.gateway_capture||claim==='pending')return ['Payment under review','The seller is checking your payment. Please don’t pay again.',1];
+  if(o.gateway_capture||claim==='pending')return ['Payment under review','We’re checking the incoming payment. Please don’t pay again.',1];
   if(o.hold_until&&Date.parse(o.hold_until)<=Date.now())return ['Reservation expired','Contact the seller if you have already paid.',-1];
   if(claim==='rejected')return ['Check payment reference','Review the seller’s note and correct the reference below.',1];
   return [cash?'Pay the delivery fee':'Payment due',money(cash?o.shipping:o.total)+' due now'+(cash?' · '+money(o.total-o.shipping)+' on delivery':'')+'.',1];

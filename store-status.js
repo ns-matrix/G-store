@@ -34,7 +34,7 @@
   function update(){
     const widget=document.getElementById('store-connection');
     if(!widget)return;
-    const label=widget.dataset.state==='connected'?'Online payment ready':widget.dataset.state==='unverified'?'Direct UPI · seller verification':'Online payment unavailable';
+    const label=widget.dataset.state==='connected'?'Online payment ready':widget.dataset.state==='unverified'?'Direct UPI · payment verification':'Online payment unavailable';
     widget.setAttribute('aria-label',label);
     widget.title=label;
     const code=document.getElementById('store-status-code');

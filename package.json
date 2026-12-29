@@ -2,6 +2,8 @@
   "name": "g-store",
   "private": true,
   "dependencies": {
-    "nodemailer": "11.4.1"
+    "nodemailer": "11.4.1",
+    "imapflow": "2.15.3",
+    "mailparser": "3.15.17"
   }
 }

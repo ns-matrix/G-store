@@ -18,7 +18,7 @@ assert.match(c.ordersHTML([order]),/Print \/ save receipt/);assert.match(c.order
 assert(!c.ordersHTML([{...order,payment:'unpaid'}]).includes('Submit review'));
 assert(!c.ordersHTML([{...order,reviews:[{sku:'QA',status:'pending'}]}]).includes('Submit review'));
 assert.match(c.ordersHTML([{...order,payment_method:'cod',updated_at:'2026-12-27T10:00:00Z',shipping_reference:'TRACK-123'}]),/Cash on delivery/);
-assert.match(c.ordersHTML([{...order,payment_method:'upi_manual',shipping_reference:'TRACK-123'}]),/UPI \(seller verified\)/);
+assert.match(c.ordersHTML([{...order,payment_method:'upi_manual',shipping_reference:'TRACK-123'}]),/Direct UPI/);
 assert.match(c.ordersHTML([{...order,shipping_reference:'TRACK-123'}]),/TRACK-123/);
 assert.match(c.progressHTML('packing'),/Packing/);assert.match(c.progressHTML('shipped'),/complete/);
 assert.match(c.progressHTML('quoted',true),/Quoted/);assert.match(c.progressHTML('cancelled'),/Order cancelled/);

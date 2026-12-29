@@ -4,6 +4,9 @@
     "api/render.js": {
       "includeFiles": "index.html",
       "maxDuration": 10
+    },
+    "api/payment-sync.js": {
+      "maxDuration": 55
     }
   },
   "rewrites": [

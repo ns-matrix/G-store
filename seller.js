@@ -5,7 +5,7 @@
  const tabs=[['overview','Overview','grid'],['orders','Orders','box'],['catalog','Catalog & inventory','gift'],['studio','Photo & 3D studio','camera'],['packaging','Box templates','box'],['insights','Marketing insights','search'],['customers','Customers','users'],['delivery','Delivery zones','box'],['reviews','Product reviews','check'],['billing','Billing & print','file'],['brand','Brand & stationery','gift'],['settings','Settings','settings']];
  const svg={grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',box:'<path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C3 8 5 0 9 3c3 2 3 5 3 5s0-3 3-5c4-3 6 5-3 5Z"/>',camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',users:'<circle cx="9" cy="7" r="3"/><path d="M3 21v-5a6 6 0 0 1 12 0v5M17 4a3 3 0 0 1 0 6M21 21v-5a6 6 0 0 0-4-5"/>',file:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m10 2 4 0 1 3 3 1 3 3-2 3 2 3-3 3-3 1-1 3h-4l-1-3-3-1-3-3 2-3-2-3 3-3 3-1z"/>',plus:'<path d="M12 5v14M5 12h14"/>',arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',print:'<path d="M6 8V3h12v5M6 17H3V9h18v8h-3M6 14h12v7H6z"/>',upload:'<path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6"/>',check:'<path d="m5 12 4 4 10-10"/>',external:'<path d="M14 3h7v7M21 3l-9 9M11 5H4v15h15v-7"/>',refresh:'<path d="M20 8a9 9 0 1 0 0 8M20 3v5h-5"/>'};
  const ico=n=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(svg[n]||svg.grid)+'</svg>';
- let focusAfterRender='',mailStatus={};
+ let focusAfterRender='',mailStatus={},automation={};
  let section='overview',ctx=null,customers=[],accounts=[],sales=[],bills=[],events=[],deliveryZones=[],productReviews=[],claims=[],selectedZone='',seller={},loadError='',loaded=false,selectedOrder='',selectedCustomer='',selectedBill='',selectedPacking='',filter='',orderFilter='all',catalogFilter='all',localNotice='',busy=false,photoURLs=[],previewNonce=0;
  const E=v=>esc(v??'');
  const currency=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n)||0);
@@ -26,7 +26,7 @@
  function switchSection(s){if(!tabs.some(t=>t[0]===s))return;cleanupPhotos();if(s!=='brand')window.GStoreBrandStudio?.clear();section=s;filter='';localNotice='';}
  async function refresh(api){
   try{
-   const [c,o,b,e,s,a,z,v,u,m]=await Promise.all([
+   const [c,o,b,e,s,a,z,v,u,m,worker]=await Promise.all([
     api('gstore_customers?select=*&order=updated_at.desc&limit=500'),
     api('gstore_sales?select=*&order=created_at.desc&limit=500'),
     api('gstore_bills?select=*&order=issued_at.desc&limit=500'),
@@ -35,24 +35,35 @@
     api('gstore_customer_accounts?select=*&order=created_at.desc&limit=500'),
     api('gstore_delivery_zones?select=*&order=pin_start.asc&limit=500'),
     api('gstore_reviews?select=id,sku,rating,body,status,created_at&order=created_at.desc&limit=500'),
-    api('gstore_upi_payment_submissions?select=sale_id,reference,amount&status=eq.pending&order=created_at.desc&limit=500'),api('rpc/gstore_order_mail',{method:'POST',data:{p_action:'status'}})
+    api('gstore_upi_payment_submissions?select=sale_id,reference,amount&status=eq.pending&order=created_at.desc&limit=500'),api('rpc/gstore_order_mail',{method:'POST',data:{p_action:'status'}}),api('rpc/gstore_automation',{method:'POST',data:{p_action:'status'}}).catch(()=>({}))
    ]);
-   mailStatus=m||{};customers=c||[];accounts=a||[];sales=o||[];bills=b||[];events=e||[];deliveryZones=z||[];productReviews=v||[];claims=u||[];seller=s?.[0]||{};loaded=true;loadError='';
+   automation=worker||{};mailStatus=m||{};customers=c||[];accounts=a||[];sales=o||[];bills=b||[];events=e||[];deliveryZones=z||[];productReviews=v||[];claims=u||[];seller=s?.[0]||{};loaded=true;loadError='';
   }catch(e){loadError=e.message||'Seller data could not be loaded.';loaded=false;customers=[];accounts=[];sales=[];bills=[];events=[];deliveryZones=[];productReviews=[];claims=[];selectedZone='';seller={}}
  }
- function clear(){mailStatus={};cleanupPhotos();window.GStoreBrandStudio?.clear();ctx=null;customers=[];accounts=[];sales=[];bills=[];events=[];deliveryZones=[];productReviews=[];claims=[];selectedZone='';seller={};loaded=false;section='overview';selectedOrder='';selectedCustomer='';selectedBill='';selectedPacking='';loadError='';localNotice='';}
+ function clear(){mailStatus={};automation={};cleanupPhotos();window.GStoreBrandStudio?.clear();ctx=null;customers=[];accounts=[];sales=[];bills=[];events=[];deliveryZones=[];productReviews=[];claims=[];selectedZone='';seller={};loaded=false;section='overview';selectedOrder='';selectedCustomer='';selectedBill='';selectedPacking='';loadError='';localNotice='';}
  function stat(label,value,sub,icon){return '<div class="seller-stat"><div class="seller-stat-top"><span>'+E(label)+'</span><span class="seller-stat-icon">'+ico(icon)+'</span></div><strong>'+E(value)+'</strong><small>'+E(sub)+'</small></div>'}
  function payLabel(method){return ({cod:'Cash on delivery',upi_manual:'Direct UPI'})[method]||'Manual payment'}
+ function inboxActive(){
+  return automation.state==='ready'&&automation.payee_ok&&automation.enabled&&Date.now()-Date.parse(automation.probe)<40*60000;
+ }
+ function automationCard(){
+  const a=automation;
+  const state=({ready:'Gmail connected',configuration_required:'Gmail setup required',mail_unavailable:'Receipt delivery needs attention',connection_failed:'Gmail connection failed',verification_unavailable:'Inbox check failed'})[a.state]||'Awaiting connection';
+  return '<div class="gateway-switch"><b>Payment automation · '+(a.enabled?'On':'Off')+'</b><p>'+E(state)+(a.checked?' · Last check '+date(a.checked):'')+'</p><p>'+Number(a.verified||0)+' verified automatically · '+Number(mailStatus.waiting||0)+' emails queued</p>'+
+   '<p>'+(inboxActive()?'Incoming FamApp credits are matched by UTR and exact amount.':'Direct UPI needs seller review until the inbox and payee are connected.')+' Unmatched payments stay in Orders. COD confirms only the delivery fee.</p>'+
+   (a.state!=='ready'?'<small>Set GMAIL_USER and a fresh GMAIL_APP_PASSWORD in Vercel Production, then redeploy and check Gmail. Never share the password in chat.</small>':'')+
+   '<div class="seller-actions">'+btn(a.enabled?'Pause automatic verification':'Enable automatic verification','toggle-worker')+btn('Check Gmail connection','test-worker')+'</div></div>';
+ }
  function paymentGateway(){
   const upi=!!seller.upi_id,cod=ctx.settings.cod_enabled!==false;
-  return '<div class="seller-gateway-status"><div><strong>Payment gateway</strong><p class="seller-muted">Direct UPI · '+(upi?'Enabled, manual bank verification':'Not configured')+'</p><p class="seller-muted">Cash on delivery · '+(cod?'Enabled':'Paused')+'</p></div><span class="seller-badge">'+(upi?'Verify credits':'Setup required')+'</span></div>';
+  return '<div class="seller-gateway-status"><div><strong>Payment gateway</strong><p class="seller-muted">Direct UPI · '+(upi?(inboxActive()?'Automatic UTR matching':'Seller verification'):'Not configured')+'</p><p class="seller-muted">Cash on delivery · '+(cod?'Enabled':'Paused')+'</p></div><span class="seller-badge">'+(upi?(inboxActive()?'Connected':'Verify credits'):'Setup required')+'</span></div>';
  }
  function paymentSettings(){
   const cod=ctx.settings.cod_enabled!==false;
-  return panel('Payment gateway status',paymentGateway()+
+  return panel('Payment gateway status',paymentGateway()+automationCard()+
    '<div class="gateway-switch"><b>Razorpay · '+(ctx.settings.razorpay_enabled?'On':'Off')+'</b><p>'+(ctx.settings.razorpay_enabled?'New payments use Razorpay. Existing payment sessions stay linked.':'New payments use your direct bank UPI QR.')+'</p>'+btn(ctx.settings.razorpay_enabled?'Disable Razorpay':'Enable Razorpay','toggle-razorpay')+
    '<details><summary>Connection setup</summary><p>Set RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET in Supabase Edge Function secrets. Connect payment.captured in Razorpay to the webhook below. Keep keys out of the storefront.</p><code>https://usxrunyyvgvlvcfjgoyq.supabase.co/functions/v1/order-gateway</code></details></div>'+
-'<p class="seller-footnote">Set your UPI ID in the billing profile to enable QR and app payments. Check each credit in your bank before recording it. Both checkout options require UPI.</p><form data-seller-form="delivery-fee" class="seller-inline-form"><label>Delivery fee (₹) <input name="fee" type="number" min="1" max="5000" step="1" required value="'+E(ctx.settings.delivery_fee??'')+'" placeholder="e.g. 49"></label><button class="seller-btn primary">Save fee</button></form><p class="seller-footnote">Automatic approval is '+(ctx.settings.auto_approval?'on':'off')+'. Save your fee, select automatic ranges under Delivery zones, then enable approval. Saving a new fee resets approval.</p>'+(ctx.settings.delivery_fee?btn(ctx.settings.auto_approval?'Switch to seller review':'Enable auto approval · '+currency(ctx.settings.delivery_fee),'toggle-approval'):'')+(seller.upi_id||!cod?btn(cod?'Pause cash on delivery':'Enable cash on delivery','toggle-cod'):''));
+'<p class="seller-footnote">Set your UPI ID in the billing profile to enable QR and app payments. Check unmatched credits in your bank before recording them. Both checkout options require UPI.</p><form data-seller-form="delivery-fee" class="seller-inline-form"><label>Delivery fee (₹) <input name="fee" type="number" min="1" max="5000" step="1" required value="'+E(ctx.settings.delivery_fee??'')+'" placeholder="e.g. 49"></label><button class="seller-btn primary">Save fee</button></form><p class="seller-footnote">Automatic approval is '+(ctx.settings.auto_approval?'on':'off')+'. Save your fee, select automatic ranges under Delivery zones, then enable approval. Saving a new fee resets approval.</p>'+(ctx.settings.delivery_fee?btn(ctx.settings.auto_approval?'Switch to seller review':'Enable auto approval · '+currency(ctx.settings.delivery_fee),'toggle-approval'):'')+(seller.upi_id||!cod?btn(cod?'Pause cash on delivery':'Enable cash on delivery','toggle-cod'):''));
  }
  function fulfilmentGuide(o){
   const linked=!!o.website_request_id,paid=o.payment==='paid';
@@ -219,7 +230,7 @@
   const locations=[...area].sort((a,b)=>b[1].length-a[1].length).map(([pin,orders])=>'<details><summary>'+E(pin)+' · '+orders.length+' active</summary>'+orders.map(o=>'<div class="dispatch-line">'+btn(number(o.order_no),'open-order','data-id="'+E(o.id)+'"')+'<span>'+E(o.customer_snapshot?.name)+' · '+E(pretty(o.status))+'</span>'+locationLink(o.customer_snapshot)+'</div>').join('')+'</details>').join('');
   return '<div class="dispatch-board">'+[['Verify',claims.length+active.filter(o=>o.gateway_payment&&o.status==='awaiting_payment').length],['Pack',active.filter(o=>['confirmed','packing'].includes(o.status)).length],['Dispatch',active.filter(o=>o.status==='packed').length],['In transit',active.filter(o=>o.status==='shipped').length]].map(([title,n])=>'<div><b>'+n+'</b><small>'+title+'</small></div>').join('')+'</div>'+
    '<details class="seller-fold"><summary>Delivery board · '+active.length+' active across '+area.size+' PINs</summary><p class="seller-muted">Latest 500 orders. Only pins shared at checkout are available.</p>'+(locations||'No active deliveries.')+'</details>'+
-   '<details class="seller-fold"><summary>Order guide &amp; payment rules</summary><ol class="order-guide"><li>Set the delivery fee and approve a request for 24 hours, or save a fee in Settings and enable automatic 60-minute reservations. A submitted reference holds stock until you review it.</li><li>Compare the exact reference and amount with your bank. Never accept a screenshot as proof. Reject a mismatch with a correction note.</li><li>UPI covers the full order. For COD, verify the delivery fee first. Both actions issue an invoice and a receipt for the amount received.</li><li>Mark packing, then packed. Add the courier and tracking number, dispatch, then publish Out for delivery before handover.</li><li>Collect the remaining COD balance once. Record the cash reference, then check the buyer’s six-digit code at handover.</li><li>Refund externally before recording a refund and cancelling. This dashboard cannot transfer funds.</li></ol></details>'+
+   '<details class="seller-fold"><summary>Order guide &amp; payment rules</summary><ol class="order-guide"><li>Set the delivery fee and approve a request for 24 hours, or save a fee in Settings and enable automatic 60-minute reservations. A submitted reference holds stock during verification.</li><li>Compare the exact reference and amount with your bank. Never accept a screenshot as proof. Reject a mismatch with a correction note.</li><li>UPI covers the full order. For COD, verify the delivery fee first. Both actions issue an invoice and a receipt for the amount received.</li><li>Mark packing, then packed. Add the courier and tracking number, dispatch, then publish Out for delivery before handover.</li><li>Collect the remaining COD balance once. Record the cash reference, then check the buyer’s six-digit code at handover.</li><li>Refund externally before recording a refund and cancelling. This dashboard cannot transfer funds.</li></ol></details>'+
    '<details class="seller-fold"><summary>Order emails · '+Number(mailStatus.waiting||0)+' queued</summary><p>Sent '+Number(mailStatus.sent||0)+' · Automatic on confirmation, dispatch, COD collection and delivery. Failed sends stay queued for retry after five minutes.</p>'+btn('Send queued emails','send-mail')+'</details>';
  }
  async function deliverMail(){
@@ -324,6 +335,8 @@
     if(reason?.trim())mutate(async()=>{await rpc('gstore_reject_upi',{p_sale:id,p_reference:u.reference,p_reason:reason.trim()});localNotice='Reference declined. The buyer can submit a correction.'});
     break;
    }
+   case 'toggle-worker':mutate(async()=>{await rpc('gstore_automation',{p_action:automation.enabled?'pause':'resume'});localNotice='Verification preference updated.'});break;
+   case 'test-worker':mutate(async()=>{await rpc('gstore_automation',{p_action:'test'});localNotice='Check scheduled. Refresh after one minute for the result.'});break;
    case 'send-mail':mutate(deliverMail);break;
    case 'sale-transition':{const ref=document.querySelector('#seller-order-reference')?.value||'';if(transition==='cancelled'&&!confirm('Cancel this order and restore its stock?'))return;if(['approve_capture','paid','refunded','verify_shipping','refund_shipping'].includes(transition)&&!confirm('Confirm this '+transition+' event occurred externally. This button records it but does not move money.'))return;mutate(async()=>{await rpc('gstore_seller_change_sale',{p_sale:id,p_action:transition,p_reference:ref});localNotice='Order updated.';if(['approve_capture','paid','verify_shipping','shipped','delivered'].includes(transition)&&sales.some(x=>x.id===id&&x.auto_checkout))await deliverMail()});break}
    case 'issue-bill':mutate(()=>issue(id,kind));break;
