@@ -67,7 +67,8 @@ begin
  perform public.gstore_order_mail('sent',(msg->>'id')::uuid,(msg->>'lease')::uuid);
  perform public.gstore_seller_change_sale(sale,'packing','');
  perform public.gstore_seller_change_sale(sale,'packed','');
- perform public.gstore_seller_change_sale(sale,'shipped','QA shipment');
+ perform public.gstore_shipment_update(sale,'shipped','Test courier','QA shipment',null,'');
+ perform public.gstore_shipment_update(sale,'out_for_delivery','Test courier','QA shipment',null,'');
  perform set_config('request.jwt.claim.sub',customer::text,true);
  select j->>'delivery_code' into code from jsonb_array_elements(public.gstore_my_orders()) j where j->>'id'=sale::text;
  if code is null or code !~ '^[0-9]{6}$' then raise exception 'missing handover code';end if;

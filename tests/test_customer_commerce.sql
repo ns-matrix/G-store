@@ -36,7 +36,7 @@ begin
  begin perform public.gstore_submit_upi_reference(sale,'BADREF');raise exception 'Cross-user payment';exception when others then if sqlerrm not like '%Order not found%' then raise;end if;end;
  perform set_config('request.jwt.claim.sub',customer::text,true);
  perform public.gstore_submit_upi_reference(sale,'QA123456789');
- begin perform public.gstore_submit_upi_reference(sale,'OTHER1234');raise exception 'Pending claim replaced';exception when others then if sqlerrm not like '%awaiting verification%' then raise;end if;end;
+ begin perform public.gstore_submit_upi_reference(sale,'OTHER1234');raise exception 'Pending claim replaced';exception when others then if sqlerrm not like '%Payment already submitted%' then raise;end if;end;
  if (public.gstore_my_orders()->0->>'payment')<>'unpaid' then raise exception 'Reference credited automatically'; end if;
  perform set_config('request.jwt.claim.sub',admin_id::text,true);
  begin update public.gstore_seller_profile set upi_id='other@fixture' where id=1;raise exception 'Payee swapped';exception when others then if sqlerrm not like '%Resolve unpaid%' then raise;end if;end;

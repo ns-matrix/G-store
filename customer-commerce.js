@@ -95,10 +95,88 @@ function paymentStatus(o){
  if(o.shipping_paid&&o.payment==='unpaid')return 'Delivery fee verified · balance on delivery';
  return o.payment==='paid'?'Payment successful':pretty(o.payment);
 }
-function ordersHTML(orders=[]){
- if(!orders.length)return '<p class="muted">Your payments, orders and documents will appear here.</p>';
- return orders.map(o=>'<article class="customer-order-card" data-order-id="'+E(o.id)+'"><div class="customer-order-head"><div><strong>'+E(orderNo(o.order_no))+'</strong><small>Created '+E(date(o.created_at))+' · Updated '+E(date(o.updated_at||o.created_at))+'</small></div><span class="customer-order-state">'+E(o.auto_checkout&&o.status==='confirmed'?'Order placed':pretty(o.status))+'</span></div>'+progressHTML(o.status,false,o.auto_checkout)+'<div class="customer-payment-summary"><span>Payment choice</span><strong>'+E(o.gateway_started&&o.payment_method!=='cod'?'Razorpay':paymentName(o.payment_method))+'</strong><span>Payment status</span><strong>'+E(paymentStatus(o))+'</strong></div>' +upiPaymentHTML(o)+handoverHTML(o)+(o.shipping_reference?'<p class="tracking-reference"><strong>Shipment reference:</strong> '+E(o.shipping_reference)+'</p>':'')+'<div class="customer-order-items">'+[...o.items,...(o.packaging||[])].map(i=>'<p>'+E(i.name)+' × '+E(i.qty)+' <span>'+money(i.line_total??i.qty*i.unit_price)+'</span></p>').join('')+'</div>'+(o.auto_checkout?(o.discount?'<div class="customer-order-total"><span>Discount</span><strong>−'+money(o.discount)+'</strong></div>':'')+'<div class="customer-order-total"><span>Delivery fee</span><strong>'+money(o.shipping)+'</strong></div>':'')+'<div class="customer-order-total"><span>Order total</span><strong>'+money(o.total)+'</strong></div><div class="customer-bill-actions">'+[...(o.bills||[]),...(o.proforma?[o.proforma]:[])].map(b=>'<button type="button" class="chip" data-cloud="print-customer-bill" data-id="'+E(b.id)+'">'+(b.kind==='proforma'?'Print payment request':b.kind==='shipping_receipt'?'Print delivery receipt':b.kind==='receipt'?'Print / save receipt':'Print / save invoice') +'</button><button class="chip" type="button" data-cloud="download-bill" data-id="'+E(b.id)+'">Download '+(b.kind==='proforma'?'payment request':b.kind==='order_summary'?'invoice':b.kind==='shipping_receipt'?'fee receipt':'receipt')+'</button>').join('')+'</div>'+(o.status==='delivered'&&o.payment==='paid'?o.items.map(i=>{const r=(o.reviews||[]).find(x=>x.sku===i.sku);return r?'<small>Review for '+E(i.name)+': '+E(pretty(r.status))+'</small>':'<details class="review-write"><summary>Review '+E(i.name)+'</summary><form id="cloud-review-'+E(o.id)+'-'+E(i.sku)+'" data-sale="'+E(o.id)+'" data-sku="'+E(i.sku)+'" class="form-stack"><label>Rating<select name="rating" required><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Average</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></label><label>Your review<textarea name="body" minlength="5" maxlength="700" required rows="3" placeholder="Share your experience, without personal details"></textarea></label><button class="button small">Submit review</button></form></details>'}).join(''):'')+'</article>').join('');
+// The request ID survives conversion to a sale. All tracking records come from the signed-in buyer RPC.
+const trackKey=o=>o.request_id||o.id;
+const trackRef=o=>o.order_no?orderNo(o.order_no):'Request '+String(o.id).slice(0,8).toUpperCase();
+const localTime=t=>t?new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):'';
+const dayLabel=t=>new Date(t+'T12:00:00+05:30').toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'});
+const orderTotal=o=>o.total??o.subtotal;
+const allItems=o=>[...(o.items||[]),...(o.packaging||[])];
+const isEnded=o=>['cancelled','delivered','closed'].includes(o.status)||o.shipping_refunded||o.payment==='refunded';
+function trackingState(o){
+ const cash=o.payment_method==='cod',claim=o.upi_submission?.status;
+ if(o.payment==='refunded'||o.shipping_refunded)return ['Refund recorded','Check your original payment account. Contact the seller if the credit is missing.',-1];
+ if(o.status==='cancelled'){
+  if(o.gateway_capture||o.payment==='paid')return ['Payment needs review','Contact the seller about the credit on this cancelled order.',-1];
+  return o.history?.some(x=>x.type==='expired')?['Reservation expired','If you paid, contact the seller before trying again.',-1]:['Cancelled','This order is closed. No payment is due.',-1];
+ }
+ if(o.status==='awaiting_payment'){
+  if(o.gateway_capture||claim==='pending')return ['Payment under review','The seller is checking your payment. Please don’t pay again.',1];
+  if(o.hold_until&&Date.parse(o.hold_until)<=Date.now())return ['Reservation expired','Contact the seller if you have already paid.',-1];
+  if(claim==='rejected')return ['Check payment reference','Review the seller’s note and correct the reference below.',1];
+  return [cash?'Pay the delivery fee':'Payment due',money(cash?o.shipping:o.total)+' due now'+(cash?' · '+money(o.total-o.shipping)+' on delivery':'')+'.',1];
+ }
+ if(o.status==='shipped'){
+  if(o.delivery_stage==='out_for_delivery')return ['Out for delivery',cash&&o.payment==='unpaid'?'Keep '+money(o.total-(o.shipping_paid||0))+' ready. Share the code only at handover.':'Share the code only when the parcel is in your hands.',4];
+  if(o.delivery_stage==='delayed')return ['Delivery delayed','Check the latest dispatch update below.',4];
+  if(o.delivery_stage==='attempted')return ['Delivery attempted','Check the next delivery arrangement below.',4];
+  return ['Shipped','Your parcel is with the courier.',4];
+ }
+ return ({
+  received:['Request received','The seller will check availability and quote delivery. No payment is due yet.',0],
+  reviewing:['Checking delivery','The seller is reviewing your request. No payment is due yet.',0],
+  quoted:['Quote in progress','Wait for the seller to release the payment request.',0],
+  closed:['Request closed','There is no confirmed order linked to this request.',-1],
+  confirmed:['Order placed',cash&&o.payment==='unpaid'?'Delivery fee verified. Pay the remaining balance at your door.':'Payment verified. Your gift is next in line for packing.',2],
+  packing:['Packing your gift','The seller is preparing your items.',3],
+  packed:['Packed','Your parcel is ready for the courier.',3],
+  delivered:['Delivered','Your order is complete. Find your documents and leave a review below.',5]
+ })[o.status]||[pretty(o.status),'Check the latest update below.',0];
 }
+function etaText(o){
+ if(isEnded(o)||o.status==='awaiting_payment'||!o.eta_to)return '';
+ const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
+ if(o.eta_to<today)return 'Past the estimated date · awaiting an update';
+ return 'Estimated delivery · '+(o.eta_from&&o.eta_from!==o.eta_to?dayLabel(o.eta_from)+' – ':'')+dayLabel(o.eta_to);
+}
+function milestones(step){
+ if(step<0)return '';
+ return '<ol class="journey-bar" aria-label="Order progress">'+['Request','Payment','Placed','Packing','Shipped','Delivered'].map((s,i)=>'<li'+(i===step?' aria-current="step"':'')+' class="'+(i<step||step===5?'done':i===step?'now':'later')+'"><span>'+(i<step||step===5?'✓':i+1)+'</span>'+s+'</li>').join('')+'</ol>';
+}
+function historyHTML(o){
+ const labels={received:'Request received',reviewing:'Seller reviewing request',quoted:'Quote prepared',approved:'Payment requested',submitted:'Payment reference submitted',gateway_capture:'Razorpay payment received',upi_rejected:'Payment reference declined',paid:o.payment_method==='cod'?'Cash collected':'Payment verified · order confirmed',verify_shipping:'Delivery fee verified · order confirmed',packing:'Packing started',packed:'Packed',shipped:'Handed to courier',out_for_delivery:'Out for delivery',attempted:'Delivery attempted',delayed:'Delivery delayed',in_transit:'Back in transit',shipment_update:'Courier details updated',delivered:'Delivery code verified · delivered',cancelled:'Cancelled',expired:'Reservation expired',refunded:'Refund recorded',refund_shipping:'Delivery fee refunded',closed:'Request closed'};
+ const rows=[{type:'received',at:o.request_created||o.created_at},...(o.request_history||o.tracking_history||[]).filter(e=>!(o.order_no&&e.type==='closed'))];
+ if(o.order_no)rows.push({type:'approved',at:o.created_at},...(o.history||[]));
+ else if(o.status!=='received'&&!rows.some(e=>e.type===o.status))rows.push({type:o.status,at:o.updated_at});
+ const html=rows.filter(e=>e.at&&Object.hasOwn(labels,e.type)).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).reverse().map(e=>'<li><b>'+labels[e.type]+'</b><time datetime="'+E(e.at)+'">'+E(localTime(e.at))+'</time></li>').join('');
+ return '<section class="journey-panel journey-history-panel"><h3>Order history</h3><ol class="journey-history">'+html+'</ol></section>';
+}
+function trackList(records,view='all'){
+ const groups=[['all','All'],['active','Active'],['past','Past']];
+ const filtered=records.filter(o=>view==='active'?!isEnded(o):view==='past'?isEnded(o):true).sort((a,b)=>Number(isEnded(a))-Number(isEnded(b))||Date.parse(b.updated_at)-Date.parse(a.updated_at));
+ const filters='<nav class="journey-filter" aria-label="Order filters">'+groups.map(([k,label])=>'<a href="#track'+(k==='all'?'':'?view='+k)+'" '+(view===k?'aria-current="page"':'')+'>'+label+' <small>'+records.filter(o=>k==='all'||(k==='past')===Boolean(isEnded(o))).length+'</small></a>').join('')+'</nav>';
+ return filters+'<div class="journey-list">'+(filtered.map(o=>{
+  const [title,,step]=trackingState(o),items=allItems(o),name=items.map(i=>i.name+' × '+i.qty).join(' · ');
+  const action=step===1&&!o.gateway_capture&&o.upi_submission?.status!=='pending'?'Review payment':isEnded(o)?'View details':'Track order';
+  return '<a class="journey-row" href="#track?order='+encodeURIComponent(trackKey(o))+'"><div><small>'+E(trackRef(o))+' · '+E(date(o.request_created||o.created_at))+'</small><h2>'+E(title)+'</h2><p>'+E(name)+'</p>'+(etaText(o)?'<p>'+E(etaText(o))+'</p>':'')+'</div><div class="journey-cost"><b>'+(o.order_no?'':'Subtotal ')+money(orderTotal(o))+'</b><span>'+action+' →</span></div></a>';
+ }).join('')||'<section class="journey-panel"><h2>No '+(view==='all'?'':view+' ')+'orders yet</h2><a class="button" href="#shop">Shop gifts</a></section>')+'</div>';
+}
+function purchaseDetail(o){
+ const [title,hint,step]=trackingState(o);
+ const liveOrder=!!o.order_no;
+ const shipping=o.shipping_reference?'<section class="journey-panel journey-priority"><h3>'+E(o.courier||'Shipment')+'</h3><p>Tracking number <b>'+E(o.shipping_reference)+'</b></p>'+(o.shipment_note&&o.status==='shipped'?'<p>'+E(o.shipment_note)+'</p>':'')+'</section>':'';
+ const payment=liveOrder?'<section class="journey-panel journey-priority"><h3>Payment</h3><p>'+E(o.gateway_started&&o.payment_method!=='cod'?'Razorpay':paymentName(o.payment_method))+' · '+E(paymentStatus(o))+'</p>'+upiPaymentHTML(o)+handoverHTML(o)+'</section>':'';
+ const breakdown='<section class="journey-panel"><h3>Order summary</h3><div class="customer-order-items">'+allItems(o).map(i=>'<p>'+E(i.name)+' × '+E(i.qty)+'<span>'+money(i.line_total??i.qty*i.unit_price)+'</span></p>').join('')+'</div>'+(o.discount?'<p class="customer-order-total">Discount <strong>−'+money(o.discount)+'</strong></p>':'')+(liveOrder?'<p class="customer-order-total">Delivery fee <strong>'+money(o.shipping)+'</strong></p>':'<p>Delivery fee pending</p>')+'<p class="customer-order-total"><b>'+(liveOrder?'Total':'Item subtotal')+'</b><strong>'+money(orderTotal(o))+'</strong></p></section>';
+ const files=[...(o.bills||[]),...(o.proforma?[o.proforma]:[])];
+ const docs=files.length?'<section class="journey-panel"><h3>Documents</h3>'+files.map(b=>{
+  const name=({proforma:'payment request',order_summary:'invoice',shipping_receipt:'delivery receipt',receipt:'receipt'})[b.kind]||'bill';
+  return '<div class="journey-doc"><small>'+E(date(b.issued_at))+' · '+E(pretty(name))+'</small><div class="customer-bill-actions"><button class="chip" data-cloud="download-bill" data-id="'+E(b.id)+'">Download '+name+'</button><button class="chip" data-cloud="print-customer-bill" data-id="'+E(b.id)+'">Print / save '+name+'</button></div></div>';
+ }).join('')+'</section>':'';
+ return '<article class="journey-detail customer-order-card" data-order-id="'+E(o.id)+'"><header class="journey-hero"><small>'+E(trackRef(o))+' · '+E(date(o.request_created||o.created_at))+'</small><h2>'+E(title)+'</h2><p>'+E(hint)+'</p>'+(etaText(o)?'<strong>'+E(etaText(o))+'</strong>':'')+'</header>'+milestones(step)+'<div class="journey-grid"><div>'+shipping+payment+breakdown+docs+reviewsHTML(o)+'</div><div>'+historyHTML(o)+'</div></div></article>';
+}
+function ordersHTML(orders=[]){return orders.map(purchaseDetail).join('')}
+
+function reviewsHTML(o){return (o.status==='delivered'&&o.payment==='paid'?o.items.map(i=>{const r=(o.reviews||[]).find(x=>x.sku===i.sku);return r?'<small>Review for '+E(i.name)+': '+E(pretty(r.status))+'</small>':'<details class="review-write"><summary>Review '+E(i.name)+'</summary><form id="cloud-review-'+E(o.id)+'-'+E(i.sku)+'" data-sale="'+E(o.id)+'" data-sku="'+E(i.sku)+'" class="form-stack"><label>Rating<select name="rating" required><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Average</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></label><label>Your review<textarea name="body" minlength="5" maxlength="700" required rows="3" placeholder="Share your experience, without personal details"></textarea></label><button class="button small">Submit review</button></form></details>'}).join(''):'')}
 // Render issued snapshots only. A receipt always refers to a recorded payment.
 function billHTML(b){
  const s=b.snapshot||{},seller=s.seller||{},customer=s.customer||{};
@@ -123,7 +201,7 @@ function downloadHTML(b){
  const css='body{max-width:680px;margin:5% auto;padding:20px;color:#292321;font:16px/1.6 system-ui}header,.doc-address,.doc-meta,.doc-totals div{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}header{border-bottom:2px solid #c5a46d}h2,.doc-brand,.doc-total{color:#782e42;font:600 24px Georgia}small{display:block;color:#765854}table{width:100%;text-align:left;border-collapse:collapse;margin:20px 0}td,th{padding:6px;border-bottom:1px solid #dccfc6}footer,.doc-payment{margin-top:20px}';
  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>G-store · '+E(b.bill_no)+'</title><style>'+css+'</style><body>'+billHTML(b).replace(/<img[^>]*>/g,'')+'</body></html>';
 }
-const api={downloadHTML,addressData,addressIssues,addressError,profilePatch,fields,deliveryResult,reviewHTML,progressHTML,paymentName,date,ordersHTML,billHTML};
+const api={trackList,trackingState,trackKey,purchaseDetail,downloadHTML,addressData,addressIssues,addressError,profilePatch,fields,deliveryResult,reviewHTML,progressHTML,paymentName,date,ordersHTML,billHTML};
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.GStoreCommerce=api;
 })(typeof window!=='undefined'?window:null);

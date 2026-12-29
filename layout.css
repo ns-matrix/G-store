@@ -289,3 +289,83 @@
 .gateway-switch{padding:14px;margin-block:14px;background:#fbf6ee;border-radius:14px;overflow-wrap:anywhere}
 .gateway-switch details{margin-top:10px}
 .customer-bill-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Buyer order list and the private, single-purchase timeline */
+.wrap.journey{max-width:1080px;margin:0 auto;padding-block:clamp(18px,4vw,48px) 72px;overflow-wrap:anywhere}
+.journey :is(h1,h2,h3,p,ol){margin:0}
+.journey :is(h1,h2,h3){letter-spacing:-.025em;line-height:1.15}
+.journey h1{font-size:clamp(30px,4vw,48px)}
+.journey h2{font-size:clamp(22px,3vw,30px)}
+.journey h3,.seller-shipment h3{font-size:22px}
+.journey p{font-size:15px;line-height:1.55}
+.journey :is(small,time){font-size:13px;color:#715955}
+.journey-heading,.journey-live,.journey-row,.journey-filter,.journey-bar{display:flex;align-items:center;gap:12px}
+.journey-heading,.journey-row{justify-content:space-between;flex-wrap:wrap}
+.journey-heading{margin-bottom:20px}
+.journey-live{font-size:13px;color:#725b52}
+.journey-live .chip{min-height:42px}
+.journey-back{display:inline-flex;align-items:center;min-height:44px;color:#782e42;font-weight:600}
+.journey-filter{gap:6px;margin:16px 0 22px;border-bottom:1px solid #e0d4c7}
+.journey-filter a{padding:12px 14px;border-bottom:3px solid transparent;font-size:15px;color:#614844}
+.journey-filter a[aria-current]{border-color:#782e42;color:#782e42;font-weight:700}
+.journey-filter small{margin-left:4px}
+.journey-list,.journey-grid,.journey-grid>div,.journey-panel,.journey-doc,.journey-detail.customer-order-card{display:grid;gap:16px;align-content:start;min-width:0}
+.journey-panel,.journey-row,.journey-login{padding:clamp(16px,2.6vw,26px);border-radius:18px;border:1px solid #e3d7ca;background:#fffcf8}
+.journey-row>div{min-width:0}
+.journey-row>div:first-child{flex:1}
+.journey-row h2{margin:8px 0;color:#67263a}
+.journey-row p{color:#694f49}
+.journey-cost{display:grid;text-align:right;gap:12px}
+.journey-cost span{color:#782e42;font-size:14px;font-weight:650}
+.journey-row:is(:hover,:focus-visible){border-color:#a26471;box-shadow:0 5px 14px #4a182509}
+.journey-detail.customer-order-card{background:none;border:none;padding:0}
+.journey-hero{padding:clamp(22px,4vw,38px);border-radius:22px;background:#632239;color:#fff9ee}
+.journey-hero small{color:#f0d6ab;letter-spacing:.05em}
+.journey-hero h2{color:#fff9ee;font-size:clamp(29px,4vw,42px);margin:10px 0}
+.journey-hero p{color:#ffede6}
+.journey-hero strong{display:block;color:#f6dcad;margin-top:18px;font-size:16px}
+.journey-bar{list-style:none;padding:12px 0 18px;gap:0;align-items:flex-start}
+.journey-bar li{flex:1;position:relative;text-align:center;font-size:13px;line-height:1.35;color:#705d54}
+.journey-bar li:before{content:"";position:absolute;top:15px;left:0;right:0;height:2px;background:#decebf}
+.journey-bar li:first-child:before{left:50%}
+.journey-bar li:last-child:before{right:50%}
+.journey-bar li.done:before{background:#782e42}
+.journey-bar li span{display:grid;place-items:center;position:relative;width:32px;height:32px;border-radius:50%;margin:0 auto 8px;font:600 13px system-ui;background:#fdf7ee;border:1px solid #cbbbb0}
+.journey-bar li.now,.journey-bar li.done{color:#782e42;font-weight:650}
+.journey-bar li.done span{background:#782e42;color:white;border-color:#782e42}
+.journey-bar li.now span{background:#fff4de;border:2px solid #782e42;box-shadow:0 0 0 4px #f0ddbf}
+.journey-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.journey-panel{gap:12px;grid-template-columns:minmax(0,1fr)}
+.journey-history{list-style:none;padding:5px 0 0}
+.journey-history li{position:relative;padding:0 0 20px 23px;line-height:1.4;font-size:15px}
+.journey-history li:not(:last-child):before{content:"";position:absolute;background:#e4d6c7;top:10px;bottom:-7px;left:5px;width:1px}
+.journey-history li:after{content:"";position:absolute;top:6px;left:1px;width:9px;height:9px;background:#c6ab8b;border-radius:100%}
+.journey-history li:first-child:after{background:#782e42;box-shadow:0 0 0 4px #f2dfe4}
+.journey-history li:last-child{padding-bottom:0}
+.journey-history time{display:block;margin-top:3px}
+.journey-doc{padding-top:12px;gap:6px;border-top:1px solid #e4d6c7}
+.journey-login{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:30px}
+.journey-login h1{margin:10px 0}
+.journey-account{margin-bottom:22px}
+.seller-shipment{border:1px solid #dfcdbb;border-radius:16px;background:#fff9ef;padding:16px;margin-block:16px}
+.seller-shipment h3{margin-bottom:12px}
+.seller-shipment form{display:grid;gap:12px}
+@media(max-width:720px){
+ .journey-grid,.journey-login{grid-template-columns:100%}
+ .journey-detail.customer-order-card{gap:12px}
+ .journey-grid>div{display:contents}
+ .journey-priority{order:-2}
+ .journey-history-panel{order:-1}
+ .journey-hero strong{text-wrap:balance}
+ .journey-row>div:first-child{flex:100%}
+ .journey-cost{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left}
+ .journey-filter a{font-size:14px;padding:11px 9px}
+ .journey-bar{display:grid;grid-template-columns:repeat(6,1fr);padding-block:8px}
+ .journey-bar li{font-size:clamp(10px,2.6vw,12px);min-width:0;letter-spacing:-.25px}
+ .journey-bar li span{height:26px;width:26px;font-size:12px}
+ .journey-bar li:before{top:12px}
+ .journey-live{justify-content:space-between;width:100%}
+ .journey-heading{gap:5px;margin-bottom:12px}
+ .journey .customer-bill-actions .chip{flex:1;min-height:44px;line-height:1.25}
+ .journey .upi-desk{min-width:0}
+}
