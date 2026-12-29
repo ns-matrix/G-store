@@ -59,3 +59,13 @@ body.seller-admin-mode #main{padding:0;margin:0;width:100%;max-width:none}
  @media(max-width:900px){.seller-shell .print-batch>.seller-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
  @media(max-width:600px){.seller-shell .print-batch{padding:16px}.seller-shell .print-batch>.seller-form-grid{grid-template-columns:minmax(0,1fr)}.seller-shell .print-batch>.seller-actions{display:grid;grid-template-columns:minmax(0,1fr)}.seller-shell .print-batch>.seller-actions>.seller-label{max-width:none}.seller-shell .print-batch>.seller-actions>.seller-btn{width:100%}}
 }
+
+/* Compact billing controls and integrated existing G mark */
+@media screen {
+ .seller-shell .print-batch>.seller-form-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .seller-shell .print-batch>.seller-actions{display:flex;align-items:flex-end;justify-content:flex-end}
+ .seller-shell .print-batch>.seller-actions>.seller-label{flex:0 1 300px}
+ .seller-shell .print-batch>summary::before{background-color:transparent}
+ .seller-shell .seller-brand img{background:transparent;border:0;box-shadow:none;object-fit:contain}
+ @media(max-width:760px){.seller-shell .print-batch>.seller-form-grid{grid-template-columns:1fr}.seller-shell .print-batch>.seller-actions{display:grid;grid-template-columns:1fr}.seller-shell .print-batch>.seller-actions>.seller-label{max-width:none}}
+}
