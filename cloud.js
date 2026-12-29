@@ -102,9 +102,17 @@
   function accountHTML(){
     if(!session)return '<div class="wrap"><div class="account-entry"><aside class="account-aside"><img src="/assets/brand/g-store-gold-v2.webp" width="86" height="86" alt=""><small>Personalised gifting</small><h1>Make every gift a little more you.</h1><p>Your saved delivery preference, thoughtful finds and gift requests — all in one place.</p><a href="#shop">Explore the collection</a></aside><div class="account-entry-main">'+authHTML(parse().q?.get('email')==='preferences'?'Sign in to manage your optional email updates.':settings.customer_auth_ready?'':'Registration is temporarily unavailable.',true)+'</div></div></div>';
     const name=customerAccount?.display_name||'Your account',email=customerAccount?.email||currentUser?.email||'', verified=!!customerAccount?.verified_at;
-    const profile=verified?'<form id="cloud-profile" class="form-stack"><h2>Your details</h2><label>Full name<input name="name" autocomplete="name" required maxlength="120" value="'+esc(customerAccount.display_name)+'"></label><h3>Saved delivery address</h3>'+window.GStoreCommerce.fields(customerAccount)+'<p class="form-note">Used to autofill checkout.</p><button class="button" type="submit">Save details</button></form>':'<h2>'+esc(name)+'</h2><p>Confirm your email or refresh your account to load your details.</p>';
-    const preferences=verified?'<form id="cloud-email-prefs" class="email-preferences"><h3>Email preferences</h3><p class="form-note">Optional gift inspiration, offers and news. You can unsubscribe at any time. Essential account and order messages continue.</p><label class="inline-check"><input type="checkbox" name="marketing" '+(customerAccount.marketing_opt_in?'checked':'')+'> Send me optional G-store updates</label><button class="button secondary" type="submit">Save email preferences</button>'+(customerAccount.marketing_opt_in?'<button type="button" class="chip" data-cloud="unsubscribe">Unsubscribe from optional emails</button>':'<p class="form-note">You are not subscribed to promotional emails.</p>')+'</form>':'';
-    return '<div class="wrap">'+heading('My account','')+'<a class="button journey-account" href="#track">My orders &amp; tracking →</a>'+status()+'<div class="account-profile"><div class="panel form-stack">'+profile+'</div><section class="panel form-stack"><h2>'+esc(name)+'</h2><p class="profile-email">'+esc(email)+'</p>'+(verified?'<p class="availability">Email verified</p>':'')+preferences+'<div class="profile-actions"><a class="button secondary" href="#shop">Explore gifts</a>'+(admin?'<a class="button secondary" href="#admin">Seller studio</a>':'')+'<button class="chip" data-cloud="account-refresh">Refresh account</button><button class="chip" data-cloud="signout">Sign out</button></div></section></div></div>';
+    const a=customerAccount||{};
+    const address=[a.delivery_address,a.delivery_city,a.delivery_state,a.delivery_pin].filter(Boolean).map(esc).join(', ');
+    const edit=(label,body,open=false)=>'<details class="edit-record"'+(open?' open':'')+'><summary>'+label+'</summary>'+body+'</details>';
+    const cancel='<button type="button" class="cancel-record" data-cloud="cancel-edit">Cancel</button>';
+    const profile=verified?edit(address?'Edit details':'Add details',
+      '<form id="cloud-profile" class="form-stack"><label>Full name<input name="name" autocomplete="name" required maxlength="120" value="'+esc(a.display_name||'')+'"></label><h3>Delivery address</h3>'+window.GStoreCommerce.fields(a)+'<div class="record-actions"><button class="button" type="submit">Save details</button>'+cancel+'</div></form>'):'';
+    const preferences=verified?edit('Edit preferences','<form id="cloud-email-prefs"><label class="mail-choice"><input type="checkbox" name="marketing" '+(a.marketing_opt_in?'checked':'')+'>Send me offers and gift ideas</label><div class="record-actions"><button class="button" type="submit">Save preferences</button>'+cancel+'</div></form>',parse().q?.get('email')==='preferences'):'';
+    return '<div class="wrap account-hub"><header class="account-top"><h1>My account</h1><a class="button" href="#track">My orders &amp; tracking →</a></header>'+status()+
+      '<div class="account-grid"><section class="account-card identity-card"><span class="account-avatar" aria-hidden="true">'+esc(Array.from(name.trim())[0]?.toUpperCase()||'G')+'</span><div><h2>'+esc(name)+'</h2><p>'+esc(email)+'</p>'+(verified?'<span class="verified-mark">✓ Email verified</span>':admin?'<a class="button" href="#admin">Seller studio</a>':'<p>Confirm your email, then refresh your account.</p>')+'</div><div class="record-actions"><button data-cloud="account-refresh">Refresh account</button><button data-cloud="signout">Sign out</button></div></section>'+
+      (verified?'<div class="account-sections"><section class="account-card"><h2>Profile &amp; delivery</h2><p><strong>'+esc(a.delivery_recipient||name)+'</strong></p><p>'+esc(a.delivery_phone||'')+'</p><p>'+(address||'Add your delivery address to autofill checkout.')+'</p>'+(a.delivery_lat!=null&&a.delivery_lng!=null?'<small>Map pin saved</small>':'')+profile+'</section>'+
+      '<section class="account-card"><h2>Email preferences</h2><p>Offers and gift ideas · <strong>'+(a.marketing_opt_in?'Subscribed':'Off')+'</strong></p><p>Order and account emails always arrive separately.</p>'+preferences+'</section></div>':'')+'</div></div>';
   }
   function adminHTML(){
     if(!key)return '<div class="seller-auth"><h1>Cloud setup unavailable</h1><p>Check your Supabase configuration.</p></div>';
@@ -340,10 +348,31 @@
       trackingLoadedFor=uid;trackingError=false;lastChecked=Date.now();
     }catch(e){trackingError=true;throw e}finally{refreshIndicator()}
   }
+  // Keep failed edits open. Discard the draft only when the editor closes.
+  document.addEventListener('toggle',e=>{
+    const record=e.target;
+    if(!record.matches?.('details.edit-record'))return;
+    const form=record.querySelector('form');
+    if(!form)return;
+    if(record.open){
+      if(form.id==='cloud-profile')record.cleanProfile=form.cloneNode(true);
+      return;
+    }
+    if(record.cleanProfile)form.replaceWith(record.cleanProfile);
+    else form.reset();
+    record.cleanProfile=null;
+  },true);
   async function run(f){
-    if(busy)return;busy=true;message='Working…';const controls=[...document.querySelectorAll('[data-cloud],form[id^=cloud-] button,.seller-shell button')],states=controls.map(b=>b.disabled);
-    controls.forEach(b=>b.disabled=true);const msg=document.querySelector('#seller-message,.cloud-message');if(msg){msg.hidden=false;msg.textContent=message}
-    try{await f();render()}catch(e){message=e.message||'Request failed.';const output=document.querySelector('#seller-message,.cloud-message');if(output){output.hidden=false;output.textContent=message}else render()}finally{busy=false;controls.forEach((b,i)=>b.disabled=states[i])}
+    if(busy)return;busy=true;message='';const controls=[...document.querySelectorAll('[data-cloud],form[id^=cloud-] button,.seller-shell button')],states=controls.map(b=>b.disabled);
+    controls.forEach(b=>b.disabled=true);const msg=document.querySelector('#seller-message,.cloud-message');if(msg){msg.hidden=true;msg.textContent=''}
+    try{
+      await f();
+      const routine=/^(Signed in\.|Signed out\.|Account refreshed\.|Email verified\.|Account created\. You are signed in\.|Your details and delivery address are saved\.|Optional email updates subscribed\.|Unsubscribed from optional email updates\.|Store settings saved\. Order requests are (open|paused)\.|Settings not changed\.|Product details saved\.|Capture review deleted\.|Product republished\.|Product unpublished\.|Request status updated\.)$/.test(message);
+      const confirmation=routine?message:'';
+      if(routine)message='';
+      render();
+      if(confirmation&&typeof toast==='function')toast(confirmation);
+    }catch(e){message=e.message||'Request failed.';const output=document.querySelector('#seller-message,.cloud-message');if(output){output.hidden=false;output.textContent=message;output.scrollIntoView?.({block:'nearest'})}else render()}finally{busy=false;controls.forEach((b,i)=>b.disabled=states[i])}
   }
   document.addEventListener('input',e=>{const f=e.target.closest?.('form[id^=cloud-]');if(!f||!['cloud-signin','cloud-signup','cloud-forgot','cloud-resend'].includes(f.id))return;if(e.target.name==='email')authEmail=e.target.value;if(e.target.name==='name')authName=e.target.value;});
   document.addEventListener('submit',e=>{
@@ -371,7 +400,7 @@
     else if(f.id==='cloud-forgot')run(async()=>{const d=Object.fromEntries(new FormData(f));await authCall('recover?redirect_to='+encodeURIComponent(cfg.origin+'/account?recovery=1'),{email:d.email.trim()});authMode='signin';message='If an eligible account exists, check your inbox for a password reset email.';});
     else if(f.id==='cloud-reset')run(async()=>{if(!recoveryToken)throw Error('Open a fresh recovery link first.');const d=Object.fromEntries(new FormData(f));if(d.password.length<8||d.password!==d.confirm)throw Error('Passwords must match and contain at least 8 characters.');const access=recoveryToken;await response(await fetch(base+'/auth/v1/user',{method:'PUT',headers:{apikey:key,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({password:d.password})}));recoveryToken=null;saveSession(null);try{await fetch(base+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+access}})}catch{}history.replaceState(null,'',location.pathname);authMode='signin';message='Password updated. Sign in with your new password.';});
     else if(f.id==='cloud-profile')run(async()=>{if(!customerAccount?.verified_at||!currentUser?.id||admin)throw Error('Sign in to a verified customer account.');const d=Object.fromEntries(new FormData(f)),name=d.name.trim(),a=window.GStoreCommerce.addressData(d),err=window.GStoreCommerce.addressError(a);if(!name||name.length>120||err)throw Error(err||'Enter a valid name.');await response(await fetch(base+'/auth/v1/user',{method:'PUT',headers:{apikey:key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({data:{display_name:name}})}));const changed=await api('gstore_customer_accounts?user_id=eq.'+encodeURIComponent(currentUser.id),{auth:true,method:'PATCH',headers:{Prefer:'return=representation'},data:window.GStoreCommerce.profilePatch(a)});if(changed?.length!==1)throw Error('Address could not be saved. Refresh your account.');await loadAccount();message='Your details and delivery address are saved.';});
-    else if(f.id==='cloud-email-prefs')run(async()=>{if(!customerAccount?.verified_at||!currentUser?.id)throw Error('Sign in to a verified customer account.');await api('gstore_customer_accounts?user_id=eq.'+encodeURIComponent(currentUser.id),{auth:true,method:'PATCH',data:{marketing_opt_in:!!f.elements.marketing.checked}});await loadAccount();message=customerAccount?.marketing_opt_in?'Optional email updates subscribed.':'Unsubscribed from optional email updates.';});
+    else if(f.id==='cloud-email-prefs')run(async()=>{if(!customerAccount?.verified_at||!currentUser?.id)throw Error('Sign in to a verified customer account.');await api('gstore_customer_accounts?user_id=eq.'+encodeURIComponent(currentUser.id),{auth:true,method:'PATCH',data:{marketing_opt_in:!!f.elements.marketing.checked}});await loadAccount();if(parse().q?.get('email')==='preferences')history.replaceState(null,'',link('account'));message=customerAccount?.marketing_opt_in?'Optional email updates subscribed.':'Unsubscribed from optional email updates.';});
     else if(f.id==='cloud-product')run(()=>saveProduct(f));
     else if(f.id==='cloud-media')run(()=>uploadMedia(f));
     else if(f.id==='cloud-model-direct')run(()=>uploadModel(f));
@@ -430,6 +459,12 @@
     }
   },true);
   document.addEventListener('click',e=>{const b=e.target.closest('[data-cloud]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();switch(b.dataset.cloud){
+    case 'cancel-edit':{
+      const record=b.closest('.edit-record');
+      record.open=false;
+      record.querySelector('summary').focus();
+      break;
+    }
     case 'copy-upi':{const o=customerOrders.find(x=>x.id===b.dataset.id);if(!o?.seller_upi_id)break;navigator.clipboard?.writeText(o.seller_upi_id).then(()=>b.textContent='Copied').catch(()=>b.textContent='Select the UPI ID above to copy');break;}
     case 'locate-address':window.GStoreAddress.locate(b.closest('form'),b);break;
     case 'clear-address-pin':window.GStoreAddress.clear(b.closest('form'));break;

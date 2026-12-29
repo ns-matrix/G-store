@@ -48,6 +48,9 @@ const submit=(id,fields)=>new Promise(resolve=>{
  Object.assign(cloud.settings,{requests_open:true,delivery_configured:true,cod_enabled:true,upi_ready:true});
  context.cart.push({});cloud.live=true;context.rupee=String;context.calc=()=>({subtotal:250});
  context.window.GStoreCommerce=require('../customer-commerce.js');
+ const summary=cloud.accountHTML();
+ assert.equal((summary.match(/<details class="edit-record">/g)||[]).length,2);
+ assert(summary.includes('cancel-edit')&&!summary.includes('Email verified.</p>'));
  assert.match(cloud.requestHTML(),/value="cod".*value="upi_manual"/);
  cloud.settings.cod_enabled=false;assert.doesNotMatch(cloud.requestHTML(),/value="cod"/);
  console.log('PASS simulated OTP and verified checkout methods');
