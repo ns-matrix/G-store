@@ -225,13 +225,15 @@
    label('Payment','<select name="method">'+methods('all')+'</select>')+'</div><p class="seller-muted">Download a PDF and print at actual size. Labels include paid or fee-cleared parcels before delivery. A4 fits two labels. The register counts receipts on the chosen date.</p><div class="seller-actions">'+pdfButtons()+'</div><small role="status" data-print-status></small></details>';
  }
  const presets=()=>'<div class="seller-actions">'+btn('Arriving today','eta-preset','data-id="0"','secondary small')+btn('Arriving tomorrow','eta-preset','data-id="1"','secondary small')+'</div>';
+ function deliveryWindow(d){const from=d.eta_from||'',to=d.eta_to||'';if(!from&&!to)return d.note.trim();if(!d.eta||!from||!to||from>=to)throw Error('Select an arrival date and a valid start and end time.');const fmt=t=>{const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+' '+(h>=12?'PM':'AM')};const note='Expected delivery: '+d.eta+' between '+fmt(from)+' and '+fmt(to)+' IST. '+d.note.trim();if(note.length>220)throw Error('Shorten the delivery note to fit the tracking update.');return note.trim()}
+ function deliveryWindowFields(){return '<div class="seller-form-grid">'+label('Arrival from (IST)',input('eta_from','','type="time"'))+label('Arrival until (IST)',input('eta_to','','type="time"'))+'</div><small>Optional time window. Choose a date and both times to notify the buyer.</small>'}
  function parcelTools(o){
   if(!o.parcel_code||o.status==='awaiting_payment')return '';
   const live=['confirmed','packing','packed','shipped'].includes(o.status)&&o.payment!=='refunded'&&!o.shipping_refunded;
   const allowed=live&&(o.payment==='paid'||o.payment_method==='cod'&&o.shipping_paid>=o.shipping);
   return '<section class="parcel-tools"><small>Tracking ID · No login required</small><strong>'+E(window.GStoreCommerce.parcelId(o.parcel_code))+'</strong><div class="seller-actions">'+btn('Copy tracking link','copy-tracking','data-id="'+E(o.parcel_code)+'"')+(allowed?pdfButtons(o.id):'')+'</div><small role="status" data-print-status></small>'+
    (live&&o.parcel_message?'<p>Current update · '+E(o.parcel_message)+'</p>':'')+
-   (live?'<details><summary>Message or update arrival date</summary>'+presets()+'<form class="seller-form" data-seller-form="parcel-note" data-id="'+E(o.id)+'">'+label('Public delivery update','<textarea required name="note" minlength="3" maxlength="220" rows="2" placeholder="Your gift is packed and ready for collection."></textarea>')+label('Expected arrival (optional)',input('eta','','type="date" min="'+indiaDay()+'"'))+'<small>Visible to anyone with the tracking ID. Avoid personal details and codes.'+(o.auto_checkout&&o.website_request_id?' Also emailed to the buyer.':'')+'</small><button class="seller-btn primary">Publish update</button></form></details>':'')+'</section>';
+   (live?'<details><summary>Notify buyer · delivery date and time</summary>'+presets()+'<form class="seller-form" data-seller-form="parcel-note" data-id="'+E(o.id)+'">'+label('Public delivery update','<textarea required name="note" minlength="3" maxlength="220" rows="2" placeholder="Your gift is packed and ready for collection."></textarea>')+label('Expected arrival (optional)',input('eta','','type="date" min="'+indiaDay()+'"'))+deliveryWindowFields()+'<small>Visible to anyone with the tracking ID. Avoid personal details and codes.'+(o.auto_checkout&&o.website_request_id?' Also emailed to the buyer.':'')+'</small><button class="seller-btn primary">Publish delivery update</button></form></details>':'')+'</section>';
  }
  function orderRows(){return sales.filter(o=>payMatch(o)&&(orderFilter==='all'||queueKey(o)===orderFilter)&&(!filter||[number(o.order_no),o.customer_snapshot?.name,o.customer_snapshot?.phone,o.customer_snapshot?.email,o.courier,o.shipping_reference,o.parcel_code,window.GStoreCommerce.parcelId(o.parcel_code)].join(' ').toLowerCase().includes(filter.toLowerCase())))}
  function orderLine(){const items=ctx.products.filter(p=>p.status==='published'&&p.verified&&p.stock>0);return '<div class="seller-order-line"><label class="seller-label">Product<select data-line-sku required><option value="">Select published product</option>'+items.map(p=>'<option value="'+E(p.sku)+'">'+E(p.name)+' · '+currency(p.price)+' · '+p.stock+' available</option>').join('')+'</select></label>'+label('Qty','<input data-line-qty type="number" value="1" min="1" max="100" required>')+'<button type="button" class="seller-btn secondary small" data-seller-action="remove-line">Remove</button></div>'}
@@ -247,7 +249,7 @@
   return '<section class="seller-shipment"><h3>'+(initial?'Dispatch parcel':'Shipment · '+E(pretty(o.delivery_stage||'in_transit')))+'</h3>'+presets()+'<form class="seller-form" data-seller-form="shipment" data-id="'+E(o.id)+'"><div class="seller-form-grid">'+
    label('Courier or local delivery',input('courier',o.courier||(o.parcel_code?'Local delivery':''),'required minlength="2" maxlength="80" placeholder="e.g. Local delivery"'))+
    label('Tracking or dispatch number',input('tracking',o.shipping_reference||(!o.courier&&o.parcel_code?number(o.order_no):''),'required minlength="2" maxlength="180"'))+
-   label('Revised delivery date (optional)',input('eta','','type="date"'))+control+'</div>'+
+   label('Revised delivery date (optional)',input('eta','','type="date"'))+control+'</div>'+deliveryWindowFields()+
    label('Public delivery note','<textarea name="note" maxlength="220" rows="2" placeholder="Required for delays and delivery attempts"></textarea>')+
    '<small>Anyone with the tracking ID can see this. Leave out personal details and codes.</small><button class="seller-btn primary">'+(initial?'Mark shipped':'Publish tracking update')+'</button></form></section>';
  }
@@ -349,13 +351,13 @@
  function formSubmission(e){const f=e.target;if(!f.matches('[data-seller-form]')||!ctx)return;e.preventDefault();e.stopImmediatePropagation();const d=Object.fromEntries(new FormData(f));localNotice='';mutate(async()=>{
   switch(f.dataset.sellerForm){
    case 'parcel-note':{
-    await rpc('gstore_parcel_message',{p_sale:f.dataset.id,p_note:d.note.trim(),p_eta:d.eta||null});
+    await rpc('gstore_parcel_message',{p_sale:f.dataset.id,p_note:deliveryWindow(d),p_eta:d.eta||null});
     localNotice='Tracking message published.';
     if(sales.find(x=>x.id===f.dataset.id)?.auto_checkout)await deliverMail();
     break;
    }
    case 'shipment':{
-    const note=d.note.trim();
+    const note=deliveryWindow(d);
     if(['delayed','attempted'].includes(d.step)&&note.length<3)throw Error('Add a delivery note for the buyer.');
     await rpc('gstore_shipment_update',{p_sale:f.dataset.id,p_step:d.step,p_courier:d.courier.trim(),p_reference:d.tracking.trim(),p_eta:d.eta||null,p_note:note});
     localNotice='Tracking updated for the buyer.';
