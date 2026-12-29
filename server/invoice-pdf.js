@@ -56,11 +56,17 @@ async function invoicePDF(b){
   ids.forEach(([k,v],i)=>{const x=40+i*(520/ids.length);tag(k,x,112);text(v,x,126,129,10,ink,'bold')});
   line(156);y=174;
  };
+ const tracking=b.parcel&&!pf?require('../customer-commerce.js'):null;
+ const trackingQR=tracking?await require('qrcode').toBuffer(tracking.parcelLink(b.parcel),{width:312,margin:4}):null;
  const footer=()=>{
   if(b.sample)text('SAMPLE   /   FOR PREVIEW ONLY',40,690,515,17,wine,'bold','center');
   line(771,gold);text('Thank you for choosing G-store.',40,785,395,14,wine,'Times-Roman');
   text('Seller-issued document. Not a GST tax invoice.',40,808,400,8,muted);
-  text('Page '+page,460,793,95,9,muted,'regular','right');
+  if(trackingQR){
+   doc.image(trackingQR,495,774,{width:62});
+   text('Track parcel  /  Page '+page,293,786,196,9,wine,'bold','right');
+   text(tracking.parcelId(b.parcel),289,804,200,9,muted,'regular','right');
+  }else text('Page '+page,460,793,95,9,muted,'regular','right');
  };
  const newPage=()=>{footer();doc.addPage();header()};
  header();

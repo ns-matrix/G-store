@@ -110,7 +110,7 @@
     if(!key)return '<div class="seller-auth"><h1>Cloud setup unavailable</h1><p>Check your Supabase configuration.</p></div>';
     if(!session)return '<div class="seller-auth"><div class="seller-auth-aside"><img src="/assets/brand/g-store-gold-v2.webp" alt="" width="64"><h1>G-store<br>Seller studio</h1><p>Orders, inventory and billing.</p><a href="/">Back to storefront</a></div><div class="seller-auth-main">'+authHTML('Authorised sellers only.')+'</div></div>';
     if(!admin)return '<div class="seller-auth seller-auth-restricted"><div class="seller-auth-main"><div class="panel form-stack"><img class="restricted-brand-mark" src="/assets/brand/g-store-mark-v2.webp" width="56" height="56" alt="G-Store"><h1>Admin access restricted</h1><p>This account does not have administrator access. Sign out and sign in with an authorised G-Store administrator account.</p>'+status()+'<button class="button secondary" data-cloud="signout">Sign out</button></div></div></div>';
-    if(['orders','billing'].includes(parse().q.get('section'))){window.SellerPanel.setSection(parse().q.get('section'));history.replaceState(null,'',link('admin'))}
+    if(['orders','billing','campaigns','brand'].includes(parse().q.get('section'))){window.SellerPanel.setSection(parse().q.get('section'));history.replaceState(null,'',link('admin'))}
     return window.SellerPanel.render({products,jobs,requests,settings,activeSku,activeJob,previews,message,views,asset});
   }
   // Resolve pricing from the selected delivery PIN. Never trust a cached fee when creating an order.
@@ -234,29 +234,6 @@
     if(!customerAccount?.verified_at||admin)return '<div class="wrap">'+heading('Verify your account','Confirm your email and sign in with a customer account before requesting a gift.')+'<a class="button" href="#account">My account</a></div>';
     return '<div class="wrap">'+heading('Checkout','Confirm your delivery address and payment.')+'<form id="cloud-order" class="panel maxwidth form-stack"><div class="order-identity"><b>'+esc(customerAccount.display_name||'Your account')+'</b><br>'+esc(customerAccount.email)+'</div><div class="customer-payment-summary"><span>Items</span><strong>'+rupee(calc().subtotal)+'</strong><span>Delivery</span><strong>Enter PIN</strong></div><h2>Delivery details</h2>'+window.GStoreCommerce.fields(customerAccount,true)+'<button type="button" class="button secondary small" data-cloud="check-checkout-pin">Check delivery estimate</button><p data-checkout-delivery class="form-note" role="status">Check delivery for this PIN.</p><label class="inline-check"><input type="checkbox" name="save_address"> Save these delivery details to my account</label><label>Gift note / packaging request<textarea name="note" maxlength="350" rows="4"></textarea></label><fieldset class="payment-choice"><legend>How would you like to pay?</legend>'+paymentChoices()+'</fieldset><p data-pay-note class="smalltext muted">Check your PIN before placing an order.</p><details class="details"><summary>Seller’s delivery terms</summary><p>'+esc(settings.delivery_terms)+'</p></details><label class="inline-check"><input type="checkbox" required name="consent"> Share my email, phone, address and optional map pin with G-store for delivery.</label><button data-place class="button" '+(settings.upi_ready?'':'disabled')+'>'+('Check delivery and continue')+'</button>'+status()+'</form><a class="link" href="#track">View my orders</a></div>';
   }
-  let parcelTimer;
-  function parcelForm(code){
-    return '<form id="cloud-parcel" class="journey-panel"><label>Tracking ID<input required name="tracking" autocomplete="off" maxlength="40" placeholder="ID from your email or label" value="'+esc(code||'')+'"></label><button class="button">Track parcel</button><small>No sign-in needed. Updates refresh every 20 seconds.</small></form>';
-  }
-  document.addEventListener('heartcraft:render',()=>{
-    clearInterval(parcelTimer);
-    const el=document.getElementById('parcel-result');
-    if(!el)return;
-    const code=(parse().q.get('parcel')||'').replace(/[\s-]/g,'').toUpperCase();
-    if(!/^[A-F0-9]{24}$/.test(code)){el.textContent='Check the tracking ID in your email. It has 24 letters and numbers.';return}
-    let pending=false;
-    const refresh=async()=>{
-      if(pending||!el.isConnected)return;
-      pending=true;
-      try{
-        const data=await api('rpc/gstore_track_parcel',{method:'POST',data:{p_code:code}});
-        const html=data?window.GStoreCommerce.parcelHTML(data):'Tracking unavailable. Check your ID or wait for order confirmation.';
-        if(el.isConnected&&html!==el.dataset.last){el.innerHTML=html;el.dataset.last=html}
-      }catch{el.textContent='Unable to load tracking. Retrying shortly.';delete el.dataset.last}
-      finally{pending=false}
-    };
-    refresh();parcelTimer=setInterval(()=>{if(!document.hidden)refresh()},20000);
-  });
   async function dispatchPrint(opts){
     if(!admin)throw Error('Seller required');
     const r=await fetch('/api/dispatch',{method:'POST',headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(opts),cache:'no-store',redirect:'error'});
@@ -269,13 +246,11 @@
     const c=window.GStoreCommerce,route=parse(),ref=route.q.get('order'),view=route.q.get('view')||'all';
     const wrap=body=>'<div class="wrap journey">'+body+'</div>';
     if(route.q.has('parcel')){
-      const id=c.parcelId(route.q.get('parcel'));
-      const valid=/^[A-F0-9]{4}(-[A-F0-9]{4}){5}$/.test(id);
-      const lookup=valid?'<details class="parcel-lookup parcel-id"><summary>Tracking ID <span>'+esc(id)+'</span><small>Track another parcel</small></summary>'+parcelForm('')+'</details>':parcelForm('');
-      return wrap('<h1>Track your gift</h1>'+lookup+'<div id="parcel-result" role="status">Checking delivery…</div><a class="journey-back" href="#track">My orders and invoices →</a>');
+      location.replace(c.parcelLink(route.q.get('parcel')).replace('https://g-store-bice.vercel.app',''));
+      return wrap('Opening parcel tracking…');
     }
-    const lookup='';
-    if(!session)return wrap('<div class="journey-login"><div><small>G-store · My orders</small><h1>My orders</h1><p>Use the email you ordered with to see payment, delivery updates and invoices.</p></div>'+authHTML('Sign in to view your private order history.',true)+'</div>');
+    const lookup='<a class="journey-back" href="/tracking">Track a parcel without signing in →</a>';
+    if(!session)return wrap(lookup+'<div class="journey-login"><div><small>G-store · My orders</small><h1>My orders</h1><p>Use the email you ordered with to see payment, delivery updates and invoices.</p></div>'+authHTML('Sign in to view your private order history.',true)+'</div>');
     if(admin)return wrap(lookup+'<h1>Order tracking</h1><p>You’re signed in as a seller.</p><a class="button" href="#admin?section=orders">Manage orders</a>');
     if(currentUser?.id&&customerAccount&&!customerAccount.verified_at)return wrap(lookup+'<h1>My orders</h1><a href="#account">Verify your account to view orders</a>');
     const records=[...customerOrders,...customerRequests],selected=ref&&records.find(o=>o.id===ref||c.trackKey(o)===ref);
@@ -373,11 +348,6 @@
   document.addEventListener('input',e=>{const f=e.target.closest?.('form[id^=cloud-]');if(!f||!['cloud-signin','cloud-signup','cloud-forgot','cloud-resend'].includes(f.id))return;if(e.target.name==='email')authEmail=e.target.value;if(e.target.name==='name')authName=e.target.value;});
   document.addEventListener('submit',e=>{
     const f=e.target;if(!f.id?.startsWith('cloud-'))return;e.preventDefault();e.stopImmediatePropagation();
-    if(f.id==='cloud-parcel'){
-      const hash='#track?parcel='+encodeURIComponent(window.GStoreCommerce.parcelId(f.elements.tracking.value));
-      if(location.hash===hash)render();else location.hash=hash;
-      return;
-    }
     if((f.id==='cloud-profile'||f.id==='cloud-order')&&!window.GStoreAddress.validate(f))return;
     if(f.id==='cloud-code-send')run(async()=>{
       if(!settings.customer_auth_ready||parse().page==='admin'||session)return;
@@ -519,9 +489,14 @@
       const title=node.parentElement.querySelector('summary');if(title&&!r.error)title.textContent='Customer reviews ('+Number(r.count||0)+')';
     });
   });
-  window.CloudStore={dispatchPrint,checkDelivery,offer,async setRazorpay(active){if(!admin)throw Error('Seller required');return gateway(active?'enable':'disable')},deliveryResult(p,fresh){return deliveryCache.get(p+':'+!!fresh)||{ok:false,message:'Check delivery availability for this PIN.',dates:[]}},asset,isAsset,adminHTML,requestHTML,trackHTML,accountHTML,previewImage:processImage,selectProduct(sku){if(!admin)return;activeSku=sku;activeJob='';clearPreviews();message=''},async sendOrderMail(sale){
+  async function directMail(sale,direct){
+    if(!admin)throw Error('Seller access required.');
+    const r=await fetch('/api/order-mail',{method:'POST',cache:'no-store',redirect:'error',headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({sale,direct})});
+    if(!r.ok||(await r.json()).sent!==1)throw Error('Email not confirmed. Check the saved buyer email and Gmail delivery before retrying.');
+  }
+  window.CloudStore={directMail,dispatchPrint,checkDelivery,offer,async setRazorpay(active){if(!admin)throw Error('Seller required');return gateway(active?'enable':'disable')},deliveryResult(p,fresh){return deliveryCache.get(p+':'+!!fresh)||{ok:false,message:'Check delivery availability for this PIN.',dates:[]}},asset,isAsset,adminHTML,requestHTML,trackHTML,accountHTML,previewImage:processImage,selectProduct(sku){if(!admin)return;activeSku=sku;activeJob='';clearPreviews();message=''},async sendOrderMail(){
       if(!admin)throw Error('Administrator access required');
-      const r=await fetch('/api/order-mail',{method:'POST',headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(sale?{sale}:{}),cache:'no-store'});
+      const r=await fetch('/api/order-mail',{method:'POST',headers:{Authorization:'Bearer '+await token()},cache:'no-store'});
       if(!r.ok)throw Error('Order saved. Email queued. Check Gmail settings or retry in Orders.');
       return r.json();
     },async sellerAPI(path,opts={}){if(!admin)throw Error('Administrator access required');return api(path,{...opts,auth:true})},async sellerRefresh(){if(!admin)throw Error('Administrator access required');await reloadAdmin();await reloadCatalog(false);},live:false,booted:false,get ready(){return ready},get unavailable(){return !ready&&!!error},get settings(){return settings},hydrate(){try{const raw=JSON.parse(document.getElementById('gstore-initial')?.textContent||'null');if(raw?.ok){settings=raw.settings||settings;setCatalog(mapRows(raw.rows));ready=true}else if(raw){window.CloudStore.live=true;catalog=[];error='Collection temporarily unavailable';}}catch{}},async boot(){

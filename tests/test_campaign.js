@@ -1,0 +1,23 @@
+const assert=require('node:assert/strict');
+const {sendCampaign}=require('../server/campaign-mail');
+const {directMail}=require('../server/direct-mail');
+const {template}=require('../api/order-mail');
+const order={id:'11111111-1111-4111-8111-111111111111',order_no:36,status:'shipped',delivery_stage:'out_for_delivery',payment:'paid',payment_method:'upi_manual',shipping:25,subtotal:1,total:26,items:[{qty:1,name:'QA gift',unit_price:1}],parcel_code:'ABCDEF0123456789ABCDEF01',customer_snapshot:{email:'fixture@example.invalid',name:'QA Buyer'}};
+const jobs=[];
+const smtp={sendMail:async m=>{jobs.push(m);return {accepted:[m.to.address]}}};
+(async()=>{
+ const job={template:'launch',product:{name:'QA',slug:'gift-card',price:1,image:'SKU/abc/a.webp'},body:'<script>demo</script>',subject:'New gift',token:order.id,id:order.id,email:'demo@example.invalid'};
+ await sendCampaign(smtp,'sender@example.invalid',job);
+ assert.match(jobs[0].html,/gifts\/gift-card/);
+ assert.ok(!jobs[0].html.includes('<script>'));
+ assert.ok(jobs[0].html.includes('Unsubscribe')&&jobs[0].headers['List-Unsubscribe-Post']);
+ global.fetch=async path=>({ok:true,json:async()=>path.includes('gstore_sales')?[order]:['receipt','order_summary'].map((kind,i)=>({snapshot:order,bill_no:i+3,issued_at:'2026-12-29',kind}))});
+ for(const type of ['tracking','invoice','thanks'])await directMail('Bearer QA',order.id,type,smtp,'seller@example.invalid');
+ assert.match(jobs[1].html,/out for delivery/);
+ assert.equal(jobs[2].attachments.length,1);
+ assert.equal(jobs[2].attachments[0].content.slice(0,4).toString(),'%PDF');
+ assert.match(jobs[3].html,/tracking#/);
+ assert.match(template({...order,method:'upi_manual',event:'confirmed'}).html,/tracking#/);
+ await assert.rejects(directMail('Bearer QA',order.id,'delivered',smtp,'seller@example.invalid'));
+ console.log('PASS simulated launch, tracking, invoice, thank-you and delivery state guard');
+})().catch(e=>{console.error(e);process.exitCode=1});

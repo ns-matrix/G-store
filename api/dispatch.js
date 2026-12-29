@@ -8,7 +8,7 @@ module.exports=async(req,res)=>{
  if(!/^Bearer [A-Za-z0-9._-]+$/.test(authorization))return res.status(401).end();
  const {day,scope,kind,sale,method='all'}=req.body||{};
  const fail=(error,status=400)=>res.status(status).json({error});
- if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!['issued','ordered','ready','single'].includes(scope)||!['register','invoices','a4','label'].includes(kind)||!['all','cod','prepaid'].includes(method)||(scope==='single'&&!/^[a-f0-9-]{36}$/i.test(sale)))return fail('Check the print options.');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!['monthly','issued','ordered','ready','single'].includes(scope)||!['register','invoices','a4','label'].includes(kind)||!['all','cod','prepaid'].includes(method)||(scope==='single'&&!/^[a-f0-9-]{36}$/i.test(sale)))return fail('Check the print options.');
  try{
   const r=await fetch(config.url+'/rest/v1/rpc/gstore_dispatch_day',{method:'POST',headers:{apikey:config.key,Authorization:authorization,'Content-Type':'application/json'},body:JSON.stringify({p_day:day,p_scope:scope,p_sale:sale||null}),signal:AbortSignal.timeout(12000),redirect:'error'});
   if(!r.ok)return fail('Sign in as the seller and check the date.',403);

@@ -35,7 +35,7 @@ function template(job){
 async function sendJob(smtp,user,job){
    if(!/^[^@\s<>,;]+@[^@\s<>,;]+$/.test(job.email))throw Error('Address unavailable');
    const doc=combineBills(job.bills,job.method);
-   const attachments=doc?[{filename:'G-store-'+(doc.kind==='proforma'?'request-':'')+'GT-'+String(job.order_no).padStart(6,'0')+'.pdf',content:await require('../server/invoice-pdf.js').invoicePDF(doc),contentType:'application/pdf'}]:[];
+   const attachments=doc?[{filename:'G-store-'+(doc.kind==='proforma'?'request-':'')+'GT-'+String(job.order_no).padStart(6,'0')+'.pdf',content:await require('../server/invoice-pdf.js').invoicePDF({...doc,parcel:job.parcel_code}),contentType:'application/pdf'}]:[];
    const result=await smtp.sendMail({attachments,from:{name:'G-store',address:user},to:{address:job.email,name:''},messageId:'<'+job.id+'@g-store-bice.vercel.app>',...template(job)});
    if(!result.accepted.length)throw Error('Mail declined');
 }
@@ -51,12 +51,16 @@ module.exports=async function handler(req,res){
  };
  const sale=req.body?.sale;
  if(sale&&!/^[a-f0-9-]{36}$/i.test(sale))return res.status(400).end();
- try{if(!sale)await rpc({p_action:'status'})}catch{return res.status(403).end()}
+ try{if(!sale||req.body?.direct)await rpc({p_action:'status'})}catch{return res.status(403).end()}
  const user=process.env.GMAIL_USER,pass=process.env.GMAIL_APP_PASSWORD?.replace(/\s/g,'');
  if(!user||!pass)return res.status(200).json({configured:false,sent:0});
  let sent=0;
  try{
   const smtp=require('nodemailer').createTransport({host:'smtp.gmail.com',port:465,secure:true,auth:{user,pass},connectionTimeout:7000,greetingTimeout:7000,socketTimeout:12000,disableFileAccess:true,disableUrlAccess:true});
+  if(req.body?.direct){
+   await require('../server/direct-mail').directMail(authorization,sale,req.body.direct,smtp,user);
+   return res.status(200).json({configured:true,sent:1});
+  }
   for(let i=0;i<(sale?1:4);i++){
    const job=await rpc(sale?{p_action:'notice',p_id:sale}:{p_action:'claim'});
    if(!job)break;

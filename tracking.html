@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Track a parcel · G-store</title><link rel="icon" href="/favicon.ico">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#302225;background:#faf6ef;font:15px/1.55 system-ui,sans-serif}main{width:min(610px,94%);margin:clamp(24px,7vh,80px) auto}
+header,form,section,.parcel-id{padding:clamp(15px,4vw,30px);border-radius:18px;background:white;margin:16px 0;border:1px solid #e8dccf}
+.brand{display:flex;align-items:center;justify-content:center;gap:12px;color:#70233c;font:28px Georgia,serif}
+.brand img{width:46px}h1,h2,h3{font:normal 34px/1.2 Georgia,serif;text-align:center;margin:14px 0}h3{font-size:24px;text-align:left;margin:0}p{margin:8px 0}small,time{display:block;color:#6c5956;font-size:13px}form{display:grid;gap:14px}
+input,button{font:inherit;font-size:16px;min-width:0;width:100%;padding:12px 14px;border-radius:10px;background:white;border:1px solid #ccb9b6}input{margin-top:6px}button{background:#70233c;color:white;cursor:pointer;font-weight:600}button:disabled{opacity:.6}
+label{font-weight:600}input{font-weight:400}.parcel-id{padding:14px 20px}summary{cursor:pointer;color:#70233c}summary span{display:block;font:600 clamp(13px,3vw,16px)/1.6 monospace;overflow-wrap:anywhere;user-select:all}summary small{margin-top:5px;text-decoration:underline}details form{border:none;padding:0;margin-bottom:0}
+.journey-hero{text-align:center;background:#70233c;color:white;overflow-wrap:anywhere}.journey-hero small{color:#ecd8ae}.journey-hero strong{font-weight:500}
+.journey-bar{display:flex;list-style:none;margin:26px 0;padding:0}.journey-bar li{position:relative;text-align:center;flex:1;font-size:clamp(10px,2.5vw,13px);color:#75665e}.journey-bar li:before{content:"";position:absolute;top:14px;height:2px;background:#d4c3ac;left:0;right:0;z-index:-1}.journey-bar li:first-child:before{left:50%}.journey-bar li:last-child:before{right:50%}.journey-bar span{display:grid;place-items:center;margin:0 auto 7px;border:1px solid #d4c3ac;border-radius:50%;width:30px;height:30px;background:#faf6ef}.journey-bar .done span,.journey-bar .now span{color:white;background:#70233c}.journey-bar .now span{outline:3px solid #d7b574}.journey-history{list-style:none;padding:0;margin:0}.journey-history li{border-top:1px solid #eee3d8;padding:12px 0 0;margin-top:12px}.journey-history b{font-weight:600}#message{text-align:center;color:#70233c}[hidden]{display:none!important}
+</style>
+</head>
+<body><main><div class="brand"><img src="/assets/brand/g-store-mark-v2.webp" alt="">G-store</div>
+<h1>Track your gift</h1>
+<details open class="parcel-id"><summary hidden>Tracking ID<span></span><small>Track another parcel</small></summary>
+<form id="cloud-parcel" method="post" action="/tracking">
+<label>Tracking ID or order number<input name="tracking" maxlength="40" required placeholder="From your confirmation email" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+<label hidden id="verify">Checkout email<input name="email" type="email" maxlength="254" autocomplete="email"><small>Short GT order numbers need the matching email.</small></label>
+<button>Track parcel</button><small>No login needed. Use the tracking ID on your receipt or parcel.</small></form>
+</details><p id="message" role="status"></p><div id="parcel-result" aria-live="polite"></div>
+</main><script src="/cloud-config.js"></script><script src="/customer-commerce.js"></script><script src="/tracking.js"></script></body></html>

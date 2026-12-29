@@ -37,6 +37,9 @@ with sync_playwright() as p:
    f.locator('button').click()
    expect(page.locator('.seller-shipment h3')).to_contain_text('Out for delivery')
    assert data['delivery_stage']=='out_for_delivery'
+   page.reload()
+   page.locator('[data-seller-action=open-order]:visible').first.click()
+   expect(page.locator('.seller-shipment h3')).to_contain_text('Out for delivery')
    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
    assert not errors,errors
    print('PASS seller dispatch and publish',width)

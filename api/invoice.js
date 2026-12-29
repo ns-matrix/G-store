@@ -25,7 +25,7 @@ module.exports=async(req,res)=>{
   const order=(await r.json()).orders.find(o=>o.id===sale);
   const doc=order&&orderDocuments(order).find(b=>b.id===bill);
   if(!doc)return res.status(404).end();
-  const data=await invoicePDF(doc);
+  const data=await invoicePDF({...doc,parcel:order.parcel_code});
   res.setHeader('Content-Type','application/pdf');
   res.setHeader('Content-Disposition','attachment; filename="G-store-GT-'+Number(order.order_no)+'.pdf"');
   return res.status(200).end(data);

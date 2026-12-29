@@ -40,7 +40,7 @@ async function dispatchPDF(records,{kind,scope,day,method='all'}){
   const {PDFDocument}=require('pdf-lib');
   const merged=await PDFDocument.create();
   for(const o of usable){
-   const src=await PDFDocument.load(await invoicePDF(combineBills(o.bills,o.payment_method)));
+   const src=await PDFDocument.load(await invoicePDF({...combineBills(o.bills,o.payment_method),parcel:o.tracking}));
    for(const p of await merged.copyPages(src,src.getPageIndices()))merged.addPage(p);
   }
   return Buffer.from(await merged.save());
@@ -93,24 +93,24 @@ async function dispatchPDF(records,{kind,scope,day,method='all'}){
    qr(doc,destination(c),18,249,113);qr(doc,parcelLink(o.tracking),157,249,113);
    write('Destination',16,363,116,9,true,ink,'center');write('Track parcel',155,363,116,9,true,ink,'center');
    write(parcelId(o.tracking),13,389,262,10,true,wine,'center');
-   write('g-store-bice.vercel.app/track',13,405,262,8,false,muted,'center');
+   write('g-store-bice.vercel.app/tracking',13,405,262,8,false,muted,'center');
    doc.restore();
   }
  }else{
-  const scopeText={ready:'Open packing queue',issued:'Bills issued',ordered:'Orders received',single:'Order record'}[scope];
+  const scopeText={monthly:'Monthly bills',ready:'Open packing queue',issued:'Bills issued',ordered:'Orders received',single:'Order record'}[scope];
   const sum=key=>usable.reduce((n,o)=>n+Number(key(o)||0),0);
   for(const [i,o] of usable.entries()){
    const n=i%21;
    if(!n){
     doc.addPage({margin:0,size:'A4'});
     doc.image(logo,34,28,{width:36});write('G-store   /   Daily register',80,30,320,17,true,wine);
-    write(day+' IST',400,33,160,12,true,ink,'right');
+    write((scope==='monthly'?day.slice(0,7):day)+' IST',400,33,160,12,true,ink,'right');
     write(scopeText+'   ·   '+method.toUpperCase()+'   ·   '+usable.length+' orders',36,82,523,11,true);
-    write('Receipts on selected day   '+money(sum(x=>x.received))+'      |      COD outstanding   '+money(sum(due)),36,104,525,10,true,wine);
+    write('Receipts in period   '+money(sum(x=>x.received))+'      |      COD outstanding   '+money(sum(due)),36,104,525,10,true,wine);
     doc.rect(35,138,525,26).fill(wine);
     write('ORDER',42,145,85,8,true,'white');write('METHOD',130,145,70,8,true,'white');write('STATUS',198,145,116,8,true,'white');
     ['TOTAL','RECEIVED','COLLECT'].forEach((t,j)=>write(t,301+j*85,145,80,8,true,'white','right'));
-    write('Receipts show gross amounts recorded on the selected date. Refunds require separate reconciliation.',36,772,495,8,false,muted);
+    write('Receipts show gross amounts recorded in the selected period. Refunds require separate reconciliation.',36,772,495,8,false,muted);
     write('Internal use only   ·   '+(Math.floor(i/21)+1)+' / '+Math.ceil(usable.length/21),36,794,523,9,true,wine,'right');
    }
    const y=172+n*28;

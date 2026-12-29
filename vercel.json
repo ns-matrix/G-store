@@ -22,6 +22,10 @@
   },
   "rewrites": [
     {
+      "source": "/tracking",
+      "destination": "/tracking.html"
+    },
+    {
       "source": "/",
       "destination": "/api/render?route=/"
     },

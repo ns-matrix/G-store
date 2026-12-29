@@ -240,9 +240,9 @@ function downloadHTML(b){
 function parcelId(code){
  return (String(code||'').toUpperCase().replace(/[\s-]/g,'').match(/.{1,4}/g)||[]).join('-');
 }
-function parcelLink(code){return 'https://g-store-bice.vercel.app/parcel-tracking.html?parcel='+encodeURIComponent(parcelId(code))}
+function parcelLink(code){return 'https://g-store-bice.vercel.app/tracking#'+encodeURIComponent(parcelId(code))}
 function parcelHTML(o){
- const stages={confirmed:'Order confirmed',packing:'Packing your gift',packed:'Packed and ready',shipped:'Shipped',in_transit:'In transit',out_for_delivery:'Out for delivery',attempted:'Delivery attempted',delayed:'Delivery delayed',delivered:'Delivered',cancelled:'Cancelled',shipment_update:'Delivery update'};
+ const stages={returned:'Returned',confirmed:'Order confirmed',packing:'Packing your gift',packed:'Packed and ready',shipped:'Shipped',in_transit:'In transit',out_for_delivery:'Out for delivery',attempted:'Delivery attempted',delayed:'Delivery delayed',delivered:'Delivered',cancelled:'Cancelled',shipment_update:'Delivery update'};
  const key=o.status==='shipped'&&o.stage||o.status;
  const events=(o.events||[]).filter(v=>Object.hasOwn(stages,v.type)).reverse().map(v=>'<li><b>'+E(stages[v.type])+'</b><time>'+E(localTime(v.at))+'</time></li>').join('');
  const steps=['Confirmed','Packing','Packed','Shipped','Delivered'],step=['confirmed','packing','packed','shipped','delivered'].indexOf(o.status);

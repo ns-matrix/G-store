@@ -41,6 +41,17 @@ module.exports=async (req,res)=>{
    await sendJob(smtp,user,job);
    await rpc('sent',{id:job.id,lease:job.lease});
   }
+  // Always service payment receipts first. Bulk delivery errors stay separate.
+  if(queue.campaigns){
+   for(let i=0;i<4&&Date.now()-started<30000;i++){
+    const job=await rpc('campaign_claim').catch(()=>null);
+    if(!job)break;
+    let ok=false;
+    try{await require('../server/campaign-mail').sendCampaign(smtp,user,job);ok=true}catch{}
+    await rpc(ok?'campaign_sent':'campaign_failed',{id:job.id,lease:job.lease}).catch(()=>{});
+    if(!ok)break;
+   }
+  }
  }catch{state=state==='ready'?'mail_unavailable':'connection_failed'}
  return done(state);
 };
