@@ -1,4 +1,3 @@
-const PDF=require('pdfkit');
 const path=require('node:path');
 const fonts={
  regular:require.resolve('@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff'),
@@ -9,12 +8,14 @@ const number=n=>String(n).padStart(6,'0');
 const money=n=>Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const wine='#69233A',ink='#30272A',muted='#796660',gold='#C5A46D',rule='#E7DBCF',ivory='#FAF6EF';
 async function invoicePDF(b){
+ // Load the ESM entry so Fontkit works on serverless runtimes that disable require(ESM).
+ const {default:PDF}=await import('pdfkit');
  const s=b.snapshot||{},seller=s.seller||{},buyer=s.customer||{};
  const pf=b.kind==='proforma',fee=b.kind==='shipping_receipt',paid=b.kind==='receipt'||s.payment==='paid';
  const total=Number(s.total||0),deposit=Number(s.shipping_paid||0);
  const balance=paid?0:total-deposit;
  const title=pf?'Payment request':fee?'Invoice & fee receipt':paid&&b.invoiceNo?'Paid invoice':paid?'Payment receipt':'Invoice';
- const status=pf?'UNPAID':fee?'PART PAID':paid?'PAID':'PAYMENT DUE';
+ const status=b.sample?'SAMPLE · NOT VALID FOR PAYMENT':pf?'UNPAID':fee?'PART PAID':paid?'PAID':'PAYMENT DUE';
  const doc=new PDF({size:'A4',margin:0,info:{Title:'G-store | '+title+' | GT-'+number(s.order_no),Author:'G-store'}});
  const chunks=[],done=new Promise((resolve,reject)=>{doc.on('data',buf=>chunks.push(buf));doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.on('error',reject)});
  for(const k in fonts)doc.registerFont(k,fonts[k]);
@@ -56,6 +57,7 @@ async function invoicePDF(b){
   line(156);y=174;
  };
  const footer=()=>{
+  if(b.sample)text('SAMPLE   /   FOR PREVIEW ONLY',40,690,515,17,wine,'bold','center');
   line(771,gold);text('Thank you for choosing G-store.',40,785,395,14,wine,'Times-Roman');
   text('Seller-issued document. Not a GST tax invoice.',40,808,400,8,muted);
   text('Page '+page,460,793,95,9,muted,'regular','right');

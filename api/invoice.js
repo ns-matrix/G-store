@@ -6,6 +6,14 @@ const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');
  res.setHeader('X-Content-Type-Options','nosniff');
+ if(req.method==='GET'&&req.query?.sample==='1'){
+  const snapshot={order_no:0,seller:{name:'G-store',address:'Mumbai, Maharashtra'},customer:{name:'Sample buyer',address:'Example address, Mumbai'},items:[{name:'Gift Card',qty:1,unit_price:1}],subtotal:1,shipping:25,total:26,payment_method:'upi_manual',payment:'paid',payment_reference:'EXAMPLE ONLY'};
+  const data=await invoicePDF({kind:'receipt',sample:true,snapshot,invoiceNo:1,receiptNo:2,issued_at:'2026-12-29T00:00:00Z'});
+  res.setHeader('Cache-Control','public, max-age=300, s-maxage=3600');
+  res.setHeader('Content-Type','application/pdf');
+  res.setHeader('Content-Disposition','inline; filename="G-store-sample.pdf"');
+  return res.status(200).end(data);
+ }
  if(req.method!=='POST')return res.status(405).end();
  const authorization=req.headers.authorization||'';
  if(!/^Bearer [A-Za-z0-9._-]+$/.test(authorization))return res.status(401).end();
