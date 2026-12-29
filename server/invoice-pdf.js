@@ -110,4 +110,4 @@ async function invoicePDF(b){
  text(pf?'Due now':fee?'Due on delivery':'Balance due',290,y+12,147,11,wine,'bold');amount(pf?s.due_now:balance,440,y+11,103,12,wine);
  footer();doc.end();return done;
 }
-module.exports={invoicePDF};
+module.exports={invoicePDF,fonts};

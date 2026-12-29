@@ -1,7 +1,7 @@
 -- Rollback-only integration fixture. Run against dedicated G-store project as database owner.
 begin;
 do $$
-declare customer uuid:=gen_random_uuid(); stranger uuid:=gen_random_uuid(); admin_id uuid; request_id uuid; sale uuid; bill uuid; review uuid; testsku text:='QA-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,10)); data jsonb; blocked boolean:=false; k uuid; method text; msg jsonb; code text; other uuid;
+declare customer uuid:=gen_random_uuid(); stranger uuid:=gen_random_uuid(); admin_id uuid; request_id uuid; sale uuid; bill uuid; review uuid; testsku text:='QA-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,10)); data jsonb; blocked boolean:=false; k uuid; method text; msg jsonb; code text; other uuid; parcel text;
 begin
  select u.id into admin_id from auth.users u join gstore_private.admins a on a.email=lower(u.email) where u.email_confirmed_at is not null limit 1;
  if admin_id is null then raise exception 'Admin fixture missing'; end if;
@@ -71,6 +71,24 @@ begin
 
  perform public.gstore_seller_change_sale(sale,'packing','');
  perform public.gstore_seller_change_sale(sale,'packed','');
+ select parcel_code into parcel from public.gstore_sales where id=sale;
+ if length(parcel)<>24 then raise exception 'missing tracking ID';end if;
+ data:=public.gstore_dispatch_day((now() at time zone 'Asia/Kolkata')::date,'single',sale)->0;
+ if data->>'tracking' is distinct from parcel or (data->>'received')::numeric<>(case when method='cod' then 49 else 398 end) then raise exception 'wrong register';end if;
+ if not exists(select 1 from jsonb_array_elements(public.gstore_dispatch_day((now() at time zone 'Asia/Kolkata')::date,'issued')) x where x->>'tracking'=parcel) then raise exception 'missing billed order';end if;
+ begin perform public.gstore_parcel_message(sale,'Handover 123456',null);raise exception 'allowed code';exception when others then if sqlerrm not like 'Leave personal%' then raise;end if;end;
+ perform public.gstore_parcel_message(sale,'Your parcel is ready',current_date+1);
+ perform set_config('request.jwt.claim.sub',stranger::text,true);
+ begin perform public.gstore_dispatch_day(current_date,'ordered');raise exception 'buyer got private labels';exception when insufficient_privilege then null;end;
+ begin perform public.gstore_parcel_message(sale,'Changed',null);raise exception 'buyer published';exception when insufficient_privilege then null;end;
+ set local role anon;
+ perform set_config('request.jwt.claim.sub','',true);
+ data:=public.gstore_track_parcel(lower(left(parcel,4)||'-'||substr(parcel,5)));
+ if data->>'message' is distinct from 'Your parcel is ready' or data->>'status'<>'packed' or data-array['message','stage','status','events','eta_from','eta_to']<>'{}'::jsonb or exists(select 1 from jsonb_array_elements(data->'events') x where x-array['type','at']<>'{}'::jsonb) then raise exception 'unsafe parcel response';end if;
+ if public.gstore_track_parcel('GT-000001') is not null or public.gstore_track_parcel(null) is not null then raise exception 'bad tracking ID';end if;
+ begin perform public.gstore_dispatch_day(current_date,'ready');raise exception 'guest got labels';exception when insufficient_privilege then null;end;
+ set local role authenticated;
+ perform set_config('request.jwt.claim.sub',admin_id::text,true);
  perform public.gstore_shipment_update(sale,'shipped','Test courier','QA shipment',null,'');
  begin perform public.gstore_seller_change_sale(sale,'delivered','000000');raise exception 'early handover';exception when others then if sqlerrm not like 'Mark out for delivery%' then raise;end if;end;
  perform public.gstore_shipment_update(sale,'delayed','Test courier','QA shipment',current_date+3,'Road closure');
@@ -88,7 +106,7 @@ begin
  perform set_config('request.jwt.claim.sub',customer::text,true);
  if exists(select 1 from jsonb_array_elements(public.gstore_my_orders()) j where j->>'id'=sale::text and (j->>'delivery_code' is not null or j->>'status'<>'delivered')) then raise exception 'delivery not completed';end if;
  reset role;
- if (select count(*) from gstore_private.order_mail where sale_id=sale)<>(case when method='cod' then 4 else 3 end) then raise exception 'missing email event'; end if;
+ if (select count(*) from gstore_private.order_mail where sale_id=sale)<>(case when method='cod' then 4 else 3 end)+3 then raise exception 'missing email event'; end if;
  update gstore_private.order_mail set sent_at=now() where sale_id=sale;
  set local role authenticated;
  end loop;

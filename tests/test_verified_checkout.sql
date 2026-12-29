@@ -80,7 +80,7 @@ begin
  perform set_config('request.jwt.claim.sub',customer::text,true);
  if exists(select 1 from jsonb_array_elements(public.gstore_my_orders()) j where j->>'id'=sale::text and (j->>'delivery_code' is not null or j->>'status'<>'delivered')) then raise exception 'delivery not completed';end if;
  reset role;
- if (select count(*) from gstore_private.order_mail where sale_id=sale)<>(case when method='cod' then 4 else 3 end) then raise exception 'missing email event'; end if;
+ if (select count(*) from gstore_private.order_mail where sale_id=sale)<>(case when method='cod' then 4 else 3 end)+1 then raise exception 'missing email event'; end if;
  update gstore_private.order_mail set sent_at=now() where sale_id=sale;
  set local role authenticated;
  end loop;

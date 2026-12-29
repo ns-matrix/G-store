@@ -14,6 +14,10 @@
     },
     "api/invoice.js": {
       "includeFiles": "{assets/brand/g-store-mail-v2.png,node_modules/@fontsource/noto-sans/files/*-latin-{400,700}-normal.woff,node_modules/@fontsource/noto-sans-devanagari/files/*-devanagari-400-normal.woff}"
+    },
+    "api/dispatch.js": {
+      "includeFiles": "{assets/brand/g-store-mail-v2.png,node_modules/@fontsource/noto-sans/files/*-latin-{400,700}-normal.woff,node_modules/@fontsource/noto-sans-devanagari/files/*-devanagari-400-normal.woff}",
+      "maxDuration": 55
     }
   },
   "rewrites": [

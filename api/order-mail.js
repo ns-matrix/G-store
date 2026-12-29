@@ -1,13 +1,14 @@
 // Only seller-authorized, database-issued events. Never accept a recipient or message from the browser.
 const config=require('../cloud-config.js');
-const {combineBills}=require('../customer-commerce.js');
-const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const {brandedHTML}=require('../brand-studio.js');
+const {parcelId,parcelLink,combineBills}=require('../customer-commerce.js');
 const money=n=>'₹'+Number(n).toLocaleString('en-IN');
 const origin='https://g-store-bice.vercel.app';
 function template(job){
  const trackingUrl=origin+'/track'+(job.request_id?'?order='+encodeURIComponent(job.request_id):'');
  const id='GT-'+String(job.order_no).padStart(6,'0'),cod=job.method==='cod';
  const messages={
+  parcel_update:[({confirmed:'Order confirmed',packing:'Packing your gift',packed:'Your gift is packed',out_for_delivery:'Out for delivery',delayed:'Delivery delayed',attempted:'Delivery attempted',in_transit:'Your gift is in transit'})[job.stage]||'Delivery update','Your seller has updated the delivery details. Follow the tracking link for the latest status.'],
   payment_due:['Payment request','Your delivery is approved. Review the unpaid pro forma invoice and pay '+money(cod?job.shipping:job.total)+' from My orders.'+(cod?' The remaining '+money(job.total-job.shipping)+' is due at delivery.':'')+' If you already paid, submit your reference or check the payment status.'],
   confirmed:[cod?'Delivery fee received · order confirmed':'Payment received · order confirmed',cod?'Your delivery fee of '+money(job.shipping)+' is verified. Pay '+money(job.total-job.shipping)+' when your order arrives.':'Your payment of '+money(job.total)+' is verified. Your order is confirmed.'],
   shipped:['Your gift has shipped',job.status==='shipped'?'Open My orders for your private delivery code. Share it only when you receive your parcel.':'Your parcel was dispatched. Check My orders for the latest status.'],
@@ -17,10 +18,19 @@ function template(job){
  const [title,body]=messages[job.event];
  const doc=combineBills(job.bills,job.method);
  const name=doc&&({order_summary:'Invoice',receipt:doc.invoiceNo?'Paid invoice':'Payment receipt',shipping_receipt:'Delivery fee receipt',proforma:'Pro forma invoice'}[doc.kind]);
- const info=doc?'<p style="margin:18px 0;padding:12px 14px;background:#faf5eb;color:#642736;border-left:3px solid #c5a46d;font-size:14px"><b>'+name+'</b> · '+(doc.kind==='proforma'?'PF-':'BILL-')+String(doc.invoiceNo||doc.bill_no||job.order_no).padStart(6,'0')+'<br>Keep the attached PDF for your records.</p>':'';
- const tracking=job.event==='shipped'?'<p>Tracking reference <b>'+escape(job.tracking)+'</b></p>':'';
- return {subject:'G-store · '+title+' · '+id,text:title+' · '+id+'\n'+body+'\n'+(doc?name+' attached.\n':'')+trackingUrl,
-  html:'<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta charset="utf-8"></head><body style="margin:0;background:#faf6ef;font:16px/1.55 Arial,sans-serif;color:#30272a"><div style="max-width:545px;margin:18px auto;border-top:5px solid #69233a;padding:24px;background:#fff"><div style="border-bottom:1px solid #c5a46d;padding-bottom:16px"><img width="42" height="42" alt="" src="'+origin+'/assets/brand/g-store-mail-v2.png" style="vertical-align:middle"><span style="font:28px Georgia,serif;color:#69233a;vertical-align:middle"> G-store</span></div><p style="color:#75615b;font-size:13px;letter-spacing:1px">ORDER '+id+'</p><h1 style="font:26px Georgia,serif;color:#69233a;margin:12px 0">'+title+'</h1><p>'+body+'</p>'+tracking+info+'<a href="'+trackingUrl+'" style="display:inline-block;background:#69233a;color:#fff;padding:11px 19px;border-radius:8px;text-decoration:underline">View order &amp; track delivery</a><p style="color:#675750;font-size:12px;margin-top:24px">Never share a bank PIN or sign-in OTP. <a style="color:#69233a" href="'+origin+'/account">Email preferences</a></p></div></body></html>'};
+ const rows=[['Order',id]],links=[];
+ if(doc)rows.push([name+' attached',(doc.kind==='proforma'?'PF-':'BILL-')+String(doc.invoiceNo||doc.bill_no||job.order_no).padStart(6,'0')]);
+ if(job.event==='shipped'&&job.tracking)rows.push(['Courier reference',job.tracking]);
+ if(job.parcel_code&&job.event!=='payment_due'){
+  rows.push(['Tracking ID',parcelId(job.parcel_code)]);
+  links.push(['Track without signing in',parcelLink(job.parcel_code)]);
+ }
+ if(job.eta)rows.push(['Expected arrival',new Date(job.eta+'T00:00:00+05:30').toLocaleDateString('en-IN',{dateStyle:'medium',timeZone:'Asia/Kolkata'})]);
+ if(job.note)rows.push(['Seller update',job.note]);
+ links.push([job.event==='payment_due'?'Review & pay':'My orders & invoices',trackingUrl]);
+ const subject='G-store · '+title+' · '+id;
+ const text=[title,body,...rows.map(r=>r.join(': ')),...links.map(r=>r.join(' ')),'With love, G-store'].join('\n');
+ return {subject,text,html:brandedHTML({subject,heading:title,copy:body,first:String(job.buyer||'there').trim().split(/\s+/)[0],rows,links})};
 }
 async function sendJob(smtp,user,job){
    if(!/^[^@\s<>,;]+@[^@\s<>,;]+$/.test(job.email))throw Error('Address unavailable');

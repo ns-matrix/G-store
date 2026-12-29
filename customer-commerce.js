@@ -164,7 +164,7 @@ function trackList(records,view='all'){
 function purchaseDetail(o){
  const [title,hint,step]=trackingState(o);
  const liveOrder=!!o.order_no;
- const shipping=o.shipping_reference?'<section class="journey-panel journey-priority"><h3>'+E(o.courier||'Shipment')+'</h3><p>Tracking number <b>'+E(o.shipping_reference)+'</b></p>'+(o.shipment_note&&o.status==='shipped'?'<p>'+E(o.shipment_note)+'</p>':'')+'</section>':'';
+ const shipping=o.shipping_reference?'<section class="journey-panel journey-priority"><h3>'+E(o.courier||'Shipment')+'</h3><p>Tracking number <b>'+E(o.shipping_reference)+'</b></p>'+(o.shipment_note&&!o.parcel_message&&o.status==='shipped'?'<p>'+E(o.shipment_note)+'</p>':'')+'</section>':'';
  const payment=liveOrder?'<section class="journey-panel journey-priority"><h3>Payment</h3><p>'+E(o.gateway_started&&o.payment_method!=='cod'?'Razorpay':paymentName(o.payment_method))+' · '+E(paymentStatus(o))+'</p>'+upiPaymentHTML(o)+handoverHTML(o)+'</section>':'';
  const breakdown='<section class="journey-panel"><h3>Order summary</h3><div class="customer-order-items">'+allItems(o).map(i=>'<p>'+E(i.name)+' × '+E(i.qty)+'<span>'+money(i.line_total??i.qty*i.unit_price)+'</span></p>').join('')+'</div>'+(o.discount?'<p class="customer-order-total">Discount <strong>−'+money(o.discount)+'</strong></p>':'')+(liveOrder?'<p class="customer-order-total">Delivery fee <strong>'+money(o.shipping)+'</strong></p>':'<p>Delivery fee pending</p>')+'<p class="customer-order-total"><b>'+(liveOrder?'Total':'Item subtotal')+'</b><strong>'+money(orderTotal(o))+'</strong></p></section>';
  const files=orderDocuments(o);
@@ -172,7 +172,7 @@ function purchaseDetail(o){
   const name=b.invoiceNo&&b.receiptNo?'paid invoice':b.invoiceNo&&b.feeNo?'invoice with fee receipt':({proforma:'payment request',order_summary:'invoice',shipping_receipt:'delivery receipt',receipt:'receipt'})[b.kind]||'bill';
   return '<div class="journey-doc"><small>'+E(date(b.issued_at))+' · '+E(pretty(name))+'</small><div class="customer-bill-actions"><button class="chip" data-cloud="download-bill" data-id="'+E(b.id)+'">Download '+name+' PDF</button><button class="chip" data-cloud="print-customer-bill" data-id="'+E(b.id)+'">Print / save '+name+'</button></div></div>';
  }).join('')+'</section>':'';
- return '<article class="journey-detail customer-order-card" data-order-id="'+E(o.id)+'"><header class="journey-hero"><small>'+E(trackRef(o))+' · '+E(date(o.request_created||o.created_at))+'</small><h2>'+E(title)+'</h2><p>'+E(hint)+'</p>'+(etaText(o)?'<strong>'+E(etaText(o))+'</strong>':'')+'</header>'+milestones(step)+'<div class="journey-grid"><div>'+shipping+payment+breakdown+docs+reviewsHTML(o)+'</div><div>'+historyHTML(o)+'</div></div></article>';
+ return '<article class="journey-detail customer-order-card" data-order-id="'+E(o.id)+'"><header class="journey-hero"><small>'+E(trackRef(o))+' · '+E(date(o.request_created||o.created_at))+'</small><h2>'+E(title)+'</h2><p>'+E(hint)+'</p>'+(etaText(o)?'<strong>'+E(etaText(o))+'</strong>':'')+'</header>'+milestones(step)+'<div class="journey-grid"><div>'+parcelCard(o)+shipping+payment+breakdown+docs+reviewsHTML(o)+'</div><div>'+historyHTML(o)+'</div></div></article>';
 }
 function ordersHTML(orders=[]){return orders.map(purchaseDetail).join('')}
 
@@ -237,7 +237,24 @@ function downloadHTML(b){
  const css='body{max-width:680px;margin:5% auto;padding:20px;color:#292321;font:16px/1.6 system-ui}header,.doc-address,.doc-meta,.doc-totals div{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}header{border-bottom:2px solid #c5a46d}h2,.doc-brand,.doc-total{color:#782e42;font:600 24px Georgia}small{display:block;color:#765854}table{width:100%;text-align:left;border-collapse:collapse;margin:20px 0}td,th{padding:6px;border-bottom:1px solid #dccfc6}footer,.doc-payment{margin-top:20px}';
  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>G-store · '+E(b.bill_no)+'</title><style>'+css+'</style><body>'+billHTML(b).replace(/<img[^>]*>/g,'')+'</body></html>';
 }
-const api={combineBills,orderDocuments,productReviewBox,extractUTR,trackList,trackingState,trackKey,purchaseDetail,downloadHTML,addressData,addressIssues,addressError,profilePatch,fields,deliveryResult,reviewHTML,progressHTML,paymentName,date,ordersHTML,billHTML};
+function parcelId(code){
+ return (String(code||'').toUpperCase().replace(/[\s-]/g,'').match(/.{1,4}/g)||[]).join('-');
+}
+function parcelLink(code){return 'https://g-store-bice.vercel.app/track#track?parcel='+encodeURIComponent(parcelId(code))}
+function parcelHTML(o){
+ const stages={confirmed:'Order confirmed',packing:'Packing your gift',packed:'Packed and ready',shipped:'Shipped',in_transit:'In transit',out_for_delivery:'Out for delivery',attempted:'Delivery attempted',delayed:'Delivery delayed',delivered:'Delivered',cancelled:'Cancelled',shipment_update:'Delivery update'};
+ const key=o.status==='shipped'&&o.stage||o.status;
+ const events=(o.events||[]).filter(v=>Object.hasOwn(stages,v.type)).reverse().map(v=>'<li><b>'+E(stages[v.type])+'</b><time>'+E(localTime(v.at))+'</time></li>').join('');
+ const steps=['Confirmed','Packing','Packed','Shipped','Delivered'],step=['confirmed','packing','packed','shipped','delivered'].indexOf(o.status);
+ return '<article class="journey-detail"><header class="journey-hero"><small>G-store · Live tracking</small><h2>'+E(stages[key]||'Order update')+'</h2><strong>'+E(etaText(o))+'</strong>'+(o.message?'<p>'+E(o.message)+'</p>':'')+'</header>'+
+ (step<0?'':'<ol class="journey-bar parcel-steps">'+steps.map((label,i)=>'<li class="'+(i<step||step===4?'done':i===step?'now':'later')+'" '+(step===i?'aria-current="step"':'')+'><span>'+(i<step||step===4?'✓':i+1)+'</span>'+label+'</li>').join('')+'</ol>')+
+ (events?'<section class="journey-panel"><h3>Delivery history</h3><ol class="journey-history">'+events+'</ol></section>':'')+'</article>';
+}
+function parcelCard(o){
+ if(!o.parcel_code||o.status==='awaiting_payment')return '';
+ return '<section class="journey-panel parcel-card"><h3>Tracking ID</h3><b>'+E(parcelId(o.parcel_code))+'</b>'+(o.parcel_message&&!isEnded(o)?'<p>'+E(o.parcel_message)+'</p>':'')+'<p>Anyone with the link can see delivery updates.</p><button class="chip" data-cloud="copy-parcel" data-code="'+E(o.parcel_code)+'">Copy tracking link</button></section>';
+}
+const api={parcelHTML,parcelLink,parcelId,combineBills,orderDocuments,productReviewBox,extractUTR,trackList,trackingState,trackKey,purchaseDetail,downloadHTML,addressData,addressIssues,addressError,profilePatch,fields,deliveryResult,reviewHTML,progressHTML,paymentName,date,ordersHTML,billHTML};
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.GStoreCommerce=api;
 })(typeof window!=='undefined'?window:null);

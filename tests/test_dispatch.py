@@ -1,0 +1,66 @@
+"""Simulated parcel access, order queues, label downloads and publishing. No live traffic."""
+import os
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright,expect
+
+code='1234ABCD000000001234ABCD'
+with sync_playwright() as p:
+ b=p.chromium.launch(headless=True,executable_path=os.getenv('CHROMIUM_PATH'))
+ for width in (360,1280):
+  for admin in (False,True):
+   page=b.new_page(viewport={'width':width,'height':850},reduced_motion='reduce')
+   page.set_default_timeout(4500)
+   errors=[]; prints=[]
+   page.on('pageerror',lambda e: errors.append(str(e)))
+   if admin:
+    page.add_init_script("sessionStorage.setItem('giftoori.session.v1',JSON.stringify({access_token:'qa',expires_at:Math.floor(Date.now()/1000)+900}));")
+   stamp='2026-12-29T05:00:00Z'
+   order=dict(id='sale',order_no=22,items=[dict(name='Gift',qty=1,unit_price=250)],status='packed',payment_method='cod',payment='unpaid',subtotal=250,total=299,shipping_paid=49,shipping=49,created_at=stamp,updated_at=stamp,auto_checkout=True,customer_snapshot={'name':'QA'},website_request_id='abc',parcel_code=code)
+   def route(r):
+    u=urlparse(r.request.url)
+    if u.hostname=='127.0.0.1' and not u.path.startswith('/api/'):return r.continue_()
+    key=u.path.split('/')[-1]
+    out={'gstore_settings':[dict(id=1,sample_mode=False,customer_auth_ready=True)],'gstore_is_admin':admin,'user':{'id':'qa'},'gstore_sales':[order]}.get(key,[])
+    if key=='dispatch':
+     prints.append(r.request.post_data_json)
+     return r.fulfill(body=b'%PDF-1.4',content_type='application/pdf')
+    if key=='gstore_parcel_message':
+     order['parcel_message']=r.request.post_data_json['p_note']
+    if key=='gstore_track_parcel':
+     assert r.request.post_data_json=={'p_code':code}
+     out=dict(status='shipped',stage='out_for_delivery',message='Arriving soon',events=[dict(type='packed',at=stamp)],address='NEVER_SHOW',delivery_code='987654')
+    return r.fulfill(json=out,headers={'access-control-allow-origin':'*'})
+   page.route('**/*',route)
+   try:
+    if not admin:
+     page.goto('http://127.0.0.1:8080/#track')
+     page.locator('#cloud-parcel input').fill(code.lower())
+     page.locator('#cloud-parcel button').click()
+     expect(page.locator('#parcel-result')).to_contain_text('Arriving soon')
+     page.reload()
+     expect(page.locator('#parcel-result')).to_contain_text('Out for delivery')
+     assert 'NEVER_SHOW' not in page.inner_text('body') and '987654' not in page.inner_text('body')
+     assert not page.locator('#cloud-signin').count()
+    else:
+     page.goto('http://127.0.0.1:8080/#admin?section=orders')
+     page.locator('[data-seller-action=queue][data-id=packed]').click()
+     page.locator('[data-payment-filter]').select_option('prepaid')
+     expect(page.locator('#seller-order-results')).to_contain_text('No orders found')
+     page.locator('[data-payment-filter]').select_option('cod')
+     page.locator('details.print-batch summary').click()
+     with page.expect_download():
+      page.locator('.print-batch [data-kind=a4]').click()
+     assert prints[0]['scope']=='issued' and prints[0]['kind']=='a4'
+     page.locator('#seller-order-results [data-seller-action=open-order]').first.click()
+     page.locator('.parcel-tools summary').click()
+     page.locator('.parcel-tools [data-id="1"]').click()
+     f=page.locator('[data-seller-form=parcel-note]')
+     assert f.locator('textarea').input_value().endswith('tomorrow.')
+     f.locator('button').click()
+     expect(page.locator('.parcel-tools')).to_contain_text('Current update')
+    assert not errors,errors
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+    print('PASS',width,'seller' if admin else 'guest')
+   finally:
+    page.close()
+ b.close()

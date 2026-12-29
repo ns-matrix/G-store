@@ -391,3 +391,30 @@
 .g-document .doc-payment{border-radius:4px}
 .g-document footer{color:#782e42}
 @media(max-width:500px){.journey-doc .customer-bill-actions{display:grid;grid-template-columns:1fr;width:100%}}
+
+/* Dispatch and shareable tracking */
+.seller-shell .order-queues{display:flex;flex-wrap:wrap;gap:7px;padding:8px 0 18px}
+.order-queues button{font:inherit;font-size:13px;font-weight:600;background:#fffdf9;border:1px solid #ded4c9;border-radius:10px;min-height:42px;padding:7px 12px;color:#542033;cursor:pointer}
+.order-queues b{display:inline-block;margin-left:4px;border-radius:20px;background:#f3ebe3;font-size:12px;min-width:21px;padding:3px;color:#642039}
+.order-queues button:hover,.order-queues button[aria-pressed=true]{background:#782e42;color:white;border-color:#782e42}
+.seller-shell .print-batch[open],.seller-shell .parcel-tools{display:grid;gap:14px}
+.print-batch summary,.parcel-tools summary,.parcel-lookup summary{font-weight:650;cursor:pointer;color:#70233c;padding:8px 0}
+.parcel-tools,.parcel-lookup{margin:16px 0;padding:16px;background:#faf5eb;border:1px solid #e4d8cb;border-radius:16px;overflow-wrap:anywhere}
+.parcel-tools strong,.parcel-card b{font-size:15px;letter-spacing:.04em;overflow-wrap:anywhere}
+.parcel-tools textarea,.print-batch select,.print-batch input{width:100%;min-width:0;max-width:100%}
+.parcel-tools form,.seller-shipment form{margin-top:14px}
+[data-print-status]:empty{display:none}
+#cloud-parcel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;max-width:760px;margin:18px auto 26px}
+#cloud-parcel label{font-weight:600;display:grid;gap:8px;min-width:0}
+#cloud-parcel input{background:white;border-radius:10px;border:1px solid #c2a69a;font:inherit;font-size:16px;width:100%;min-width:0;height:48px;padding:0 12px}
+#cloud-parcel small{grid-column:1/-1;color:#645855}
+#parcel-result{max-width:800px;margin:12px auto 32px;overflow-wrap:anywhere}
+#parcel-result .parcel-steps{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:600px){
+ #cloud-parcel{grid-template-columns:minmax(0,1fr)}
+ .seller-shell .order-queues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .order-queues button{font-size:12px;padding:5px;display:flex;justify-content:space-between;align-items:center;text-align:left}
+ .seller-shell .print-batch[open],.seller-shell .parcel-tools{grid-template-columns:minmax(0,1fr);padding:12px}
+ .seller-shell .print-batch .seller-form-grid{grid-template-columns:minmax(0,1fr)}
+ .parcel-tools .seller-btn,.print-batch .seller-btn{flex:1 1 120px}
+}
