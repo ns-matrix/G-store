@@ -240,7 +240,7 @@ function downloadHTML(b){
 function parcelId(code){
  return (String(code||'').toUpperCase().replace(/[\s-]/g,'').match(/.{1,4}/g)||[]).join('-');
 }
-function parcelLink(code){return 'https://g-store-bice.vercel.app/track#track?parcel='+encodeURIComponent(parcelId(code))}
+function parcelLink(code){return 'https://g-store-bice.vercel.app/parcel-tracking.html?parcel='+encodeURIComponent(parcelId(code))}
 function parcelHTML(o){
  const stages={confirmed:'Order confirmed',packing:'Packing your gift',packed:'Packed and ready',shipped:'Shipped',in_transit:'In transit',out_for_delivery:'Out for delivery',attempted:'Delivery attempted',delayed:'Delivery delayed',delivered:'Delivered',cancelled:'Cancelled',shipment_update:'Delivery update'};
  const key=o.status==='shipped'&&o.stage||o.status;
