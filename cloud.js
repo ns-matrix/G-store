@@ -8,9 +8,37 @@
   const urlPath=p=>String(p).split('/').map(encodeURIComponent).join('/');
   const asset=p=>p&&/^[A-Z0-9_-]+\/[a-f0-9-]+\/[a-z0-9_.-]+$/i.test(p)?base+'/storage/v1/object/public/gstore-public/'+urlPath(p):'';
   const isAsset=u=>typeof u==='string'&&u.startsWith(base+'/storage/v1/object/public/gstore-public/')&&/^https:\/\/[a-z0-9.-]+\/storage\/v1\/object\/public\/gstore-public\/[a-z0-9_.\/-]+$/i.test(u)&&!u.includes('..');
-  const readSession=()=>{try{return JSON.parse(sessionStorage.getItem(SESSION))}catch{return null}};
-  function saveSession(s){session=s;try{s?sessionStorage.setItem(SESSION,JSON.stringify(s)):sessionStorage.removeItem(SESSION)}catch{}}
-  session=readSession();
+  const CUSTOMER_SESSION='gstore.customer.session.v2';
+  let persistent=false,linkSession=null;
+  function readCustomer(){
+    try{return JSON.parse(localStorage.getItem(CUSTOMER_SESSION))}catch{return null}
+  }
+  try{session=JSON.parse(sessionStorage.getItem(SESSION))}catch{}
+  if(!session){session=readCustomer();persistent=!!session}
+  function saveSession(next){
+    session=next;
+    try{
+      if(persistent){
+        if(next)localStorage.setItem(CUSTOMER_SESSION,JSON.stringify(next));
+        else localStorage.removeItem(CUSTOMER_SESSION);
+      }
+      if(!next||persistent)sessionStorage.removeItem(SESSION);
+      else sessionStorage.setItem(SESSION,JSON.stringify(next));
+    }catch{if(next)message='Browser storage unavailable. Sign in again after closing this page.'}
+    if(!next)persistent=false;
+  }
+  function rememberCustomer(){
+    if(!session||admin||!currentUser?.email_confirmed_at||!customerAccount?.verified_at)return;
+    persistent=true;saveSession(session);
+  }
+  window.addEventListener('storage',event=>{
+    if(event.key!==CUSTOMER_SESSION)return;
+    if(!session&&authMode==='verify-code'&&event.newValue){location.reload();return}
+    if(!persistent)return;
+    const next=readCustomer();
+    if(next&&next.userId===session?.userId)session=next;
+    else location.reload();
+  });
   if(location.pathname.replace(/\/$/,'')==='/account'){
     const callback=new URLSearchParams(location.hash.slice(1));
     const query=new URLSearchParams(location.search);
@@ -20,21 +48,40 @@
       history.replaceState(null,'',location.pathname+location.search);
       if(query.get('recovery')==='1'&&callback.get('type')==='recovery'&&callback.get('access_token')&&!callback.has('error')&&!callback.has('error_code')){
         saveSession(null);recoveryToken=callback.get('access_token');authMode='reset';message='Choose a new password for your G-store account.';
+      }else if(!session&&query.get('confirmed')==='1'&&['signup','magiclink','email'].includes(callback.get('type'))&&callback.get('access_token')&&callback.get('refresh_token')&&!callback.has('error')){
+        linkSession=Object.fromEntries(callback);
       }else message=callback.has('error')||callback.has('error_code')||query.has('recovery')?'The authentication link is invalid or expired. Request a new email.':'Email confirmation completed. Use your password or request a fresh email code.';
     }else if(query.has('confirmed'))message='If you confirmed your email, sign in with your password or request a fresh code.';
     else if(query.has('recovery'))message='Open the password reset link from your email or request a new one.';
 
   }
 
-  async function response(r){if(r.ok){if(r.status===204)return null;const t=await r.text();return t?JSON.parse(t):null}let d={};try{d=await r.json()}catch{}throw Error(d.msg||d.message||d.error_description||d.error||'Request failed ('+r.status+')')}
+  async function response(r){if(r.ok){if(r.status===204)return null;const t=await r.text();return t?JSON.parse(t):null}let d={};try{d=await r.json()}catch{}throw Object.assign(Error(d.msg||d.message||d.error_description||d.error||'Request failed ('+r.status+')'),{status:r.status})}
   async function authCall(path,data){if(!key)throw Error('Supabase connection is not configured.');return response(await fetch(base+'/auth/v1/'+path,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(data)}))}
-  function accept(data){if(!data.access_token)return false;saveSession({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Math.floor(Date.now()/1000)+(data.expires_in||3600)});return true}
+  function accept(data){if(!data.access_token)return false;saveSession({userId:data.user?.id||session?.userId,access_token:data.access_token,refresh_token:data.refresh_token,expires_at:Math.floor(Date.now()/1000)+Number(data.expires_in||3600)});return true}
   function clearAuthState(){trackingLoadedFor='';trackingError=false;lastChecked=0;recentRequests.clear();openFor='';trackingVersion++;saveSession(null);admin=false;currentUser=null;customerAccount=null;products=[];jobs=[];requests=[];customerRequests=[];customerOrders=[];clearPreviews();window.SellerPanel?.clear()}
   function isInvalidSession(e){return /session not found|session_not_found|invalid jwt|jwt expired|token has expired/i.test(String(e?.message||e))}
   async function token(){
     if(!session)throw Error('Sign in first.');
     if(session.expires_at>Math.floor(Date.now()/1000)+45)return session.access_token;
-    if(!refreshTask)refreshTask=(async()=>{try{if(!accept(await authCall('token?grant_type=refresh_token',{refresh_token:session.refresh_token})))throw Error('Invalid refresh response');return session.access_token}catch(e){clearAuthState();throw Error('Your session expired. Sign in again.')}finally{refreshTask=null}})();
+    if(!refreshTask){
+      const initial=session;
+      const renew=async()=>{
+        if(persistent)session=readCustomer();
+        if(!session||session.userId!==initial.userId)throw Error('Sign in again.');
+        if(session.expires_at>Date.now()/1000+45)return session.access_token;
+        const before=session;
+        try{
+          const data=await authCall('token?grant_type=refresh_token',{refresh_token:before.refresh_token});
+          if(session!==before||!accept(data))throw Error('Session changed. Reload this page.');
+          return session.access_token;
+        }catch(e){
+          if(session===before&&[400,401,403].includes(e.status)){clearAuthState();throw Error('Your session expired. Sign in again.')}
+          throw e;
+        }
+      };
+      refreshTask=(persistent&&navigator.locks?navigator.locks.request(CUSTOMER_SESSION,renew):renew()).finally(()=>{refreshTask=null});
+    }
     return refreshTask;
   }
   async function api(path,{auth=false,method='GET',data,blob,headers={}}={}){
@@ -105,10 +152,10 @@
     const wrap=(title,desc,form,actions)=>'<div class="panel maxwidth form-stack auth-panel"><'+tag+'>'+esc(title)+'</'+tag+'>'+(desc?'<p>'+esc(desc)+'</p>':'')+form+status()+'<div class="auth-actions">'+actions+'</div></div>';
     const back='<button type="button" class="button secondary" data-cloud="auth-signin">Back to sign in</button>';
     if(canRegister&&authMode==='email-code')return wrap('Sign in by email','We’ll email a one-time code. New buyers get a free account.','<form id="cloud-code-send" class="form-stack">'+emailField()+'<button type="submit" class="button">Email me a code</button></form>',back);
-    if(canRegister&&authMode==='verify-code')return wrap('Check your email','Enter the latest code sent to '+authEmail+'. Keep it private.','<form id="cloud-code-verify" class="form-stack"><label>One-time email code<input name="code" type="text" required autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" autofocus></label><button class="button">Verify code</button></form>','<button type="button" class="chip" data-cloud="auth-code">Change email or resend code</button>'+back);
+    if(canRegister&&authMode==='verify-code')return wrap('Check your email','Enter the latest code sent to '+esc(authEmail)+' or open the verification link in your email.','<form id="cloud-code-verify" class="form-stack"><label>One-time email code<input name="code" type="text" required autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" autofocus></label><button class="button">Verify and sign in</button></form>','<div class="code-actions"><button type="button" data-cloud="auth-code">Change email</button><button type="button" data-cloud="resend-code">Resend code</button></div>'+back);
     if(customer&&authMode==='reset'&&recoveryToken)return wrap('Choose a new password','Use at least 8 characters. Don’t reuse another password.','<form id="cloud-reset" class="form-stack">'+passwordField('password','New password','new-password')+passwordField('confirm','Confirm new password','new-password')+'<button class="button" type="submit">Update password</button></form>',back);
     if(customer&&authMode==='forgot')return wrap('Reset your password','Enter your email. We will send a secure recovery link if your account is eligible.','<form id="cloud-forgot" class="form-stack">'+emailField()+'<button class="button" type="submit">Send reset link</button></form>',back);
-    if(canRegister&&authMode==='signup')return wrap('Create your account','Save delivery details and track orders.','<form id="cloud-signup" class="form-stack"><label>Full name<input type="text" name="name" required maxlength="120" autocomplete="name" value="'+esc(authName)+'" placeholder="Your name"></label>'+emailField()+passwordField('password','Password','new-password')+'<p class="form-note">Use at least 8 characters. We will email a verification link. <a href="#policies" class="link">Privacy & support</a></p><button class="button" type="submit">Create account</button></form>','<button class="button secondary" data-cloud="auth-signin">Already have an account? Sign in</button>');
+    if(canRegister&&authMode==='signup')return wrap('Create your account','Save delivery details and track orders.','<form id="cloud-signup" class="form-stack"><label>Full name<input type="text" name="name" required maxlength="120" autocomplete="name" value="'+esc(authName)+'" placeholder="Your name"></label>'+emailField()+passwordField('password','Password','new-password')+'<p class="form-note">Use at least 8 characters. Verify by email code or link. You’ll stay signed in on this browser. <a href="#policies" class="link">Privacy & support</a></p><button class="button" type="submit">Send verification email</button></form>','<button class="button secondary" data-cloud="auth-signin">Already have an account? Sign in</button>');
     if(canRegister&&authMode==='resend')return wrap('Resend verification','Check your inbox and spam folder for the confirmation email.','<form id="cloud-resend" class="form-stack">'+emailField()+'<button class="button" type="submit">Resend confirmation</button></form>',back);
     return wrap(customer?(standalone?'Sign in to G-store':'Sign in'):'Seller sign-in','','<form id="cloud-signin" class="form-stack">'+emailField(true)+passwordField('password','Password','current-password')+'<button class="button" type="submit">Sign in</button></form>'+(what?'<p class="form-note">'+esc(what)+'</p>':''),(canRegister?'<button type="button" class="button secondary" data-cloud="auth-code">Use an email code</button><button type="button" class="chip" data-cloud="auth-signup">Create account</button><button type="button" class="chip" data-cloud="auth-resend">Resend email</button>':'')+(customer?'<button type="button" class="chip" data-cloud="auth-forgot">Forgot password?</button>':''));
   };
@@ -277,7 +324,7 @@
     const records=[...customerOrders,...customerRequests],selected=ref&&records.find(o=>o.id===ref||c.trackKey(o)===ref);
     const controls='<div class="journey-live"><span role="status" data-sync>'+esc(syncMessage())+'</span><button class="chip" data-cloud="track">Refresh</button></div>';
     const content=!trackingLoadedFor?(trackingError?'<p>Could not load orders. Check your connection or sign in again.</p><a href="#account">Go to account</a>':'<p role="status">Loading your orders…</p>'):ref?selected?c.purchaseDetail(selected):'<section class="journey-panel"><h2>Order unavailable</h2><p>Check that you’re signed in with the email used at checkout.</p></section>':c.trackList(records,view);
-    return wrap((ref?'':lookup)+(ref?'<a class="journey-back" href="#track">'+GStoreIcon('back')+' All orders</a>':'')+'<div class="journey-heading"><h1>'+(ref?'Track order':'My orders')+'</h1>'+controls+'</div>'+status()+content);
+    return wrap((ref?'':lookup)+(ref?'<a class="journey-back" href="#track">'+GStoreIcon('back')+' All orders</a>':'')+'<div class="journey-heading"><h1>'+(ref?'Track order':'My orders')+'</h1>'+controls+'</div>'+status()+'<details class="order-guide"><summary>How delivery works</summary><ol><li>Check your delivery quote. Pay the full amount for prepaid orders or the requested delivery fee for COD.</li><li>After payment verification, we pack and dispatch your gift. Check this page for courier updates.</li><li>At handover, pay any remaining COD balance. Share the delivery code only when your parcel arrives. Never share a sign-in code.</li><li>Find your invoice and receipt here when issued.</li></ol></details>'+content);
   }
   function syncMessage(){
     return trackingError?'Updates paused · retry':lastChecked?'Checked '+new Date(lastChecked).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · every 15s':'Checking orders…';
@@ -410,7 +457,7 @@
       authEmail=f.elements.email.value.trim().toLowerCase();
       try{await authCall('otp?redirect_to='+encodeURIComponent(cfg.origin+'/account?confirmed=1'),{email:authEmail,create_user:true})}
       catch{throw Error('Could not send a code. Wait a minute before trying again or sign in with a password.')}
-      authMode='verify-code';message='Check your inbox and spam folder.';
+      authMode='verify-code';message='';
     });
     else if(f.id==='cloud-code-verify')run(async()=>{
       if(!settings.customer_auth_ready||authMode!=='verify-code'||parse().page==='admin'||session)return;
@@ -419,11 +466,12 @@
       if(!result?.user?.email_confirmed_at||!accept(result))throw Error('Unable to verify that code. Try the latest code or request a new one.');
       authMode='signin';await checkAdmin();
       if(admin){await signout();throw Error('Use the seller sign-in page for this account.')}
-      await loadAccount();if(parse().page==='track'&&!parse().q.has('parcel'))await loadTracking();message='Email verified.';
+      await loadAccount();rememberCustomer();if(parse().page==='track'&&!parse().q.has('parcel'))await loadTracking();message='Email verified.';
     });
-    else if(f.id==='cloud-signin')run(async()=>{const data=Object.fromEntries(new FormData(f));authEmail=data.email.trim();let result;try{result=await authCall('token?grant_type=password',{email:authEmail,password:data.password})}catch(err){if(err instanceof TypeError)throw err;throw Error('Unable to sign in. Check your details and try again.')}if(!accept(result))throw Error('Unable to sign in. Check your details and try again.');authMode='signin';await reloadAdmin();if(parse().page==='admin'&&!admin){await signout();throw Error('Unable to sign in. Check your details and try again.')}await loadAccount();if(parse().page==='track'&&!parse().q.has('parcel'))await loadTracking();message='Signed in.'});
-    else if(f.id==='cloud-signup')run(async()=>{if(!settings.customer_auth_ready)throw Error('Customer registration is unavailable.');const d=Object.fromEntries(new FormData(f));authEmail=d.email.trim();authName=d.name.trim();if(!authName)throw Error('Enter your full name.');const redirect=cfg.origin+'/account?confirmed=1';const r=await authCall('signup?redirect_to='+encodeURIComponent(redirect),{email:d.email.trim(),password:d.password,data:{display_name:d.name.trim()}});authMode='signin';if(r.access_token){accept(r);await reloadAdmin();await loadAccount();message='Account created. You are signed in.';}else message='Check your inbox for a verification email, confirm your address, then sign in. If you already registered, sign in instead.';});
-    else if(f.id==='cloud-resend')run(async()=>{if(!settings.customer_auth_ready)throw Error('Customer registration is unavailable.');const d=Object.fromEntries(new FormData(f));await authCall('resend?redirect_to='+encodeURIComponent(cfg.origin+'/account?confirmed=1'),{type:'signup',email:d.email.trim()});authMode='signin';message='If your account needs verification, check your inbox for a new email.';});
+    else if(f.id==='cloud-signin')run(async()=>{const data=Object.fromEntries(new FormData(f));authEmail=data.email.trim();let result;try{result=await authCall('token?grant_type=password',{email:authEmail,password:data.password})}catch(err){if(err instanceof TypeError)throw err;throw Error('Unable to sign in. Check your details and try again.')}if(!accept(result))throw Error('Unable to sign in. Check your details and try again.');authMode='signin';await reloadAdmin();if(parse().page==='admin'&&!admin){await signout();throw Error('Unable to sign in. Check your details and try again.')}await loadAccount();rememberCustomer();if(parse().page==='track'&&!parse().q.has('parcel'))await loadTracking();message='Signed in.'});
+    else if(f.id==='cloud-signup')run(async()=>{if(!settings.customer_auth_ready)throw Error('Customer registration is unavailable.');const d=Object.fromEntries(new FormData(f));authEmail=d.email.trim().toLowerCase();authName=d.name.trim();if(!authName)throw Error('Enter your full name.');const redirect=cfg.origin+'/account?confirmed=1';const r=await authCall('signup?redirect_to='+encodeURIComponent(redirect),{email:d.email.trim(),password:d.password,data:{display_name:d.name.trim()}});if(r.access_token){await authCall('otp?redirect_to='+encodeURIComponent(redirect),{email:authEmail,create_user:false})}
+      authMode='verify-code';message='';});
+    else if(f.id==='cloud-resend')run(async()=>{if(!settings.customer_auth_ready)throw Error('Customer registration is unavailable.');const d=Object.fromEntries(new FormData(f));await authCall('resend?redirect_to='+encodeURIComponent(cfg.origin+'/account?confirmed=1'),{type:'signup',email:d.email.trim()});authEmail=d.email.trim();authMode='verify-code';message='Check your inbox for the latest verification email.';});
     else if(f.id==='cloud-forgot')run(async()=>{const d=Object.fromEntries(new FormData(f));await authCall('recover?redirect_to='+encodeURIComponent(cfg.origin+'/account?recovery=1'),{email:d.email.trim()});authMode='signin';message='If an eligible account exists, check your inbox for a password reset email.';});
     else if(f.id==='cloud-reset')run(async()=>{if(!recoveryToken)throw Error('Open a fresh recovery link first.');const d=Object.fromEntries(new FormData(f));if(d.password.length<8||d.password!==d.confirm)throw Error('Passwords must match and contain at least 8 characters.');const access=recoveryToken;await response(await fetch(base+'/auth/v1/user',{method:'PUT',headers:{apikey:key,Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({password:d.password})}));recoveryToken=null;saveSession(null);try{await fetch(base+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+access}})}catch{}history.replaceState(null,'',location.pathname);authMode='signin';message='Password updated. Sign in with your new password.';});
     else if(f.id==='cloud-profile')run(async()=>{if(!customerAccount?.verified_at||!currentUser?.id||admin)throw Error('Sign in to a verified customer account.');const d=Object.fromEntries(new FormData(f)),name=d.name.trim(),a=window.GStoreCommerce.addressData(d),err=window.GStoreCommerce.addressError(a);if(!name||name.length>120||err)throw Error(err||'Enter a valid name.');await response(await fetch(base+'/auth/v1/user',{method:'PUT',headers:{apikey:key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({data:{display_name:name}})}));const changed=await api('gstore_customer_accounts?user_id=eq.'+encodeURIComponent(currentUser.id),{auth:true,method:'PATCH',headers:{Prefer:'return=representation'},data:window.GStoreCommerce.profilePatch(a)});if(changed?.length!==1)throw Error('Address could not be saved. Refresh your account.');await loadAccount();message='Your details and delivery address are saved.';});
@@ -485,7 +533,7 @@
       }).catch(e=>{error.hidden=false;error.textContent=actionError(e)}).finally(finish);
     }
   },true);
-  document.addEventListener('click',e=>{const b=e.target.closest('[data-cloud]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(busy)return;const run=task=>perform(task,b,({'account-refresh':'Refreshing…',track:'Checking…',signout:'Signing out…',publish:'Publishing…','delete-capture':'Deleting…'})[b.dataset.cloud]);switch(b.dataset.cloud){
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-cloud]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(busy)return;const run=task=>perform(task,b,({'resend-code':'Sending…','account-refresh':'Refreshing…',track:'Checking…',signout:'Signing out…',publish:'Publishing…','delete-capture':'Deleting…'})[b.dataset.cloud]);switch(b.dataset.cloud){
     case 'cancel-edit':{
       const record=b.closest('.edit-record');
       record.open=false;
@@ -524,6 +572,13 @@
     case 'retake':run(async()=>{await api('gstore_capture_jobs?id=eq.'+b.dataset.job,{auth:true,method:'PATCH',data:{status:'needs_retake'}});await reloadAdmin();message='Capture marked for retake.'});break;
     case 'republish':if(confirm('Republish this previously approved product and media?'))run(async()=>{const p=products.find(x=>x.sku===b.dataset.sku);if(!p?.images?.length)throw Error('Approve photos before republishing.');await api('gstore_products?sku=eq.'+encodeURIComponent(p.sku),{auth:true,method:'PATCH',data:{status:'published',verified:true,updated_at:new Date().toISOString()}});await reloadAdmin();await reloadCatalog(false);message='Product republished.'});break;
     case 'unpublish':if(confirm('Remove this product from the public catalog?'))run(async()=>{await api('gstore_products?sku=eq.'+encodeURIComponent(b.dataset.sku),{auth:true,method:'PATCH',data:{status:'draft',verified:false}});await reloadAdmin();await reloadCatalog(false);message='Product unpublished.'});break;
+    case 'resend-code':
+      if(authMode==='verify-code'&&authEmail&&!session&&settings.customer_auth_ready)run(async()=>{
+        try{await authCall('otp?redirect_to='+encodeURIComponent(cfg.origin+'/account?confirmed=1'),{email:authEmail,create_user:false})}
+        catch(e){if(e.status===429)throw Error('Please wait a minute before requesting another code.');throw e}
+        message='Check your email for the latest code.';
+      });
+      break;
     case 'auth-code':if(settings.customer_auth_ready&&parse().page!=='admin'){authMode='email-code';message='';render()}break;
     case 'auth-signup':if(settings.customer_auth_ready){authMode='signup';message='';render()}break;
     case 'auth-signin':recoveryToken=null;authMode='signin';message='';render();break;
@@ -570,8 +625,18 @@
       if(!r.ok)throw Error('Order saved. Email queued. Check Gmail settings or retry in Orders.');
       return r.json();
     },async sellerAPI(path,opts={}){if(!admin)throw Error('Administrator access required');return api(path,{...opts,auth:true})},async sellerRefresh(){if(!admin)throw Error('Administrator access required');await reloadAdmin();await reloadCatalog(false);},live:false,booted:false,get ready(){return ready},get unavailable(){return !ready&&!!error},get settings(){return settings},hydrate(){try{const raw=JSON.parse(document.getElementById('gstore-initial')?.textContent||'null');if(raw?.ok){settings=raw.settings||settings;setCatalog(mapRows(raw.rows));ready=true}else if(raw){window.CloudStore.live=true;catalog=[];error='Collection temporarily unavailable';}}catch{}},async boot(){
-    if(window.CloudStore.booted)return;window.CloudStore.booted=true;const needRender=!ready||!!session;if(!ready)await reloadCatalog(false);
-    if(session){try{await reloadAdmin();await loadAccount();if(parse().page==='track'&&!parse().q.has('parcel'))await loadTracking()}catch(e){message=e.message}}
+    if(window.CloudStore.booted)return;window.CloudStore.booted=true;const needRender=!ready||!!session||!!linkSession;if(!ready)await reloadCatalog(false);
+    if(linkSession){
+      const candidate=linkSession;linkSession=null;
+      try{
+        const user=await response(await fetch(base+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+candidate.access_token},cache:'no-store'}));
+        if(session||!user?.email_confirmed_at||!user.id)throw Error();
+        const isSeller=await response(await fetch(base+'/rest/v1/rpc/gstore_is_admin',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+candidate.access_token,'Content-Type':'application/json'},body:'{}'}));
+        if(isSeller!==false)throw Error();
+        accept({...candidate,user});message='Email verified.';
+      }catch{message='Could not verify this link. Request a fresh email code or sign in.'}
+    }
+    if(session){try{await reloadAdmin();await loadAccount();if(!persistent)rememberCustomer();if(parse().page==='track'&&!parse().q.has('parcel'))await loadTracking()}catch(e){message=e.message}}
     if(needRender)render();
   }};
 })();

@@ -76,11 +76,43 @@
     o.status==='confirmed'?'Start packing when the items are ready.':'Check the courier and dispatch reference before marking this order shipped.';
   return '<p class="seller-notice"><strong>'+payLabel(o.payment_method)+'</strong> · '+step+'</p>';
  }
+ function incomeSummary(){
+  const totals={paid:0,fees:0,due:0,delivered:0};
+  for(const o of sales){
+   if(['returned','closed','cancelled'].includes(queueKey(o)))continue;
+   const amount=Number(o.total);
+   if(!Number.isFinite(amount)||amount<0)continue;
+   if(o.payment==='paid'){
+    totals.paid+=amount;
+    if(o.status==='delivered')totals.delivered+=amount;
+   }else if(o.payment_method==='cod'){
+    const fee=Math.min(amount,Math.max(0,Number(o.shipping_paid)||0));
+    totals.fees+=fee;
+    if(o.status!=='awaiting_payment')totals.due+=amount-fee;
+   }
+  }
+  return panel('Income & collections','<p>Latest '+sales.length+' orders (up to 500). Excludes cancelled, returned and refunded orders. Amounts include delivery charges and do not deduct costs.</p><div class="seller-stats">'+
+   stat('Collected',currency(totals.paid+totals.fees),'Paid orders and COD advances','file')+
+   stat('Delivered sales',currency(totals.delivered),'Paid and delivered','box')+
+   stat('COD advances',currency(totals.fees),'Included in collections','file')+
+   stat('COD outstanding',currency(totals.due),'Balance after advances','box')+'</div><button class="seller-btn secondary" data-seller-nav="billing">Open billing</button>');
+ }
+ function deliveryDesk(){
+  if(!loaded)return '<p role="status">'+(loadError?'Delivery records unavailable. Refresh to retry.':'Loading deliveries…')+'</p>';
+  const stages={confirmed:'Start packing',packing:'Prepare for dispatch',packed:'Dispatch parcel',shipped:'Update courier',out_for_delivery:'Complete handover'};
+  const active=sales.filter(o=>Object.hasOwn(stages,queueKey(o)));
+  const guide='<details class="order-guide"><summary>How to complete an order</summary><ol><li>Open Orders to approve requests and verify any required payment against the actual credit.</li><li>Open the order below, start packing and print the label. Mark packed when available.</li><li>Save courier details and dispatch reference. Publish tracking updates, then mark Out for delivery when the courier starts the final trip.</li><li>Record any COD balance collected. For website orders, ask for the delivery code at handover and confirm delivery. Never request a login code.</li><li>Open Billing to check the invoice and receipt.</li></ol></details>';
+  return panel('Delivery queue · '+active.length,guide+(active.length?active.map(o=>{
+   const due=o.payment_method==='cod'&&o.payment!=='paid'?Math.max(0,Number(o.total)-Number(o.shipping_paid||0)):0;
+   return '<button class="dispatch-row" data-seller-action="open-order" data-id="'+E(o.id)+'"><span><strong>'+number(o.order_no)+'</strong> · '+E(pretty(queueKey(o)))+'<small>'+E(o.customer_snapshot?.name||'Customer')+(due?' · COD due '+currency(due):'')+'</small></span><b>'+stages[queueKey(o)]+' →</b></button>';
+  }).join(''):'<p>No active deliveries in the latest 500 orders.</p>')+'<button class="seller-btn secondary" data-seller-nav="orders" data-queue="delivered">View delivered orders</button>');
+ }
  function overview(){
-  const published=ctx.products.filter(p=>p.status==='published'&&p.verified),low=published.filter(p=>p.stock<=5),paid=sales.filter(s=>s.payment==='paid'&&s.status!=='cancelled'),gross=paid.reduce((t,o)=>t+Number(o.total),0),statuses=['awaiting_payment','confirmed','packing','packed','shipped','delivered','cancelled'];
+  const published=ctx.products.filter(p=>p.status==='published'&&p.verified),low=published.filter(p=>p.stock<=5),statuses=['awaiting_payment','confirmed','packing','packed','shipped','delivered','cancelled'];
   return '<div class="seller-welcome"><div><h1>Seller overview</h1></div><button class="seller-btn primary" data-cloud="new">'+ico('plus')+' Add product</button></div>'+
    '<div class="seller-queue"><button class="seller-btn secondary" data-seller-nav="orders" data-queue="requests">'+ico('box')+' Requests · '+ctx.requests.filter(r=>!['closed','cancelled'].includes(r.status)).length+'</button><button class="seller-btn secondary" data-seller-nav="orders" data-queue="awaiting_payment">'+ico('check')+' Payments to verify · '+(claims.length+sales.filter(o=>o.gateway_payment&&o.status==='awaiting_payment').length)+'</button><button class="seller-btn secondary" data-seller-nav="billing">'+ico('print')+' Billing</button></div>'+
-   '<div class="seller-stats">'+stat('Recorded orders',sales.length,'All loaded seller orders','box')+stat('Payments recorded',currency(gross),'Paid, non-cancelled orders','file')+stat('Published products',published.length,ctx.products.filter(p=>p.status==='draft').length+' draft products','gift')+stat('Low stock',low.length,'At or below 5 units','box')+'</div>'+
+   '<div class="seller-stats">'+stat('Recorded orders',sales.length,'All loaded seller orders','box')+stat('In delivery',sales.filter(o=>['shipped','out_for_delivery'].includes(queueKey(o))).length,'Dispatched orders','box')+stat('Published products',published.length,ctx.products.filter(p=>p.status==='draft').length+' draft products','gift')+stat('Low stock',low.length,'At or below 5 units','box')+'</div>'+
+   incomeSummary()+'<button class="seller-btn secondary" data-seller-nav="delivery">Open delivery queue</button>'+
    '<div class="seller-overview-grid">'+panel('Order fulfilment','<div class="seller-chart">'+statuses.map(s=>{const count=sales.filter(o=>o.status===s).length;return '<div class="seller-chart-row"><span>'+E(pretty(s))+'</span><div class="seller-bar"><i style="width:'+Math.min(100,count/Math.max(1,sales.length)*100)+'%"></i></div><b>'+count+'</b></div>'}).join('')+'</div>')+
    panel('Store readiness','<p class="seller-muted">'+(ctx.settings.requests_open?(ctx.settings.delivery_configured===false?'Add a delivery range':'Open for orders'):'Requests paused')+'</p>'+paymentGateway()+'<button class="seller-btn secondary" data-seller-nav="settings">Manage settings '+ico('arrow')+'</button>')+'</div>'+
 
@@ -381,7 +413,7 @@
    '<section class="seller-panel"><div class="seller-filter"><input type="month" data-bill-month aria-label="Billing month" value="'+billMonth+'"><select data-bill-state aria-label="Payment status">'+['all','paid','unpaid'].map(k=>opt2(k,pretty(k),billState)).join('')+'</select>'+btn('Export CSV','bill-csv')+'</div></section>'+panel('Issued documents',issued.length?'<div class="seller-table-scroll"><table class="seller-table"><thead><tr><th>Bill</th><th>Order</th><th>Type</th><th>Issued</th><th>Total</th><th></th></tr></thead><tbody>'+issued.map(b=>'<tr><td><b>'+billNumber(b.invoiceNo||b.bill_no)+'</b></td><td>'+number(b.snapshot.order_no)+'</td><td>'+(b.invoiceNo&&b.receiptNo?'Paid invoice':b.invoiceNo&&b.feeNo?'Invoice · fee paid':b.kind==='shipping_receipt'?'Delivery fee receipt':b.kind==='receipt'?'Receipt':'Invoice')+'</td><td>'+E(date(b.issued_at))+'</td><td>'+currency(b.snapshot.total)+'</td><td>'+btn('View / print','open-bill','data-id="'+E(b.id)+'"','secondary small')+'</td></tr>').join('')+'</tbody></table></div>':empty('No bills issued','Confirm an order or issue a document above.'))}
  function deliveryPage(){
   const z=deliveryZones.find(x=>x.id===selectedZone)||{};
-  return '<div class="seller-welcome"><div><h1>Delivery zones</h1><p>Set the exact PIN ranges served by G-store. Customers see eligibility and estimated days only, never your internal ranges.</p></div>'+btn('New range','new-zone','','primary')+'</div>'+
+  return '<h1>Delivery</h1>'+deliveryDesk()+'<div class="seller-welcome"><div><h2>Delivery zones</h2><p>Set the exact PIN ranges served by G-store. Customers see eligibility and estimated days only, never your internal ranges.</p></div>'+btn('New range','new-zone','','primary')+'</div>'+
   (editingRecord==='zone'?panel(z.id?'Edit delivery range':'Add a PIN range','<form class="seller-form" data-seller-form="zone" data-id="'+E(z.id||'')+'">'+label('Internal area label',input('label',z.label||'','required maxlength="100" placeholder="e.g. Local service area"'))+label('Public seller contact for this area (optional)',input('public_contact',z.public_contact||'','maxlength="160" placeholder="Store support email or phone"'))+'<div class="seller-form-grid">'+label('First six-digit PIN',input('pin_start',z.pin_start??'','required inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6"'))+label('Last six-digit PIN',input('pin_end',z.pin_end??'','required inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6"'))+label('Earliest days',input('min_days',z.min_days??'','type="number" min="0" max="60" required'))+label('Latest days',input('max_days',z.max_days??'','type="number" min="0" max="60" required'))+'</div><label class="seller-check"><input type="checkbox" name="fresh" '+(z.fresh?'checked':'')+'> Accept perishable gifts in this range</label><label class="seller-check"><input type="checkbox" name="enabled" '+(z.enabled!==false?'checked':'')+'> Enable range</label><label class="seller-check"><input type="checkbox" name="auto_approve" '+(z.auto_approve?'checked':'')+'> Automatically approve eligible orders in this range</label>'+label('Optional fee for this range (₹)',input('fee_override',z.fee_override??'','type="number" min="1" max="5000" placeholder="Use store fee"'))+'<button class="seller-btn primary">Save delivery range</button><button type="button" class="seller-btn secondary" data-seller-action="cancel-record">Cancel</button></form><p class="seller-footnote">Narrower matching ranges take priority. The store-wide switch is '+(ctx.settings.auto_approval?'on':'off')+'. Save this range, then enable automatic approval in Settings. Unselected ranges require a quote.</p>'):'')+
   panel('Configured ranges',deliveryZones.length?'<div class="seller-table-scroll"><table class="seller-table"><thead><tr><th>Area</th><th>PIN range</th><th>Estimate</th><th>Fresh</th><th>Approval</th><th>Status</th><th></th></tr></thead><tbody>'+deliveryZones.map(x=>'<tr><td>'+E(x.label)+'</td><td>'+E(x.pin_start)+' – '+E(x.pin_end)+'</td><td>'+E(x.min_days)+'–'+E(x.max_days)+' days</td><td>'+(x.fresh?'Yes':'No')+'</td><td>'+(x.auto_approve?(ctx.settings.auto_approval&&x.enabled?'Auto · '+currency(x.fee_override??ctx.settings.delivery_fee):'Selected · paused'):'Seller quote')+'</td><td>'+badge(x.enabled?'active':'disabled')+'</td><td>'+btn('Edit','edit-zone','data-id="'+E(x.id)+'"','secondary small')+'</td></tr>').join('')+'</tbody></table></div>':empty('No delivery ranges','Add your real serviceable PIN ranges before accepting order requests.'));
  }

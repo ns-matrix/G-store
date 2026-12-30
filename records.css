@@ -260,3 +260,15 @@ button[data-pending]::before{
  .password-toggle svg,.identity-card .record-actions button{transition:scale .15s,background-color .16s,opacity .16s}
  .password-toggle:active svg,.identity-card .record-actions button:active:enabled{scale:.96}
 }
+
+.auth-actions .code-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.auth-actions .code-actions button{flex:1 1 8rem;min-height:44px;padding:8px;border:1px solid transparent;border-radius:var(--radius-control);background:var(--surface-subtle);color:var(--brand);font:inherit;font-weight:600;transition:background-color .16s}
+.auth-actions .code-actions button:hover{border-color:var(--brand)}
+.order-guide{margin-block:12px 20px;line-height:1.6;text-align:start}
+.order-guide summary{cursor:pointer;font-weight:700;color:var(--brand);padding-block:10px}
+.order-guide ol{padding-inline-start:1.5em}
+.order-guide li+li{margin-block-start:8px}
+.dispatch-row{display:flex;width:100%;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border:0;border-block-start:1px solid var(--border);padding:16px 4px;background:transparent;color:var(--text-primary);font:inherit;text-align:start;overflow-wrap:anywhere}
+.dispatch-row:hover{background:var(--surface-subtle)}
+.dispatch-row small{display:block;color:var(--text-secondary);margin-block-start:5px}
+.dispatch-row b{color:var(--brand)}
