@@ -14,7 +14,7 @@ function progressHTML(status,request=false,automatic=false){
  const map=request?{received:0,reviewing:1,quoted:2,closed:3}:automatic?{confirmed:0,packing:1,packed:2,shipped:3,delivered:4}:{confirmed:0,packing:1,shipped:2,delivered:3};
  const current=map[status];
  if(status==='cancelled')return '<div class="order-progress cancelled" role="status"><strong>Order cancelled</strong><span>The seller has cancelled this '+(request?'request':'order')+'. Contact G-store for help.</span></div>';
- return '<ol class="order-progress'+(automatic?' auto-steps':'')+'" aria-label="'+(request?'Request':'Order')+' progress">'+steps.map((s,i)=>'<li class="'+(i<current?'complete ':i===current?'current ':'')+'"><span class="progress-dot" aria-hidden="true">'+(i<current?'✓':String(i+1))+'</span><span>'+E(s)+'</span></li>').join('')+'</ol>';
+ return '<ol class="order-progress'+(automatic?' auto-steps':'')+'" aria-label="'+(request?'Request':'Order')+' progress">'+steps.map((s,i)=>'<li class="'+(i<current?'complete ':i===current?'current ':'')+'"><span class="progress-dot" aria-hidden="true">'+(i<current?GStoreIcon('check'):String(i+1))+'</span><span>'+E(s)+'</span></li>').join('')+'</ol>';
 }
 function addressData(d){
  const coord=v=>v===''||v==null?null:Number(v);
@@ -141,7 +141,7 @@ function etaText(o){
 }
 function milestones(step){
  if(step<0)return '';
- return '<ol class="journey-bar" aria-label="Order progress">'+['Request','Payment','Placed','Packing','Shipped','Delivered'].map((s,i)=>'<li'+(i===step?' aria-current="step"':'')+' class="'+(i<step||step===5?'done':i===step?'now':'later')+'"><span>'+(i<step||step===5?'✓':i+1)+'</span>'+s+'</li>').join('')+'</ol>';
+ return '<ol class="journey-bar" aria-label="Order progress">'+['Request','Payment','Placed','Packing','Shipped','Delivered'].map((s,i)=>'<li'+(i===step?' aria-current="step"':'')+' class="'+(i<step||step===5?'done':i===step?'now':'later')+'"><span>'+(i<step||step===5?GStoreIcon('check'):i+1)+'</span>'+s+'</li>').join('')+'</ol>';
 }
 function historyHTML(o){
  const labels={received:'Request received',reviewing:'Seller reviewing request',quoted:'Quote prepared',approved:'Payment requested',submitted:'Payment reference submitted',gateway_capture:'Razorpay payment received',upi_rejected:'Payment reference declined',paid:o.payment_method==='cod'?'Cash collected':'Payment verified · order confirmed',verify_shipping:'Delivery fee verified · order confirmed',packing:'Packing started',packed:'Packed',shipped:'Handed to courier',out_for_delivery:'Out for delivery',attempted:'Delivery attempted',delayed:'Delivery delayed',in_transit:'Back in transit',shipment_update:'Courier details updated',delivered:'Delivery code verified · delivered',cancelled:'Cancelled',expired:'Reservation expired',refunded:'Refund recorded',refund_shipping:'Delivery fee refunded',closed:'Request closed'};
@@ -158,7 +158,7 @@ function trackList(records,view='all'){
  return filters+'<div class="journey-list">'+(filtered.map(o=>{
   const [title,,step]=trackingState(o),items=allItems(o),name=items.map(i=>i.name+' × '+i.qty).join(' · ');
   const action=step===1&&!o.gateway_capture&&o.upi_submission?.status!=='pending'?'Review payment':isEnded(o)?'View order':'Track order';
-  return '<a class="journey-row" href="#track?order='+encodeURIComponent(trackKey(o))+'"><div><small>'+E(trackRef(o))+' · '+E(date(o.request_created||o.created_at))+'</small><h2>'+E(title)+'</h2><p>'+E(name)+'</p>'+(etaText(o)?'<p>'+E(etaText(o))+'</p>':'')+'</div><div class="journey-cost"><b>'+(o.order_no?'':'Subtotal ')+money(orderTotal(o))+'</b><span>'+action+' →</span></div></a>';
+  return '<a class="journey-row" href="#track?order='+encodeURIComponent(trackKey(o))+'"><div><small>'+E(trackRef(o))+' · '+E(date(o.request_created||o.created_at))+'</small><h2>'+E(title)+'</h2><p>'+E(name)+'</p>'+(etaText(o)?'<p>'+E(etaText(o))+'</p>':'')+'</div><div class="journey-cost"><b>'+(o.order_no?'':'Subtotal ')+money(orderTotal(o))+'</b><span>'+action+' '+GStoreIcon('arrow')+'</span></div></a>';
  }).join('')||'<section class="journey-panel"><h2>No '+(view==='all'?'':view+' ')+'orders yet</h2><a class="button" href="#shop">Shop gifts</a></section>')+'</div>';
 }
 function purchaseDetail(o){
@@ -247,7 +247,7 @@ function parcelHTML(o){
  const events=(o.events||[]).filter(v=>Object.hasOwn(stages,v.type)).reverse().map(v=>'<li><b>'+E(stages[v.type])+'</b><time>'+E(localTime(v.at))+'</time></li>').join('');
  const steps=['Confirmed','Packing','Packed','Shipped','Delivered'],step=['confirmed','packing','packed','shipped','delivered'].indexOf(o.status);
  return '<article class="journey-detail"><header class="journey-hero"><small>G-store · Updates every 20 seconds</small><h2>'+E(stages[key]||'Order update')+'</h2><strong>'+E(etaText(o))+'</strong>'+(o.message?'<p>'+E(o.message)+'</p>':'')+'</header>'+
- (step<0?'':'<ol class="journey-bar parcel-steps">'+steps.map((label,i)=>'<li class="'+(i<step||step===4?'done':i===step?'now':'later')+'" '+(step===i?'aria-current="step"':'')+'><span>'+(i<step||step===4?'✓':i+1)+'</span>'+label+'</li>').join('')+'</ol>')+
+ (step<0?'':'<ol class="journey-bar parcel-steps">'+steps.map((label,i)=>'<li class="'+(i<step||step===4?'done':i===step?'now':'later')+'" '+(step===i?'aria-current="step"':'')+'><span>'+(i<step||step===4?GStoreIcon('check'):i+1)+'</span>'+label+'</li>').join('')+'</ol>')+
  (events?'<section class="journey-panel"><h3>Delivery history</h3><ol class="journey-history">'+events+'</ol></section>':'')+'</article>';
 }
 function parcelCard(o){

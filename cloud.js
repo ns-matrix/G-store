@@ -110,8 +110,8 @@
     const profile=verified?edit(address?'Edit details':'Add details',
       '<form id="cloud-profile" class="form-stack"><label>Full name<input name="name" autocomplete="name" required maxlength="120" value="'+esc(a.display_name||'')+'"></label><h3>Delivery address</h3>'+window.GStoreCommerce.fields(a)+'<div class="record-actions"><button class="button" type="submit">Save details</button>'+cancel+'</div></form>'):'';
     const preferences=verified?edit('Edit preferences','<form id="cloud-email-prefs"><label class="mail-choice"><input type="checkbox" name="marketing" '+(a.marketing_opt_in?'checked':'')+'>Send me offers and gift ideas</label><div class="record-actions"><button class="button" type="submit">Save preferences</button>'+cancel+'</div></form>',parse().q?.get('email')==='preferences'):'';
-    return '<div class="wrap account-hub"><header class="account-top"><h1>My account</h1><a class="button" href="#track">Track my orders →</a></header>'+status()+
-      '<div class="account-grid"><section class="account-card identity-card"><span class="account-avatar" aria-hidden="true">'+esc(Array.from(name.trim())[0]?.toUpperCase()||'G')+'</span><div><h2>'+esc(name)+'</h2><p>'+esc(email)+'</p>'+(verified?'<span class="verified-mark">✓ Email verified</span>':admin?'<a class="button" href="#admin">Seller studio</a>':'<p>Confirm your email, then refresh your account.</p>')+'</div><div class="record-actions"><button data-cloud="account-refresh">Refresh account</button><button data-cloud="signout">Sign out</button></div></section>'+
+    return '<div class="wrap account-hub"><header class="account-top"><h1>My account</h1><a class="button" href="#track">Track my orders '+GStoreIcon('arrow')+'</a></header>'+status()+
+      '<div class="account-grid"><section class="account-card identity-card"><span class="account-avatar" aria-hidden="true">'+esc(Array.from(name.trim())[0]?.toUpperCase()||'G')+'</span><div><h2>'+esc(name)+'</h2><p>'+esc(email)+'</p>'+(verified?'<span class="verified-mark">'+GStoreIcon('verified')+' Email verified</span>':admin?'<a class="button" href="#admin">Seller studio</a>':'<p>Confirm your email, then refresh your account.</p>')+'</div><div class="record-actions"><button data-cloud="account-refresh">Refresh account</button><button data-cloud="signout">Sign out</button></div></section>'+
       (verified?'<div class="account-sections"><section class="account-card"><h2>Profile &amp; delivery</h2><p><strong>'+esc(a.delivery_recipient||name)+'</strong></p><p>'+esc(a.delivery_phone||'')+'</p><p>'+(address||'Add your delivery address to autofill checkout.')+'</p>'+(a.delivery_lat!=null&&a.delivery_lng!=null?'<small>Map pin saved</small>':'')+profile+'</section>'+
       '<section class="account-card"><h2>Email preferences</h2><p>Offers and gift ideas · <strong>'+(a.marketing_opt_in?'Subscribed':'Off')+'</strong></p><p>You’ll still receive order and account emails.</p>'+preferences+'</section></div>':'')+'</div></div>';
   }
@@ -258,14 +258,14 @@
       location.replace(c.parcelLink(route.q.get('parcel')).replace('https://g-store-bice.vercel.app',''));
       return wrap('Opening parcel tracking…');
     }
-    const lookup='<a class="journey-back" href="/tracking">Track a parcel without signing in →</a>';
+    const lookup='<a class="journey-back" href="/tracking">Track a parcel without signing in '+GStoreIcon('arrow')+'</a>';
     if(!session)return wrap(lookup+'<div class="journey-login"><div><h1>My orders</h1><p>Use your checkout email to view payments, delivery updates and invoices.</p></div>'+authHTML('',true)+'</div>');
     if(admin)return wrap(lookup+'<h1>Order tracking</h1><p>You’re signed in as a seller.</p><a class="button" href="#admin?section=orders">Manage orders</a>');
     if(currentUser?.id&&customerAccount&&!customerAccount.verified_at)return wrap(lookup+'<h1>My orders</h1><a href="#account">Verify your account to view orders</a>');
     const records=[...customerOrders,...customerRequests],selected=ref&&records.find(o=>o.id===ref||c.trackKey(o)===ref);
     const controls='<div class="journey-live"><span role="status" data-sync>'+esc(syncMessage())+'</span><button class="chip" data-cloud="track">Refresh</button></div>';
     const content=!trackingLoadedFor?(trackingError?'<p>Could not load orders. Check your connection or sign in again.</p><a href="#account">Go to account</a>':'<p role="status">Loading your orders…</p>'):ref?selected?c.purchaseDetail(selected):'<section class="journey-panel"><h2>Order unavailable</h2><p>Check that you’re signed in with the email used at checkout.</p></section>':c.trackList(records,view);
-    return wrap((ref?'':lookup)+(ref?'<a class="journey-back" href="#track">← All orders</a>':'')+'<div class="journey-heading"><h1>'+(ref?'Track order':'My orders')+'</h1>'+controls+'</div>'+status()+content);
+    return wrap((ref?'':lookup)+(ref?'<a class="journey-back" href="#track">'+GStoreIcon('back')+' All orders</a>':'')+'<div class="journey-heading"><h1>'+(ref?'Track order':'My orders')+'</h1>'+controls+'</div>'+status()+content);
   }
   function syncMessage(){
     return trackingError?'Updates paused · retry':lastChecked?'Checked '+new Date(lastChecked).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · every 15s':'Checking orders…';

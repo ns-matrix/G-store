@@ -133,3 +133,35 @@ body #toast{width:max-content;max-width:min(92vw,440px);font-size:14px;line-heig
 @media screen and (max-width:1100px){
  .seller-shell .seller-stats>.seller-stat:nth-child(n+3){border-block-start:1px solid var(--seller-border)}
 }
+
+/* Shared Lucide sizing. Text and controls supply the accessible name. */
+svg.gs-icon{width:20px;height:20px;flex:none;vertical-align:middle;pointer-events:none}
+[data-icon]{display:inline-flex;align-items:center;justify-content:center}
+:is(.icon-button,.pocket-nav a,.seller-nav,.studio-control) svg.gs-icon{width:22px;height:22px}
+:is(.verified-mark,.crumb,.photo-label,.progress-dot,.journey-bar) svg.gs-icon{width:16px;height:16px}
+:is(.empty,.payment-card .symbol)>svg.gs-icon{width:36px;height:36px}
+:is([aria-current=page],[aria-pressed=true]) svg.gs-icon{stroke-width:2.25}
+[aria-pressed=true] svg.gs-icon-heart{fill:currentColor}
+:dir(rtl):is(.gs-icon-arrow,.gs-icon-back,.gs-icon-chevron){transform:scaleX(-1)}
+.header .header-tools .icon-button,.product-card .icon-button,.quantity button,
+.studio-tools .studio-control,.pocket-nav a,.seller-topbar [data-seller-action=refresh]{
+ min-width:44px;min-height:44px
+}
+.quantity button,.studio-tools .studio-control{padding-inline:5px}
+.studio-tools{flex-wrap:wrap}
+@media(max-width:360px){
+ .navbar .header-tools{gap:0}
+ .header .brand{min-width:0}
+}
+.store-connection[data-state] .store-status-dot::before{content:none}
+.store-status-dot [data-icon]{display:none}
+.store-connection[data-state=connected] [data-icon=check],
+.store-connection[data-state=unverified] [data-icon=help],
+.store-connection[data-state=unavailable] [data-icon=x]{display:inline-flex}
+.store-status-dot svg.gs-icon{width:16px;height:16px;stroke-width:2.5}
+.line-end .icon-button{min-width:44px;min-height:44px;justify-self:end}
+.quantity button:focus-visible{outline-offset:-4px!important}
+@media(max-width:360px){
+ .line-item:has(.quantity){display:grid;grid-template-columns:75px minmax(0,1fr)}
+ .line-item .line-end{grid-column:2;grid-template-columns:1fr auto;align-items:center;text-align:start}
+}
