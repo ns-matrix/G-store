@@ -164,14 +164,14 @@ function motionHero(){
     </div>
     <div class="hero-visual hero-film">
       <div class="hero-film-mask">
-        <img class="brand-hero-image" src="/assets/brand/g-store-banner.webp" width="1024" height="640" fetchpriority="high" decoding="async" alt="Burgundy gift box with champagne ribbon, curated hamper and framed keepsake"><video muted playsinline preload="none" poster="/assets/editorial/hamper.webp" aria-label="Silent montage of three sample gifts"><source src="/assets/editorial/gifts.webm" type="video/webm"></video>
+        <img class="brand-hero-image" src="/assets/brand/g-store-banner.webp" width="1024" height="640" srcset="/assets/brand/g-store-banner-480.webp 480w, /assets/brand/g-store-banner-768.webp 768w, /assets/brand/g-store-banner.webp 1024w" sizes="(max-width: 760px) 92vw, (max-width: 1500px) 52vw, 770px" fetchpriority="high" decoding="async" alt="Burgundy gift box with champagne ribbon, curated hamper and framed keepsake"><video muted playsinline preload="none" poster="/assets/editorial/hamper.webp" aria-label="Silent montage of three sample gifts"><source src="/assets/editorial/gifts.webm" type="video/webm"></video>
       </div>
       <div class="film-controls"><span>Illustrated gift ideas</span><button type="button" data-film-toggle>Play film</button></div>
     </div>
   </section>`
 }
 
-function motionGiftComposition(){return `<div class="story-products" role="img" aria-label="Sample bouquet, ribbon-wrapped gift and teddy bear">
+function motionGiftComposition(){return `<div class="story-products" role="img" aria-label="Sample rose bouquet, chocolate bark gift box and teddy bear">
 <div class="story-shadow"></div>
 ${cutoutImg(30592534,'','lazy')}
 ${cutoutImg(5713625,'','lazy')}
