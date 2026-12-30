@@ -9,7 +9,7 @@ const orderNo=n=>'GT-'+String(n).padStart(6,'0');
 const pretty=s=>String(s||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 function paymentName(s){return s==='cod'?'Cash on delivery':s==='upi_manual'?'Direct UPI':s==='razorpay'?'Online · Razorpay':'Seller recorded'}
 function progressHTML(status,request=false,automatic=false){
- if(automatic&&status==='awaiting_payment')return '<p class="tracking-reference">Your items are reserved. The order is placed after payment verification.</p>';
+ if(automatic&&status==='awaiting_payment')return '<p class="tracking-reference">Items reserved. We’ll place your order once payment is verified.</p>';
  const steps=request?['Received','Reviewing','Quoted','Order confirmed']:automatic?['Placed','Packing','Packed','Shipped','Delivered']:['Confirmed','Packing','Shipped','Delivered'];
  const map=request?{received:0,reviewing:1,quoted:2,closed:3}:automatic?{confirmed:0,packing:1,packed:2,shipped:3,delivered:4}:{confirmed:0,packing:1,shipped:2,delivered:3};
  const current=map[status];
@@ -44,7 +44,7 @@ function fields(a={},required=false){
   const id=prefix+'-'+key,street=key==='address',manual=key==='lat'||key==='lng';
   const common='name="'+key+'" '+attrs+' aria-describedby="'+id+'-error'+(street?' '+id+'-help':'')+'"'+(required&&!manual?' required':'');
   const control=street?'<textarea '+common+' rows="2" placeholder="Flat 12, Rose Building, Main Road">'+value+'</textarea>':'<input '+common+' value="'+value+'">';
-  return '<label'+(wide?' class="address-wide"':'')+'>'+title+control+(street?'<small id="'+id+'-help" class="address-tip">Include flat or house number and street · minimum 5 characters.</small>':'')+'<small data-address-error="'+key+'" id="'+id+'-error" class="address-error" role="alert" hidden></small></label>';
+  return '<label'+(wide?' class="address-wide"':'')+'>'+title+control+(street?'<small id="'+id+'-help" class="address-tip">Enter your flat or house number and street (at least 5 characters).</small>':'')+'<small data-address-error="'+key+'" id="'+id+'-error" class="address-error" role="alert" hidden></small></label>';
  }
  const pin=a.delivery_lat!=null&&a.delivery_lng!=null;
  return '<div class="delivery-fields">'+field('recipient','Recipient name','autocomplete="shipping name" maxlength="120"')+
@@ -61,7 +61,7 @@ function deliveryResult(r){
 }
 function reviewHTML(r){
  if(!r)return '<p class="muted">Loading verified reviews…</p>';
- if(r.error)return '<p class="muted">Reviews could not be loaded. Check again later.</p>';
+ if(r.error)return '<p class="muted">Couldn’t load reviews. Try again later.</p>';
  if(!r.count)return '<p>No verified customer reviews yet.</p>';
  return '<div class="review-score"><strong>'+E(r.average)+' / 5</strong><span class="review-stars" aria-hidden="true">'+('★'.repeat(Math.round(r.average))+'☆'.repeat(5-Math.round(r.average)))+'</span><small>'+E(r.count)+' verified reviews</small></div>'+r.reviews.map(v=>'<article class="customer-review"><div><span class="review-stars" aria-label="'+E(v.rating)+' out of 5">'+('★'.repeat(v.rating)+'☆'.repeat(5-v.rating))+'</span><span class="review-verified">Verified purchase</span><small>'+E(date(v.date))+'</small></div><p>'+E(v.text)+'</p></article>').join('');
 }
@@ -78,7 +78,7 @@ function upiPaymentHTML(o){
  if(!/^[A-Za-z0-9._-]{2,50}@[A-Za-z0-9.-]{2,50}$/.test(id))return '<p>UPI instructions are unavailable. Wait for the seller before paying.</p>';
  const url='upi://pay?pa='+encodeURIComponent(id)+'&pn=G-store&cu=INR&am='+Number(amount).toFixed(2)+'&tn='+encodeURIComponent(orderNo(o.order_no));
  const rejected=claim?.status==='rejected'?'<p class="tracking-reference">Reference declined. '+E(claim.review_note)+' Check your bank before paying again.</p>':'';
- return rejected+'<section class="upi-desk form-stack"><h3>'+(shipping?'Pay delivery fee':'Pay by UPI')+' · '+money(amount)+'</h3>'+(o.hold_until?'<small>Submit your reference by '+E(new Date(o.hold_until).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}))+' IST</small>':'')+'<div class="upi-code" data-upi-qr="'+E(url)+'" aria-label="Scan to pay for this order"></div><p>Confirm the recipient in your UPI app before paying '+money(amount)+' to <strong class="upi-address">'+E(id)+'</strong>.</p><a class="button small" href="'+E(url)+'">Open UPI app</a><button class="chip" type="button" data-cloud="copy-upi" data-id="'+E(o.id)+'">Copy UPI ID</button><form class="form-stack" id="cloud-upi-'+E(o.id)+'" data-sale="'+E(o.id)+'"><label>Already paid? Enter the 12-digit UTR<input name="reference" placeholder="UPI reference number" required minlength="6" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="chip" type="button" data-cloud="paste-utr">Paste UTR from payment details</button><small data-utr-help role="status">Copy the reference or payment details from your UPI app. Check the number before submitting. Never enter a PIN or OTP.</small><button class="button small">Submit reference</button></form></section>';
+ return rejected+'<section class="upi-desk form-stack"><h3>'+(shipping?'Pay delivery fee':'Pay by UPI')+' · '+money(amount)+'</h3>'+(o.hold_until?'<small>Submit your reference by '+E(new Date(o.hold_until).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'}))+' IST</small>':'')+'<div class="upi-code" data-upi-qr="'+E(url)+'" aria-label="Scan to pay for this order"></div><p>Confirm the recipient in your UPI app before paying '+money(amount)+' to <strong class="upi-address">'+E(id)+'</strong>.</p><a class="button small" href="'+E(url)+'">Open UPI app</a><button class="chip" type="button" data-cloud="copy-upi" data-id="'+E(o.id)+'">Copy UPI ID</button><form class="form-stack" id="cloud-upi-'+E(o.id)+'" data-sale="'+E(o.id)+'"><label>Already paid? Enter the 12-digit UTR<input name="reference" placeholder="UPI reference number" required minlength="6" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="chip" type="button" data-cloud="paste-utr">Paste UPI reference (UTR)</button><small data-utr-help role="status">Copy the reference or payment details from your UPI app. Check the number. Never enter a PIN or OTP.</small><button class="button small">Submit UPI reference</button></form></section>';
 }
 function handoverHTML(o){
  if(o.status==='cancelled')return o.payment==='paid'?'<p class="tracking-reference">Payment received on a cancelled order. Contact the seller about a refund.</p>':'';
@@ -157,7 +157,7 @@ function trackList(records,view='all'){
  const filters='<nav class="journey-filter" aria-label="Order filters">'+groups.map(([k,label])=>'<a href="#track'+(k==='all'?'':'?view='+k)+'" '+(view===k?'aria-current="page"':'')+'>'+label+' <small>'+records.filter(o=>k==='all'||(k==='past')===Boolean(isEnded(o))).length+'</small></a>').join('')+'</nav>';
  return filters+'<div class="journey-list">'+(filtered.map(o=>{
   const [title,,step]=trackingState(o),items=allItems(o),name=items.map(i=>i.name+' × '+i.qty).join(' · ');
-  const action=step===1&&!o.gateway_capture&&o.upi_submission?.status!=='pending'?'Review payment':isEnded(o)?'View details':'Track order';
+  const action=step===1&&!o.gateway_capture&&o.upi_submission?.status!=='pending'?'Review payment':isEnded(o)?'View order':'Track order';
   return '<a class="journey-row" href="#track?order='+encodeURIComponent(trackKey(o))+'"><div><small>'+E(trackRef(o))+' · '+E(date(o.request_created||o.created_at))+'</small><h2>'+E(title)+'</h2><p>'+E(name)+'</p>'+(etaText(o)?'<p>'+E(etaText(o))+'</p>':'')+'</div><div class="journey-cost"><b>'+(o.order_no?'':'Subtotal ')+money(orderTotal(o))+'</b><span>'+action+' →</span></div></a>';
  }).join('')||'<section class="journey-panel"><h2>No '+(view==='all'?'':view+' ')+'orders yet</h2><a class="button" href="#shop">Shop gifts</a></section>')+'</div>';
 }

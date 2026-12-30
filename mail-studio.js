@@ -18,16 +18,16 @@
  function render(items){
   products=items.filter(p=>p.status==='published'&&p.verified&&p.slug);
   const key=draft?.template||seed,t=templates[key];
-  return `<div class="seller-welcome"><div><h1>Email campaigns</h1><p>Share a product or an announcement with your subscribers.</p></div></div>
+  return `<div class="seller-welcome"><div><h1>Email campaigns</h1><p>Email subscribers about a product or announcement.</p></div></div>
   <div id="news-room"><details class="seller-fold"><summary>Audience · <span id="news-size">Checking…</span></summary>
   <form class="seller-form" id="news-import">
    <label class="seller-label">Paste contacts<textarea required name="raw" rows="4" maxlength="200000" placeholder="Names and email addresses, one per line or separated by commas"></textarea></label>
    <label class="seller-label">Or load a CSV or text file<input type="file" accept=".txt,.csv" name="file"></label>
-   <small id="news-found">Duplicate addresses are removed. Unsubscribed contacts stay excluded.</small>
+   <small id="news-found">Duplicates and unsubscribed contacts are excluded.</small>
    <label><input type="checkbox" required name="permission"> These people agreed to receive G-store promotions.</label>
    <div><button class="seller-btn secondary">Import contacts</button></div><span role="status"></span>
   </form></details>
-  <div class="news-grid"><section class="seller-panel"><h2>Compose</h2>
+  <div class="news-grid"><section class="seller-panel"><h2>Write your email</h2>
   <form class="seller-form" id="news-compose">
    <label class="seller-label">Template<select name="template">${Object.entries(templates).map(([k,v])=>'<option value="'+k+'" '+(k===key?'selected':'')+'>'+v.title+'</option>').join('')}</select></label>
    <label class="seller-label">Audience<select name="audience"></select></label>
@@ -72,7 +72,7 @@
     el('#news-size').textContent=data.all+' eligible · Import contacts';
     const selected=x.audience.value||draft?.audience||'subscribers';
     x.audience.innerHTML=Object.entries(choices).map(([k,title])=>'<option value="'+k+'" '+(k===selected?'selected':'')+'>'+title+' ('+Number(data[k])+')</option>').join('');
-    el('#news-history').innerHTML=data.runs.map(row=>'<div class="news-run"><div><b>'+E(row.subject)+'</b><small>'+new Date(row.scheduled).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' · '+row.sent+' sent · '+row.pending+' pending · '+row.failed+' failed · '+row.skipped+' skipped</small></div>'+(row.failed&&!row.cancelled?'<button class="seller-text-btn" data-retry="'+E(row.id)+'">Retry failed</button>':'')+(row.pending&&!row.cancelled?'<button class="seller-text-btn" data-stop="'+E(row.id)+'">Stop remaining</button>':'')+'</div>').join('')||'<p class="seller-muted">Your first campaign will appear here.</p>';
+    el('#news-history').innerHTML=data.runs.map(row=>'<div class="news-run"><div><b>'+E(row.subject)+'</b><small>'+new Date(row.scheduled).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' · '+row.sent+' sent · '+row.pending+' pending · '+row.failed+' failed · '+row.skipped+' skipped</small></div>'+(row.failed&&!row.cancelled?'<button class="seller-text-btn" data-retry="'+E(row.id)+'">Retry failed emails</button>':'')+(row.pending&&!row.cancelled?'<button class="seller-text-btn" data-stop="'+E(row.id)+'">Stop unsent emails</button>':'')+'</div>').join('')||'<p class="seller-muted">No campaigns yet.</p>';
     preview();
    }catch{msg.textContent='Could not load your audience. Refresh to retry.'}
   }

@@ -47,7 +47,7 @@ const HCMotion = (() => {
         <div class="hc-letter-grid">${[...'G-store'].map((letter,i)=>`<span style="--i:${i}">${letter}</span>`).join('')}</div>
         <div class="hc-intro-studio">PERSONALISED GIFTING</div>
       </div>
-      <div class="hc-intro-status" aria-hidden="true"><span class="hc-intro-caption">Opening your gift studio</span><div class="hc-intro-progress"><i></i></div></div>
+      <div class="hc-intro-status" aria-hidden="true"><span class="hc-intro-caption">Opening G-store</span><div class="hc-intro-progress"><i></i></div></div>
       <button type="button" class="hc-intro-skip">Skip intro <span aria-hidden="true">↗</span></button>`;
     intro=root; document.body.append(root); document.body.classList.add('hc-intro-active');
     const heroVideo=document.querySelector('.hero-film video');if(heroVideo){heroVideo.pause();if(force&&heroVideo.readyState>0)heroVideo.currentTime=0}
@@ -158,9 +158,9 @@ function motionHero(){
   return `<section class="hero cinematic-hero">
     <div class="hero-copy">
       <span class="eyebrow">G-store · Mumbai</span>
-      <h1>Make every gift a little more you.</h1>
-      <p>Personalised gifts and custom hampers in Mumbai.</p>
-      <div class="hero-cta"><a class="button" href="#shop">Explore gifts ${icon('arrow')}</a><a class="button secondary" href="#builder">Build a hamper</a></div>
+      <h1>Personalised gifts and hampers</h1>
+      <p>Choose a gift or fill a box with up to four items.</p>
+      <div class="hero-cta"><a class="button" href="#shop">Shop gifts ${icon('arrow')}</a><a class="button secondary" href="#builder">Build a hamper</a></div>
     </div>
     <div class="hero-visual hero-film">
       <div class="hero-film-mask">

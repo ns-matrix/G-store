@@ -63,3 +63,45 @@ body #toast{width:max-content;max-width:min(92vw,440px);font-size:14px;line-heig
 }
 .pocket-nav a[aria-current]{text-decoration:underline;text-underline-offset:.2em}
 .film-controls>span{background:var(--brand-hover);border-radius:4px;padding:3px 6px}
+
+/* Page, section and helper text scale with the reader's base font size. */
+:root{
+ --page-size:clamp(1.875rem,1.25rem + 2.4vw,3.5rem);
+ --section-size:clamp(1.375rem,1.125rem + 1vw,1.875rem);
+ --helper-size:.9375rem;
+}
+.page-head h1,.account-hub .account-top h1,.journey-heading h1,.auth-panel h1,.wrap>h1{
+ font:500 var(--page-size)/1.15 var(--display);letter-spacing:-.025em
+}
+.section-title h2,.builder-layout .panel h2,.hamper-summary-head h2,.account-hub .account-card h2,.auth-panel h2{
+ font:500 var(--section-size)/1.22 var(--display);letter-spacing:-.015em
+}
+.account-entry .auth-panel h1{font-size:clamp(1.875rem,1.4rem + 1vw,2.375rem);margin:0}
+.account-entry .account-aside{min-height:0}
+.account-intro{font:500 var(--section-size)/1.2 var(--display);margin-block:.5rem}
+.seller-shell .seller-welcome h1{font:750 clamp(1.5rem,1.15rem + 1vw,1.875rem)/1.25 var(--sans)}
+.seller-shell .seller-panel-head h2{font:700 1.125rem/1.3 var(--sans)}
+:is(.page-head,.account-card,.auth-panel,.seller-panel-head,.seller-welcome)>p,.form-note,.seller-footnote{
+ font-size:var(--helper-size);line-height:1.5;overflow-wrap:anywhere
+}
+:is(.button,.chip,.seller-btn,.seller-text-btn,.seller-badge,.seller-condition-state,.queue-tabs button,.product-card .photo-label,.studio-reset,.studio-hint,.auth-actions>*,.order-queues button){
+ white-space:normal;overflow-wrap:anywhere;min-inline-size:0;max-inline-size:100%;line-height:1.35
+}
+.seller-panel-head>*,.seller-actions>*,.auth-panel>*,.hero-cta>*,.account-entry-main>*{min-inline-size:0;max-inline-size:100%}
+.product-card .photo-label,.studio-hint{max-inline-size:90%;text-align:center}
+.seller-shell .seller-actions,.hamper-summary-head{flex-wrap:wrap}
+.builder-layout .panel>h2{margin-block:.5rem}
+.hero.cinematic-hero{min-height:0}
+@media(max-width:760px){
+ .hero.cinematic-hero .hero-cta{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+}
+.empty h1{font-size:var(--page-size)}
+.builder-banner>div,.builder-banner p{min-inline-size:0;overflow-wrap:anywhere}
+.auth-panel .password-field{display:flex;flex-wrap:wrap;gap:.375rem;align-items:center}
+.auth-panel .password-field input{flex:1 1 9rem;min-inline-size:0;padding-inline: .75rem}
+.auth-panel .password-field .password-toggle{
+ position:static;transform:none;padding-inline:.5rem;max-inline-size:100%;overflow-wrap:anywhere;
+ font-size:.875rem;text-decoration:underline;text-underline-offset:.2em
+}
+.auth-panel .button,.auth-panel .chip,.account-top .button,.seller-shell .seller-actions .seller-btn{font-size:.9375rem}
+.seller-shell .seller-welcome p,.account-hub .account-card p{font-size:1rem}

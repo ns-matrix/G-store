@@ -14,15 +14,15 @@ input,button{font:inherit;font-size:16px;min-width:0;width:100%;padding:12px 14p
 label{font-weight:600}input{font-weight:400}.parcel-id{padding:14px 20px}summary{cursor:pointer;color:var(--brand)}summary span{display:block;font:600 clamp(13px,3vw,16px)/1.6 monospace;overflow-wrap:anywhere;user-select:all}summary small{margin-top:5px;text-decoration:underline}details form{border:none;padding:0;margin-bottom:0}
 .journey-hero{text-align:center;background:var(--brand);color:var(--on-brand);overflow-wrap:anywhere}.journey-hero small{color:var(--on-brand)}.journey-hero strong{font-weight:500}
 .journey-bar{display:flex;list-style:none;margin:26px 0;padding:0}.journey-bar li{position:relative;text-align:center;flex:1;font-size:clamp(10px,2.5vw,13px);color:var(--text-secondary)}.journey-bar li:before{content:"";position:absolute;top:14px;height:2px;background:var(--border);left:0;right:0;z-index:-1}.journey-bar li:first-child:before{inset-inline-start:50%}.journey-bar li:last-child:before{inset-inline-end:50%}.journey-bar span{display:grid;place-items:center;margin:0 auto 7px;border:1px solid var(--border);border-radius:50%;width:30px;height:30px;background:var(--background)}.journey-bar .done span,.journey-bar .now span{color:var(--on-brand);background:var(--brand)}.journey-bar .now span{outline:3px solid var(--brand)}.journey-history{list-style:none;padding:0;margin:0}.journey-history li{border-top:1px solid var(--border);padding:12px 0 0;margin-top:12px}.journey-history b{font-weight:600}#message{text-align:center;color:var(--brand)}[hidden]{display:none!important}
-main{overflow-wrap:anywhere}main>h1{margin-inline:21px}label,input,summary{text-align:start;min-inline-size:0;max-inline-size:100%}.journey-hero :is(h1,h2){text-align:center}
+main{overflow-wrap:anywhere}main>h1{margin-inline:21px;font-size:clamp(1.875rem,1.5rem + 2vw,2.5rem)}h2{font-size:1.625rem}h3{font-size:1.25rem}button{white-space:normal;overflow-wrap:anywhere}label,input,summary{text-align:start;min-inline-size:0;max-inline-size:100%}.journey-hero :is(h1,h2){text-align:center}
 </style>
 </head>
 <body><main><div class="brand"><img src="/assets/brand/g-store-mark-v2.webp" alt="">G-store</div>
-<h1>Track your gift</h1>
+<h1>Track your order</h1>
 <details open class="parcel-id"><summary hidden>Tracking ID<span></span><small>Track another parcel</small></summary>
 <form id="cloud-parcel" method="post" action="/tracking">
-<label>Tracking ID or order number<input name="tracking" maxlength="40" required placeholder="From your confirmation email" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-<label hidden id="verify">Checkout email<input name="email" type="email" maxlength="254" autocomplete="email"><small>Short GT order numbers need the matching email.</small></label>
-<button>Track parcel</button><small>No login needed. Use the tracking ID on your receipt or parcel.</small></form>
+<label>Tracking ID or order number<input name="tracking" maxlength="40" required placeholder="See confirmation email" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+<label hidden id="verify">Checkout email<input name="email" type="email" maxlength="254" autocomplete="email"><small>For short GT numbers, use your checkout email.</small></label>
+<button>Track order</button><small>Find the tracking ID on your receipt or parcel. No sign-in required.</small></form>
 </details><p id="message" role="status"></p><div id="parcel-result" aria-live="polite"></div>
 </main><script src="/cloud-config.js"></script><script src="/customer-commerce.js"></script><script src="/tracking.js"></script></body></html>
