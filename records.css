@@ -40,3 +40,6 @@ body #toast{width:max-content;max-width:min(92vw,440px);font-size:14px;line-heig
  .record-summary{grid-template-columns:100%;gap:10px}
  body.seller-admin-mode #toast{bottom:calc(16px + env(safe-area-inset-bottom))}
 }
+
+.account-card,.account-top,.record-summary,.edit-record>summary{text-align:start}
+.account-top>*,.record-actions>*,.account-grid>*{min-inline-size:0;max-inline-size:100%}

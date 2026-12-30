@@ -55,7 +55,7 @@
 .builder-product-list .build-item{min-height:90px;background:linear-gradient(135deg,#fff,#fff9f4);border:1px solid #efded5;padding:9px}
 .builder-product-list .build-item.selected{background:#fff0f1;border:2px solid var(--rose)}
 .builder-product-list .product-cutout{width:64px;height:68px;object-fit:contain;border-radius:0;filter:drop-shadow(0 7px 4px #795c4b22);flex:none}
-.builder-product-list .build-item svg{margin-left:auto;width:18px;height:18px;color:var(--rose)}
+.builder-product-list .build-item svg{margin-inline-start:auto;width:18px;height:18px;color:var(--rose)}
 .builder-product-list .build-name{flex:1}
 .fallback-package{width:80%;height:72%;position:relative;transform:rotateX(8deg) rotateZ(-3deg);transform-style:preserve-3d;max-width:385px}
 .fallback-box-base{width:100%;height:78%;position:absolute;bottom:0;background:var(--box-color);border:9px solid var(--box-color);border-bottom-width:20px;border-radius:11px;box-shadow:0 15px 0 #83634d,0 25px 30px #80644d47;transform:rotateX(26deg);transform-origin:bottom center;overflow:visible}

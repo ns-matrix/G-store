@@ -42,8 +42,11 @@ figcaption{margin-top:7px;font-size:14px}
 footer{border-top:var(--rule);padding:24px 0;flex-wrap:wrap;font-size:14px}
 @media(max-width:720px){
  header{flex-direction:column;gap:6px;padding:13px 0 4px}header img{width:142px}header nav{font-size:13px;gap:2px 13px;justify-content:center}
- .intro{position:relative;padding:22px 18px}.intro img{position:absolute;right:15px;bottom:12px;width:64px;border-radius:50%}
+ .intro{position:relative;padding:22px 18px}.intro img{position:absolute;inset-inline-end:15px;bottom:12px;width:64px;border-radius:50%}
  .intro p{margin-bottom:24px}.intro .btn{max-width:calc(100% - 64px);font-size:14px;padding:14px}
  .columns{grid-template-columns:100%;gap:24px;margin:26px 0}.tasks a{padding:12px;font-size:15px}
 }
 @media(max-width:390px){header nav{font-size:12px;gap:9px}.tasks a{font-size:14px;padding:10px}.tasks a:after{content:''}}
+
+.intro>*,.tasks>*,form input{min-inline-size:0;max-inline-size:100%}
+main,form input{text-align:start}
