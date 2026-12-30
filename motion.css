@@ -1,6 +1,6 @@
 /* Original HeartCraft editorial layout and seven motion techniques. */
 :root{--motion-ease:cubic-bezier(.22,.75,.15,1);--motion-ink:var(--brand);--motion-paper:var(--surface-warm)}
-.cinematic-hero{width:min(94%,1410px);margin:14px auto 0;border-radius:5px;min-height:clamp(470px,43vw,650px);grid-template-columns:.92fr 1.08fr;background:var(--surface-subtle)}
+.cinematic-hero{width:min(94%,1410px);margin:14px auto 0;border-radius:var(--radius-control);min-height:clamp(470px,43vw,650px);grid-template-columns:.92fr 1.08fr;background:var(--surface-subtle)}
 .cinematic-hero .hero-copy{padding:clamp(30px,5.6vw,87px) 7% clamp(30px,5.6vw,87px) 10%;max-width:none}
 .cinematic-hero h1{font-size:clamp(53px,6.5vw,108px);line-height:.96;letter-spacing:-.073em;margin:25px 0 24px}
 .hero-line{display:block;overflow:hidden;padding-bottom:.075em}
@@ -13,13 +13,13 @@
 .hero-film video{display:block;width:100%;height:100%;object-fit:cover;object-position:center;background:var(--border)}
 .hero-film.hero-visual:after{background:linear-gradient(0deg,#2f101d55,transparent 26%);pointer-events:none;z-index:1}
 .film-controls{z-index:2;position:relative;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--on-brand);font-size:11px;text-shadow:0 1px 8px #2f101d80;background:linear-gradient(transparent,rgba(41,35,33,.88))}
-.film-controls button{font:600 12px var(--sans);color:var(--brand);background:var(--surface);border:1px solid var(--surface);padding:9px 15px;border-radius:999px;white-space:nowrap;text-shadow:none;min-height:40px}
+.film-controls button{font:600 12px var(--sans);color:var(--brand);background:var(--surface);border:1px solid var(--surface);padding:9px 15px;border-radius:var(--radius-pill);white-space:nowrap;text-shadow:none;min-height:40px}
 .film-controls button:hover{background:var(--surface)}
 .cinematic-hero .button{min-height:52px}
 .cinematic-hero .hero-cta .secondary{background:transparent;border-color:var(--brand);color:var(--brand)}
 .cinematic-hero .hero-cta .secondary:hover{background:var(--surface-warm)}
 .cinematic-hero .hero-cta .button{padding-inline:20px}
-.category-card.motion-category{aspect-ratio:1/1.14;background:var(--surface-subtle);border:1px solid var(--border);border-radius:5px;display:flex;flex-direction:column;justify-content:flex-end}
+.category-card.motion-category{aspect-ratio:1/1.14;background:var(--surface-subtle);border:1px solid var(--border);border-radius:var(--radius-control);display:flex;flex-direction:column;justify-content:flex-end}
 .category-card.motion-category:after{display:none}
 .category-card.motion-category .category-stage{position:absolute;inset:0 0 21%;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 37%,#fff9ef,transparent 66%),#f2e2d7;overflow:hidden}
 .category-card.motion-category .category-stage:after{content:"";position:absolute;bottom:10%;left:22%;right:22%;height:12%;border-radius:50%;background:#6e3b2520;filter:blur(7px)}
@@ -28,7 +28,7 @@
 .category-card.motion-category .cat-body{background:var(--surface-warm);position:relative;color:var(--brand);padding:18px 16px;align-items:center;min-height:21%}
 .category-card.motion-category .cat-body h3{color:var(--brand);font-size:clamp(19px,2.1vw,29px);line-height:1.03;letter-spacing:-.04em}
 .category-card.motion-category .cat-body svg{width:19px;height:19px}
-.product-card{border-radius:8px}
+.product-card{border-radius:var(--radius-control)}
 .product-card .product-image{overflow:hidden}
 .product-card .product-image .product-cutout{transition:transform .55s var(--motion-ease),filter .55s var(--motion-ease)}
 .product-card:hover .product-image .product-cutout{transform:scale(1.06);filter:drop-shadow(0 14px 10px #562c3537)}
@@ -48,7 +48,7 @@
 .hc-counter-percent{font:500 clamp(15px,2vw,26px) var(--sans);margin-left:6px;opacity:.75}
 .hc-intro-progress{width:clamp(110px,17vw,220px);height:1px;background:#fff4;margin-top:12px}
 .hc-intro-progress i{height:1px;background:var(--blush);display:block;width:0}
-.hc-intro-skip{position:absolute;right:clamp(22px,5vw,75px);bottom:clamp(26px,5vw,75px);font:600 13px var(--sans);color:var(--on-brand);background:transparent;border:1px solid var(--on-brand);border-radius:999px;padding:11px 17px;min-height:44px;transition:opacity .18s}
+.hc-intro-skip{position:absolute;right:clamp(22px,5vw,75px);bottom:clamp(26px,5vw,75px);font:600 13px var(--sans);color:var(--on-brand);background:transparent;border:1px solid var(--on-brand);border-radius:var(--radius-pill);padding:11px 17px;min-height:44px;transition:opacity .18s}
 .hc-intro-skip:hover{background:#fff2}
 .hc-intro-skip span{padding-inline-start:7px}
 .hc-intro[data-leaving="true"]{pointer-events:none}
@@ -79,7 +79,7 @@ body:not(.hc-intro-active) .hc-page-enter .hero-line>span{animation-play-state:r
 @keyframes hc-heading{from{opacity:.4;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes hc-zoom{from{transform:scale(.965);opacity:.5}to{transform:none;opacity:1}}
 @media(max-width:1100px){.cinematic-hero{min-height:500px}.cinematic-hero .hero-copy{padding:46px 7%}.cinematic-hero h1{font-size:clamp(48px,7vw,76px)}}
-@media(max-width:760px){.cinematic-hero{grid-template-columns:1fr;min-height:0;width:92%;margin-top:10px;border-radius:5px}.cinematic-hero .hero-copy{padding:30px 7% 26px}.cinematic-hero h1{font-size:clamp(52px,11vw,76px);margin:17px 0 15px}.cinematic-hero .hero-copy p{font-size:15px;margin-bottom:19px}.cinematic-hero .hero-visual{aspect-ratio:1.14;min-height:0;max-height:420px}.cinematic-hero .hero-cta .button{font-size:13px;padding:11px 15px;min-height:46px}.film-controls{padding:14px 13px}.film-controls span{font-size:10px}.category-card.motion-category .cat-body{padding:11px 9px;min-height:25%}.category-card.motion-category .category-stage{inset:0 0 25%}.category-card.motion-category .cat-body h3{font-size:20px}.category-card.motion-category .cat-body svg{width:15px}.hc-intro-center{width:88vw}.hc-letter-grid{font-size:8vw}}
+@media(max-width:760px){.cinematic-hero{grid-template-columns:1fr;min-height:0;width:92%;margin-top:10px;border-radius:var(--radius-control)}.cinematic-hero .hero-copy{padding:30px 7% 26px}.cinematic-hero h1{font-size:clamp(52px,11vw,76px);margin:17px 0 15px}.cinematic-hero .hero-copy p{font-size:15px;margin-bottom:19px}.cinematic-hero .hero-visual{aspect-ratio:1.14;min-height:0;max-height:420px}.cinematic-hero .hero-cta .button{font-size:13px;padding:11px 15px;min-height:46px}.film-controls{padding:14px 13px}.film-controls span{font-size:10px}.category-card.motion-category .cat-body{padding:11px 9px;min-height:25%}.category-card.motion-category .category-stage{inset:0 0 25%}.category-card.motion-category .cat-body h3{font-size:20px}.category-card.motion-category .cat-body svg{width:15px}.hc-intro-center{width:88vw}.hc-letter-grid{font-size:8vw}}
 @media(prefers-reduced-motion:reduce){.hc-intro,.motion-replay{display:none}.hc-page-enter .hero-line>span,.hc-page-enter .hero-film-mask,.hc-reveal :is(.product-image,.category-stage),.hc-heading-reveal,.hc-zoom-enter{animation:none!important;transform:none!important;clip-path:none!important}.hc-intro-active{overflow:auto}}
 @media print{.hc-intro,.film-controls,.motion-replay{display:none!important}}
 /* The campaign banner uses local real-product cutouts, never a remote stock placeholder. */

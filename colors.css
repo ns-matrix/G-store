@@ -1,5 +1,13 @@
 /* Shared by the shop, seller studio, information pages and parcel tracker. */
 :root {
+  /* Controls, grouped surfaces and featured content. */
+  --radius-control: 0.5rem;
+  --radius-panel: 0.75rem;
+  --radius-feature: 1rem;
+  --radius-pill: 999px;
+  --elevation-rest: none;
+  --elevation-raised: 0 3px 12px #29232112;
+  --elevation-overlay: 0 12px 32px #29232124;
   --background: #faf5eb;
   --surface: #fff;
   --surface-warm: #fffdf9;
