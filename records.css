@@ -97,12 +97,6 @@ body #toast{width:max-content;max-width:min(92vw,440px);font-size:14px;line-heig
 }
 .empty h1{font-size:var(--page-size)}
 .builder-banner>div,.builder-banner p{min-inline-size:0;overflow-wrap:anywhere}
-.auth-panel .password-field{display:flex;flex-wrap:wrap;gap:.375rem;align-items:center}
-.auth-panel .password-field input{flex:1 1 9rem;min-inline-size:0;padding-inline: .75rem}
-.auth-panel .password-field .password-toggle{
- position:static;transform:none;padding-inline:.5rem;max-inline-size:100%;overflow-wrap:anywhere;
- font-size:.875rem;text-decoration:underline;text-underline-offset:.2em
-}
 .auth-panel .button,.auth-panel .chip,.account-top .button,.seller-shell .seller-actions .seller-btn{font-size:.9375rem}
 .seller-shell .seller-welcome p,.account-hub .account-card p{font-size:1rem}
 
@@ -236,4 +230,33 @@ button[data-pending]::before{
 @media(prefers-reduced-motion:reduce){
  :where(button,.button,nav a,summary,[role=button],input,label),button[data-pending]::before{
  transition:none!important;animation:none!important;translate:none!important}
+}
+
+.auth-panel .password-field{display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
+.auth-panel .password-field input{grid-area:1/1;width:100%;min-inline-size:0;min-height:48px;padding-inline:.75rem 54px}
+.auth-panel .password-field .password-toggle{
+ grid-area:1/1;justify-self:end;position:relative;inset:auto;transform:none;
+ display:grid;place-items:center;width:44px;height:44px;min-width:44px;
+ margin-inline-end:3px;padding:0;background:transparent;border:0;color:var(--brand)
+}
+.password-toggle .eye-slash{stroke-dasharray:26;stroke-dashoffset:26}
+.password-toggle[aria-pressed=true] .eye-slash{stroke-dashoffset:0}
+.identity-card .record-actions{display:grid;grid-template-columns:3fr 2fr;gap:8px;padding-top:16px}
+.identity-card .record-actions button{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ padding:10px 6px;border-radius:var(--radius-control);background:var(--surface-subtle);
+ border:1px solid transparent;line-height:1.4
+}
+.identity-card .record-actions button:hover:enabled{background:var(--background);border-color:var(--brand)}
+.identity-card .record-actions button:disabled{
+ background:var(--surface-subtle)!important;border-color:transparent!important;
+ color:var(--brand)!important;opacity:.65!important
+}
+.identity-card .record-actions button[data-pending]{opacity:1!important}
+.identity-card .record-actions svg,.identity-card .record-actions button::before{flex-shrink:0;margin:0}
+@media(max-width:520px){.identity-card .record-actions{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){
+ .password-toggle .eye-slash{transition:stroke-dashoffset .18s ease}
+ .password-toggle svg,.identity-card .record-actions button{transition:scale .15s,background-color .16s,opacity .16s}
+ .password-toggle:active svg,.identity-card .record-actions button:active:enabled{scale:.96}
 }

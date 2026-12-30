@@ -58,7 +58,6 @@
   background:var(--disabled-surface) !important;
   color:var(--disabled-text) !important;
   border-color:var(--border-control) !important;
-  border-style:dashed;
   opacity:1 !important;
   cursor:not-allowed;
 }
