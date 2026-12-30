@@ -101,6 +101,58 @@
     const [rows,conf]=await Promise.all([api('gstore_products?select=*&status=eq.published&verified=eq.true&order=updated_at.desc'),api('gstore_settings?select=*&id=eq.1')]);if(conf?.length!==1)throw Error('Store settings unavailable.');settings=conf[0];
     return mapRows(rows);
   }
+  let stopNotices=()=>{};
+  function startNotices(bar,rows){
+    stopNotices();
+    if(!bar||!window.CloudStore.live||!settings.requests_open||settings.delivery_configured===false)return;
+    const slides=[{text:bar.textContent}];
+    for(const [key,label] of Object.entries({featured:'Spotlight',offer:'Offer',latest:'New arrivals',trending:'Trending',sale:'Sale'})){
+      const n=settings.store_notices?.[key];
+      if(!n?.text||n.sku&&!rows.some(p=>p.sku===n.sku&&p.stock>0))continue;
+      slides.push({text:label+' · '+n.text,url:n.sku?link('product',{sku:n.sku}):link('shop')});
+    }
+    if(slides.length===1)return;
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    let index=0,timer,paused=motion.matches,hover=false;
+    const track=document.createElement('div');
+    track.className='notice-track';
+    const controls=document.createElement('div');controls.className='notice-controls';
+    const buttons=['Previous announcement','Pause announcements','Next announcement'].map((name,i)=>{
+      const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',name);
+      b.textContent=['‹','Ⅱ','›'][i];controls.append(b);return b;
+    });
+    const items=slides.map(({text,url})=>{
+      const el=document.createElement(url?'a':'span');el.textContent=text;
+      if(url)el.href=url;
+      track.append(el);return el;
+    });
+    function show(delta){
+      index=(index+delta+items.length)%items.length;
+      items.forEach((el,i)=>{el.classList.toggle('is-current',i===index);el.inert=i!==index});
+    }
+    function schedule(){
+      clearInterval(timer);
+      if(!paused&&(!hover||buttons[1]===document.activeElement)&&(!bar.contains(document.activeElement)||buttons[1]===document.activeElement)&&!document.hidden)timer=setInterval(()=>show(1),6000);
+    }
+    function pause(value){
+      paused=value;buttons[1].textContent=value?'▶':'Ⅱ';
+      buttons[1].setAttribute('aria-label',value?'Play announcements':'Pause announcements');
+      track.setAttribute('aria-live',paused?'polite':'off');schedule();
+    }
+    buttons[0].onclick=()=>{pause(true);show(-1)};
+    buttons[2].onclick=()=>{pause(true);show(1)};
+    buttons[1].onclick=()=>pause(!paused);
+    bar.replaceChildren(track,controls);bar.classList.add('notice-bar');
+    bar.onmouseenter=()=>{hover=true;schedule()};bar.onmouseleave=()=>{hover=false;schedule()};
+    bar.onfocusin=schedule;bar.onfocusout=()=>queueMicrotask(schedule);
+    document.addEventListener('visibilitychange',schedule);
+    show(0);pause(paused);
+    stopNotices=()=>{
+      clearInterval(timer);document.removeEventListener('visibilitychange',schedule);
+      bar.onmouseenter=bar.onmouseleave=bar.onfocusin=bar.onfocusout=null;
+      bar.classList.remove('notice-bar');stopNotices=()=>{};
+    };
+  }
   function setCatalog(rows){
     // A durable server flag retires samples on the first verified publication.
     const old=read('liveCatalog',null);
@@ -124,9 +176,10 @@
       ADDONS.splice(0,ADDONS.length);coupons=[];
     } else if(!ADDONS.length) ADDONS.push({id:'card',name:'Greeting card',price:99,stock:80},{id:'lights',name:'LED fairy lights',price:149,stock:30},{id:'chocolates',name:'Extra chocolates',price:249,stock:40});
     const ann=document.querySelector('.announcement');if(ann)ann.textContent=window.CloudStore.live?(settings.requests_open?(settings.delivery_configured===false?'Delivery setup pending':'Delivery in Mumbai Suburban'):'Preview only · Ordering opens after launch'):'Sample gifts · No real orders or payments';
+    startNotices(ann,rows);
     const bottom=document.querySelector('.footbottom');if(bottom)bottom.lastElementChild.textContent=window.CloudStore.live?'Prices and delivery confirmed before payment.':'Preview only. Product photographs and prices are illustrative.';
   }
-  async function reloadCatalog(renderNow=true){try{const rows=await getCatalog();ready=true;error='';setCatalog(rows)}catch(e){error=e.message;ready=false;settings.requests_open=false;if(!catalog.some(p=>p.cloud)){window.CloudStore.live=true;catalog=[];settings.requests_open=false;}const ann=document.querySelector('.announcement');if(ann)ann.textContent='Collection temporarily unavailable · Please try again shortly'}if(renderNow)render()}
+  async function reloadCatalog(renderNow=true){try{const rows=await getCatalog();ready=true;error='';setCatalog(rows)}catch(e){error=e.message;ready=false;settings.requests_open=false;if(!catalog.some(p=>p.cloud)){window.CloudStore.live=true;catalog=[];settings.requests_open=false;}stopNotices();const ann=document.querySelector('.announcement');if(ann)ann.textContent='Collection temporarily unavailable · Please try again shortly'}if(renderNow)render()}
   async function getUser(){if(!session){currentUser=null;customerAccount=null;return;}try{currentUser=await response(await fetch(base+'/auth/v1/user',{headers:{apikey:key,Authorization:'Bearer '+await token()},cache:'no-store'}))}catch(e){if(isInvalidSession(e)){clearAuthState();throw Error('Your session expired. Sign in again.')}throw e}}
   async function loadAccount(){await getUser();if(!currentUser?.id||admin){customerAccount=null;return}const a=await api('gstore_customer_accounts?select=display_name,email,verified_at,created_at,marketing_opt_in,marketing_updated_at,delivery_pin,delivery_recipient,delivery_phone,delivery_address,delivery_city,delivery_state,delivery_lat,delivery_lng&user_id=eq.'+encodeURIComponent(currentUser.id),{auth:true});customerAccount=a?.[0]||null;}
   async function checkAdmin(){

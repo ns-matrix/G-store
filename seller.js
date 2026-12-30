@@ -431,7 +431,20 @@
   return '<dl class="record-summary">'+values.map(([k,v])=>'<div><dt>'+E(k)+'</dt><dd>'+E(v||'Not set')+'</dd></div>').join('')+'</dl><details class="edit-record"><summary>'+label+'</summary>';
  }
  const cancelEdit='<button class="seller-btn secondary" type="button" data-cloud="cancel-edit">Cancel</button>';
- function settings(){const p=ctx.settings;return '<div class="seller-welcome"><div><h1>Settings</h1><p>Update business details, billing and order availability.</p></div></div>'+panel('Seller billing profile',recordSummary('Edit billing profile',[['Seller',seller.seller_name||'G-store'],['Address',seller.address],['Contact',seller.contact],['UPI ID',seller.upi_id]])+'<form data-seller-form="profile" class="seller-form">'+label('Seller / business display name',input('seller_name',seller.seller_name||'G-store','required maxlength="150"'))+label('Business address',textarea('address',seller.address,'required minlength="5" maxlength="500" rows="3"'))+label('Business contact',input('contact',seller.contact,'required minlength="3" maxlength="200"'))+label('Merchant UPI ID for confirmed orders',input('upi_id',seller.upi_id||'','maxlength="100" autocomplete="off" placeholder="Leave blank to disable payment links"'))+'<button class="seller-btn primary">Save billing profile</button>'+cancelEdit+'</form></details><p class="seller-footnote">This information appears on newly issued order bills and receipts; existing documents are unchanged. GST-compliant tax invoicing is not configured.</p>')+
+ const noticeLabels={featured:'Spotlight',offer:'Offer',latest:'New arrivals',trending:'Trending',sale:'Sale'};
+ function noticesEditor(){
+  const saved=ctx.settings.store_notices||{};
+  const available=ctx.products.filter(p=>p.verified&&p.status==='published'&&Number(p.stock)>0);
+  const entries=Object.entries(noticeLabels);
+  const rows=entries.map(([key,title])=>{
+   const n=saved[key]||{},missing=n.sku&&!available.some(p=>p.sku===n.sku);
+   return '<fieldset><legend>'+title+'</legend>'+label('Message',input('text_'+key,n.text||'','maxlength="80" placeholder="Leave blank to hide"'))+
+    label('Link to','<select name="sku_'+key+'">'+opt2('','All gifts',n.sku)+(missing?opt2(n.sku,'Unavailable · choose a replacement',n.sku):'')+available.map(p=>opt2(p.sku,p.name,n.sku)).join('')+'</select>')+'</fieldset>';
+  }).join('');
+  return panel('Announcement bar',recordSummary('Edit announcements',entries.map(([k,title])=>[title,saved[k]?.text?(saved[k].text+(saved[k].sku&&!available.some(p=>p.sku===saved[k].sku)?' (hidden · unavailable)':'')):'Hidden']))+
+   '<form class="seller-form notice-editor" data-seller-form="notices"><p>Messages rotate with delivery information every 6 seconds. Clear a message to hide it. Set prices in Catalog before advertising a sale. These messages do not change prices.</p>'+rows+'<div class="seller-actions"><button type="submit" class="seller-btn primary">Save announcements</button>'+cancelEdit+'</div></form></details>');
+ }
+ function settings(){const p=ctx.settings;return '<div class="seller-welcome"><div><h1>Settings</h1><p>Update announcements, billing and order availability.</p></div></div>'+noticesEditor()+panel('Seller billing profile',recordSummary('Edit billing profile',[['Seller',seller.seller_name||'G-store'],['Address',seller.address],['Contact',seller.contact],['UPI ID',seller.upi_id]])+'<form data-seller-form="profile" class="seller-form">'+label('Seller / business display name',input('seller_name',seller.seller_name||'G-store','required maxlength="150"'))+label('Business address',textarea('address',seller.address,'required minlength="5" maxlength="500" rows="3"'))+label('Business contact',input('contact',seller.contact,'required minlength="3" maxlength="200"'))+label('Merchant UPI ID for confirmed orders',input('upi_id',seller.upi_id||'','maxlength="100" autocomplete="off" placeholder="Leave blank to disable payment links"'))+'<button class="seller-btn primary">Save billing profile</button>'+cancelEdit+'</form></details><p class="seller-footnote">This information appears on newly issued order bills and receipts; existing documents are unchanged. GST-compliant tax invoicing is not configured.</p>')+
   panel('Public storefront',recordSummary('Edit store details',[['Business',p.public_name],['Support hours',p.public_hours],['WhatsApp',p.public_support],['Email',p.public_email],['Public address',p.public_address],['Planned domain',p.public_domain],['Returns',p.return_days?p.return_days+' days':''],['Order requests',p.requests_open?'Open':'Paused'],['Return instructions',p.return_terms],['Delivery',p.delivery_terms]])+'<form id="cloud-settings" class="seller-form"><h3>Customer care and returns</h3><p>These details appear on the public help and policy pages. The billing profile is separate.</p><div class="seller-form-grid">'+
  label('Business name',input('public_name',ctx.settings.public_name,'required minlength="2" maxlength="80"'))+
  label('Support and grievance email',input('public_email',ctx.settings.public_email,'type="email" required maxlength="150"'))+
@@ -456,6 +469,15 @@
  function estimate(){const f=document.querySelector('[data-seller-form=sale]');if(!f)return;let amount=0;f.querySelectorAll('.seller-order-line').forEach(l=>{const p=ctx.products.find(p=>p.sku===l.querySelector('[data-line-sku]').value);amount+=(p?.price||0)*(Number(l.querySelector('[data-line-qty]').value)||0)});amount+=Number(f.elements.shipping.value)||0;amount-=Number(f.elements.discount.value)||0;f.querySelector('[data-seller-order-estimate]').textContent=currency(Math.max(0,amount))}
  function formSubmission(e){const f=e.target;if(!f.matches('[data-seller-form]')||!ctx)return;e.preventDefault();e.stopImmediatePropagation();const d=Object.fromEntries(new FormData(f));if(busy)return;localNotice='';const mutate=task=>performMutation(task,e.submitter||f.querySelector('button[type=submit],button:not([type])'));mutate(async()=>{
   switch(f.dataset.sellerForm){
+   case 'notices':{
+    const notices={};
+    for(const k of Object.keys(noticeLabels)){
+     const text=d['text_'+k].trim();
+     if(text)notices[k]={text,sku:d['sku_'+k]};
+    }
+    await rpc('gstore_save_notices',{p_notices:notices});
+    localNotice='Announcements saved.';break;
+   }
    case 'parcel-note':{
     await rpc('gstore_parcel_message',{p_sale:f.dataset.id,p_note:deliveryWindow(d),p_eta:d.eta||null});
     localNotice='Tracking message published.';
