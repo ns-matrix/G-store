@@ -2,7 +2,7 @@
 // No service role, no auth/session data, no customer information.
 const fs=require('node:fs'), path=require('node:path');
 const cfg=require('../cloud-config.js');
-const {CATALOG,PACKAGES}=require('../catalog.js');
+const {CATALOG,PACKAGES,publicListings}=require('../catalog.js');
 const base=cfg.origin.replace(/\/$/,'');
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const XML=escape;
@@ -16,19 +16,19 @@ const verification=()=>[['google-site-verification',process.env.GOOGLE_SITE_VERI
 async function catalog(profileOnly=false){
  if(!cfg.key)return {rows:[],settings:{},ok:false};
  const get=async p=>{const r=await fetch(cfg.url+'/rest/v1/'+p,{headers:{apikey:cfg.key},signal:AbortSignal.timeout(4500),cache:'no-store'});if(!r.ok)throw Error('Catalog unavailable');return r.json()};
- try{const [rows,setting]=await Promise.all([profileOnly?[]:get('gstore_products?select=*&status=eq.published&verified=eq.true&order=updated_at.desc'),get('gstore_settings?select=*&id=eq.1')]);if(setting?.length!==1)throw Error('Store settings unavailable');return {rows:rows.filter(p=>p.verified&&p.status==='published').map(p=>({...p,cloud:true})),settings:setting[0]||{},ok:true}}catch{return {rows:[],settings:{},ok:false}}
+ try{const [rows,setting]=await Promise.all([profileOnly?[]:get('gstore_products?select=*&status=eq.published&verified=eq.true&order=updated_at.desc'),get('gstore_settings?select=*&id=eq.1')]);if(setting?.length!==1)throw Error('Store settings unavailable');return {rows:publicListings(rows.filter(p=>p?.verified&&p.status==='published')),settings:setting[0]||{},ok:true}}catch{return {rows:[],settings:{},ok:false}}
 }
 function makeSitemap(rows){return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[...Object.keys(info.pages).map(p=>({p})),...Object.keys(staticPages).filter(p=>p!=="/bulk").map(p=>({p})),...rows.filter(seo.eligible).map(p=>({p:href(p),date:p.updated_at?.slice(0,10)}))].map(({p,date})=>'<url><loc>'+XML(base+p)+'</loc>'+(date?'<lastmod>'+XML(date)+'</lastmod>':'')+'</url>').join('')+'</urlset>'}
 const jsonScript=o=>JSON.stringify(o).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
 function pageHTML(route,rows,settings,ok,query={}){
  if(Object.hasOwn(info.pages,route))return {status:ok?200:503,noindex:!ok,template:info.render(route,settings,base)};
- const live=rows.length>0||settings.sample_mode===false;
+ const live=rows.length>0||settings.sample_mode!==true;
  const list=rows.length?rows:(ok&&!live?CATALOG:[]);
  let status=200, noindex=false, page, body='', schema=null, socialImage=base+'/assets/brand/g-store-social-v2.webp?v=hyphen';
  const product=route.startsWith('/gifts/')?list.find(p=>href(p)===route):null;
  if(product){
   const p=product, real=!!p.cloud; noindex=!seo.eligible(p);page={title:p.seo_title||p.name+' | G-store',description:p.seo_description||p.description,heading:p.name,text:p.description};socialImage=image(p)||socialImage;
-  body='<p>'+escape(p.description)+'</p><img src="'+escape(image(p))+'" width="520" alt="'+escape(p.name)+'"><p>'+escape(real?'Verified catalog price':'Illustrative sample price')+': ₹'+escape(real?p.price:Math.min(...p.variants.map(v=>v.price)))+'</p><h2>What’s inside</h2><ul>'+p.contents.map(c=>'<li>'+escape(c)+'</li>').join('')+'</ul><a href="/shop">Explore all gifts</a>';
+  body='<p>'+escape(p.description)+'</p>'+(image(p)?'<img src="'+escape(image(p))+'" width="520" alt="'+escape(p.name)+'">':'<p>Product photo unavailable.</p>')+'<p>'+escape(real?'Verified catalog price':'Illustrative sample price')+': ₹'+escape(real?p.price:Math.min(...p.variants.map(v=>v.price)))+'</p>'+(p.contents.length?'<h2>What’s inside</h2><ul>'+p.contents.map(c=>'<li>'+escape(c)+'</li>').join('')+'</ul>':'')+'<a href="/shop">Explore all gifts</a>';
   schema=seo.schema(route,p,settings,base,p.cloud?p.images.map(asset).filter(Boolean):[]);
  }else if(Object.hasOwn(staticPages,route)){
   noindex=route==='/bulk';
@@ -44,7 +44,7 @@ function pageHTML(route,rows,settings,ok,query={}){
   body+=seo.answers(route,PACKAGES);
   schema=seo.schema(route,null,settings,base);
  }else if(route.startsWith('/gifts/')){status=ok?404:503;noindex=true;page={heading:'Gift not found',title:'Gift not found | G-store',description:'Explore G-store’s gift collection.',text:'This gift may not be available.'};body='<a href="/shop">Explore all gifts</a>'}
- else{noindex=true;const names={'/account':'My account','/admin':'Secure administration','/cart':'Shopping bag','/checkout':'Order request','/track':'Your requests','/wishlist':'Wishlist','/credits':'Gift gallery','/payment':'Payment preview','/complete':'Order preview'};page={title:(names[route]||'Page not found')+' | G-store',description:'G-store store.',heading:names[route]||'Page not found',text:'Open G-store to continue.'};if(!names[route])status=404;body='<p>'+escape(page.text)+'</p>'}
+ else{noindex=true;const names={'/account':'My account','/admin':'Secure administration','/cart':'Shopping bag','/checkout':'Order request','/track':'Your requests','/wishlist':'Wishlist','/credits':'Gift gallery','/payment':'Payment preview','/complete':'Order preview'};page={title:(names[route]||'Page not found')+' | G-store',description:'G-store gifts and order services.',heading:names[route]||'Page not found',text:'Open G-store to continue.'};if(!names[route])status=404;body='<p>'+escape(page.text)+'</p>'}
  if(route==='/shop'&&!ok)status=503;
  if(route==='/shop'&&Object.keys(query).some(k=>seo.filters.includes(k)))noindex=true;
  const canonical=base+route, title=escape(page.title),description=escape(page.description), robots=noindex?'noindex,nofollow':'index,follow';

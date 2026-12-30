@@ -49,19 +49,31 @@
     const r=await fetch(base+'/storage/v1/object/authenticated/gstore-captures/'+urlPath(path),{headers:{apikey:key,Authorization:'Bearer '+await token()},cache:'no-store'});
     if(!r.ok)throw Error('Private capture could not be read');return r.blob();
   }
-  const mapRows=rows=>(rows||[]).map(p=>({...p,cloud:true,photo:asset(p.images[0]),images:p.images.map(asset).filter(Boolean),spin:p.spin_paths.map(asset).filter(Boolean),model:asset(p.model_path),variants:[{sku:p.sku,name:'Standard',price:p.price,stock:p.stock,perishable:p.perishable}]}));
+  const mapRows=rows=>publicListings(rows).map(p=>({...p,cloud:true,photo:p.images.map(asset).find(Boolean)||null,images:p.images.map(asset).filter(Boolean),spin:p.spin_paths.map(asset).filter(Boolean),model:asset(p.model_path),variants:[{sku:p.sku,name:'Standard',price:p.price,stock:p.stock,perishable:p.perishable}]}));
   async function getCatalog(){
     const [rows,conf]=await Promise.all([api('gstore_products?select=*&status=eq.published&verified=eq.true&order=updated_at.desc'),api('gstore_settings?select=*&id=eq.1')]);if(conf?.length!==1)throw Error('Store settings unavailable.');settings=conf[0];
     return mapRows(rows);
   }
   function setCatalog(rows){
     // A durable server flag retires samples on the first verified publication.
-    const old=read('liveCatalog',false);
-    window.CloudStore.live=rows.length>0||settings.sample_mode===false;save('liveCatalog',window.CloudStore.live);
-    catalog=window.CloudStore.live?rows:CATALOG.slice();
-    if(old!==window.CloudStore.live){cart=[];wish=[];save('wishlist',wish);coupon='';builder.items=[];selection={variant:'',addons:[],image:0,mode:'auto'};persistCart();save('coupon','')}
+    const old=read('liveCatalog',null);
+    window.CloudStore.live=rows.length>0||settings.sample_mode!==true;
+    catalog=window.CloudStore.live?rows:clone(CATALOG);
+    const scope=window.CloudStore.live?'live.':'sample.';
+    if(basketScope!==scope){
+      // Copy legacy choices only into the matching mode. Leave original keys intact.
+      basketScope='';
+      for(const key of ['cart','wishlist','coupon']){
+        const legacy=read(key,null);
+        if(old===window.CloudStore.live&&legacy!==null&&read(scope+key,null)===null)
+          save(scope+key,legacy);
+      }
+      basketScope=scope;
+      cart=read('cart',[]);wish=read('wishlist',[]);coupon=read('coupon','');
+      builder.items=[];selection={variant:'',addons:[],image:0,mode:'auto'};
+    }
     if(window.CloudStore.live){
-      cart=cart.filter(l=>l.type==='builder'?l.items.every(s=>variant(s)):!!variant(l.sku));builder.items=builder.items.filter(s=>variant(s));persistCart();
+      cart=cart.filter(l=>l.type==='builder'?l.items.every(s=>variant(s)):!!variant(l.sku));builder.items=builder.items.filter(s=>variant(s));updateCounts();
       ADDONS.splice(0,ADDONS.length);coupons=[];
     } else if(!ADDONS.length) ADDONS.push({id:'card',name:'Greeting card',price:99,stock:80},{id:'lights',name:'LED fairy lights',price:149,stock:30},{id:'chocolates',name:'Extra chocolates',price:249,stock:40});
     const ann=document.querySelector('.announcement');if(ann)ann.textContent=window.CloudStore.live?(settings.requests_open?(settings.delivery_configured===false?'Delivery setup pending':'Delivery in Mumbai Suburban'):'Preview only · Ordering opens after launch'):'Sample gifts · No real orders or payments';
@@ -111,7 +123,7 @@
       '<form id="cloud-profile" class="form-stack"><label>Full name<input name="name" autocomplete="name" required maxlength="120" value="'+esc(a.display_name||'')+'"></label><h3>Delivery address</h3>'+window.GStoreCommerce.fields(a)+'<div class="record-actions"><button class="button" type="submit">Save details</button>'+cancel+'</div></form>'):'';
     const preferences=verified?edit('Edit preferences','<form id="cloud-email-prefs"><label class="mail-choice"><input type="checkbox" name="marketing" '+(a.marketing_opt_in?'checked':'')+'>Send me offers and gift ideas</label><div class="record-actions"><button class="button" type="submit">Save preferences</button>'+cancel+'</div></form>',parse().q?.get('email')==='preferences'):'';
     return '<div class="wrap account-hub"><header class="account-top"><h1>My account</h1><a class="button" href="#track">Track my orders '+GStoreIcon('arrow')+'</a></header>'+status()+
-      '<div class="account-grid"><section class="account-card identity-card"><span class="account-avatar" aria-hidden="true">'+esc(Array.from(name.trim())[0]?.toUpperCase()||'G')+'</span><div><h2>'+esc(name)+'</h2><p>'+esc(email)+'</p>'+(verified?'<span class="verified-mark">'+GStoreIcon('verified')+' Email verified</span>':admin?'<a class="button" href="#admin">Seller studio</a>':'<p>Confirm your email, then refresh your account.</p>')+'</div><div class="record-actions"><button data-cloud="account-refresh">Refresh account</button><button data-cloud="signout">Sign out</button></div></section>'+
+      '<div class="account-grid"><section class="account-card identity-card"><span class="account-avatar" aria-hidden="true">'+(a.display_name?.trim()?esc(Array.from(a.display_name.trim())[0].toUpperCase()):GStoreIcon('user'))+'</span><div><h2>'+esc(name)+'</h2><p>'+esc(email)+'</p>'+(verified?'<span class="verified-mark">'+GStoreIcon('verified')+' Email verified</span>':admin?'<a class="button" href="#admin">Seller studio</a>':'<p>Confirm your email, then refresh your account.</p>')+'</div><div class="record-actions"><button data-cloud="account-refresh">Refresh account</button><button data-cloud="signout">Sign out</button></div></section>'+
       (verified?'<div class="account-sections"><section class="account-card"><h2>Profile &amp; delivery</h2><p><strong>'+esc(a.delivery_recipient||name)+'</strong></p><p>'+esc(a.delivery_phone||'')+'</p><p>'+(address||'Add your delivery address to autofill checkout.')+'</p>'+(a.delivery_lat!=null&&a.delivery_lng!=null?'<small>Map pin saved</small>':'')+profile+'</section>'+
       '<section class="account-card"><h2>Email preferences</h2><p>Offers and gift ideas · <strong>'+(a.marketing_opt_in?'Subscribed':'Off')+'</strong></p><p>You’ll still receive order and account emails.</p>'+preferences+'</section></div>':'')+'</div></div>';
   }
@@ -530,7 +542,7 @@
       if(!node.isConnected)return;
       const c=window.GStoreCommerce;
       node.innerHTML=c.reviewHTML(r)+c.productReviewBox(sku,x);
-      const title=node.parentElement.querySelector('summary');if(title&&!r.error)title.textContent='Customer reviews ('+Number(r.count||0)+')';
+      const title=node.parentElement.querySelector('summary');if(title&&r&&!r.error&&Number.isSafeInteger(r.count)&&r.count>=0)title.textContent='Customer reviews ('+r.count+')';
     });
   });
   async function directMail(sale,direct){

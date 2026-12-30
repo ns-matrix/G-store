@@ -1,6 +1,6 @@
 /* Photo studio UI, local model storage, and graceful non-WebGL preview. */
 const cutoutSrc = id => window.HC_CUTOUTS?.[String(id)] || imgSrc(id, 900);
-const cutoutImg = (p,alt,load='lazy')=>`<img class="product-cutout" src="${esc(cutoutSrc(p))}" alt="${esc(alt)}" loading="${load}" decoding="async">`;
+const cutoutImg = (p,alt,load='lazy')=>giftPhoto(cutoutSrc(p),alt,load,'product-cutout');
 const studioPhoto = p=>p.images?.[0]??p.photo;
 function studioButton(action,label,symbol,extra=''){return `<button type="button" class="studio-control ${extra}" data-studio-action="${action}" aria-label="${esc(label)}" title="${esc(label)}">${symbol?icon(symbol):esc(label)}</button>`}
 function studioControls(kind){return `<div class="studio-controls"><div class="studio-views">${studioButton('front','Front','')}${studioButton('angle','3/4','')}${kind==='hamper'?studioButton('top','Top',''):studioButton('back','Back','','studio-back').replace('type="button"','type="button" disabled') }</div><div class="studio-tools">${studioButton('zoomout','Zoom out','minus')}${studioButton('zoomin','Zoom in','plus')}${studioButton('reset','Reset view','', 'studio-reset')}</div></div>`}

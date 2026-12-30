@@ -165,3 +165,13 @@ svg.gs-icon{width:20px;height:20px;flex:none;vertical-align:middle;pointer-event
  .line-item:has(.quantity){display:grid;grid-template-columns:75px minmax(0,1fr)}
  .line-item .line-end{grid-column:2;grid-template-columns:1fr auto;align-items:center;text-align:start}
 }
+
+/* Missing photos retain the item link, name and purchase controls. */
+.missing-photo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;align-self:center;position:relative;z-index:1;color:var(--text-secondary);text-align:center;font:600 .875rem/1.35 var(--sans);overflow-wrap:anywhere}
+.missing-photo svg.gs-icon{width:24px;height:24px}
+.product-image:has(.missing-photo) .cutout-platform{display:none}
+.gallery-main>.missing-photo,.spin-object>.missing-photo{height:100%}
+:is(.line-photo,.build-item,.seller-product-cell,.thumb,.photo-studio-thumb) .missing-photo{width:44px;height:44px;flex:none;margin:auto}
+:is(.line-photo,.build-item,.seller-product-cell,.thumb,.photo-studio-thumb) .missing-photo span{display:none}
+.product-body,.product-body h3,.seller-product-cell>div,.seller-stat strong,.line-info,.customer-review{min-inline-size:0;overflow-wrap:anywhere}
+.product-bottom{flex-wrap:wrap;gap:6px}

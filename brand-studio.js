@@ -6,7 +6,7 @@
  const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=v=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(Number(v)||0);
  const orderNo=o=>o.example?'GT-EXAMPLE':'GT-'+String(o.order_no).padStart(6,'0');
- const example={id:'brand-example',example:true,order_no:0,status:'delivered',payment:'paid',total:999,customer_snapshot:{name:'Guest'},items:[{name:'Example gift',qty:1,line_total:999}]};
+ const example={id:'brand-example',example:true,order_no:0,status:'delivered',payment:'paid',total:899,customer_snapshot:{name:'Mira Kulkarni (demo)'},items:[{name:'Chocolate Bark Gift Box',qty:1,line_total:899}]};
  const logo=(kind='g-store-logo-full.png')=>KIT+kind;
  const assets=[
   ['Primary logo','Full colour · transparent PNG','g-store-logo-full.png','g-store-logo-full.png'],

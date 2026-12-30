@@ -4,7 +4,7 @@
 'use strict';
 const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(Number(v)||0);
-const date=v=>v?new Date(v).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}):'';
+const date=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'}):'';
 const orderNo=n=>'GT-'+String(n).padStart(6,'0');
 const pretty=s=>String(s||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 function paymentName(s){return s==='cod'?'Cash on delivery':s==='upi_manual'?'Direct UPI':s==='razorpay'?'Online · Razorpay':'Seller recorded'}
@@ -62,8 +62,11 @@ function deliveryResult(r){
 function reviewHTML(r){
  if(!r)return '<p class="muted">Loading verified reviews…</p>';
  if(r.error)return '<p class="muted">Couldn’t load reviews. Try again later.</p>';
+ if(!Number.isSafeInteger(r.count)||r.count<0||r.count>0&&(!Array.isArray(r.reviews)||!r.reviews.length||r.reviews.length>r.count||
+   !(Number(r.average)>=1&&Number(r.average)<=5)||r.reviews.some(v=>!Number.isInteger(v?.rating)||v.rating<1||v.rating>5)))
+   return '<p role="status">Review details unavailable. Try again later.</p>';
  if(!r.count)return '<p>No verified customer reviews yet.</p>';
- return '<div class="review-score"><strong>'+E(r.average)+' / 5</strong><span class="review-stars" aria-hidden="true">'+('★'.repeat(Math.round(r.average))+'☆'.repeat(5-Math.round(r.average)))+'</span><small>'+E(r.count)+' verified reviews</small></div>'+r.reviews.map(v=>'<article class="customer-review"><div><span class="review-stars" aria-label="'+E(v.rating)+' out of 5">'+('★'.repeat(v.rating)+'☆'.repeat(5-v.rating))+'</span><span class="review-verified">Verified purchase</span><small>'+E(date(v.date))+'</small></div><p>'+E(v.text)+'</p></article>').join('');
+ return '<div class="review-score"><strong>'+E(r.average)+' / 5</strong><span class="review-stars" aria-hidden="true">'+('★'.repeat(Math.round(r.average))+'☆'.repeat(5-Math.round(r.average)))+'</span><small>'+E(r.count)+(r.count===1?' verified review':' verified reviews')+'</small></div>'+r.reviews.map(v=>'<article class="customer-review"><div><span class="review-stars" aria-label="'+E(v.rating)+' out of 5">'+('★'.repeat(v.rating)+'☆'.repeat(5-v.rating))+'</span><span class="review-verified">Verified purchase</span><small>'+E(date(v.date))+'</small></div><p>'+E(v.text)+'</p></article>').join('');
 }
 function upiPaymentHTML(o){
  const shipping=o.auto_checkout&&o.payment_method==='cod'&&o.status==='awaiting_payment';
