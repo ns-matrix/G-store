@@ -8,8 +8,8 @@ module.exports=async (req,res)=>{
  if(req.method!=='POST'||typeof ticket!=='string'||!/^[a-f0-9]{64}$/.test(ticket))return res.status(403).end();
  const secret=process.env.GSTORE_WORKER_KEY;
  if(!secret)return res.status(503).end();
- const rpc=async(action,data={})=>{
-  const r=await fetch(config.url+'/rest/v1/rpc/gstore_payment_worker',{method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},signal:AbortSignal.timeout(6000),redirect:'error',
+ const rpc=async(action,data={},flow=false)=>{
+  const r=await fetch(config.url+'/rest/v1/rpc/'+(flow?'gstore_flow_worker':'gstore_payment_worker'),{method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},signal:AbortSignal.timeout(6000),redirect:'error',
    body:JSON.stringify({p_key:secret,p_ticket:ticket,p_action:action,p_data:data})});
   if(!r.ok)throw Error('Unavailable');
   return r.json();
@@ -41,6 +41,19 @@ module.exports=async (req,res)=>{
    await sendJob(smtp,user,job);
    await rpc('sent',{id:job.id,lease:job.lease});
   }
+  if(Date.now()-started<24000){
+   const job=await rpc('claim',{},true).catch(()=>null);
+   if(job){
+    const d=require('../brand-studio').draft(job.order,job.kind);
+    let ok=false;
+    try{
+     if(d&&/^[^@\s<>,;]+@[^@\s<>,;]+$/.test(d.recipient)){
+      const receipt=await smtp.sendMail({from:{name:'G-store',address:user},to:{address:d.recipient,name:''},subject:d.subject,text:d.plain,html:d.html});
+      ok=!!receipt.accepted.length;
+     }
+    }finally{await rpc('finish',{id:job.id,ok,subject:d?.subject,body:d?.html},true)}
+   }
+  }
   // Always service payment receipts first. Bulk delivery errors stay separate.
   if(queue.campaigns){
    for(let i=0;i<4&&Date.now()-started<30000;i++){
@@ -55,3 +68,4 @@ module.exports=async (req,res)=>{
  }catch{state=state==='ready'?'mail_unavailable':'connection_failed'}
  return done(state);
 };
+

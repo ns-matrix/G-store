@@ -199,10 +199,36 @@
   const status=()=>'<p class="cloud-message" role="status" aria-live="polite" '+(message?'':'hidden')+'>'+esc(message)+'</p>';
   const emailField=(login=false)=>'<label>Email address<input name="email" type="email" required maxlength="320" autocomplete="'+(login?'username':'email')+'" inputmode="email" autocapitalize="none" spellcheck="false" value="'+esc(authEmail)+'" placeholder="you@example.com"></label>';
   const passwordField=(name,label,mode)=>'<label>'+label+'<span class="password-field"><input name="'+name+'" type="password" required '+(mode==='new-password'?'minlength="8" maxlength="128" ':'')+'autocomplete="'+mode+'"><button type="button" class="password-toggle" data-cloud="toggle-password" aria-label="Show '+label.toLowerCase()+'" aria-pressed="false">'+GStoreIcon('eye')+'</button></span></label>';
+  let googleEnabled=false;
+  const googleKey='gstore.google.verifier';
+  const googleButton=()=>googleEnabled?'<button type="button" class="button secondary" data-cloud="google">Continue with Google</button>':'';
+  const base64url=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  async function googleStart(){
+    const verifier=base64url(crypto.getRandomValues(new Uint8Array(48)));
+    const challenge=base64url(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+    sessionStorage.setItem(googleKey,verifier);
+    const query=new URLSearchParams({provider:'google',redirect_to:cfg.origin+'/account?confirmed=1',code_challenge:challenge,code_challenge_method:'s256'});
+    location.assign(base+'/auth/v1/authorize?'+query);
+  }
+  async function googleReturn(){
+    const url=new URL(location.href),code=url.searchParams.get('code');
+    if(!code||url.pathname!=='/account'||session)return;
+    history.replaceState(null,'','/account');
+    try{
+      const code_verifier=sessionStorage.getItem(googleKey);
+      sessionStorage.removeItem(googleKey);
+      if(!code_verifier)throw Error();
+      const result=await authCall('token?grant_type=pkce',{auth_code:code,code_verifier});
+      if(!result.user?.email_confirmed_at||!result.user?.app_metadata?.providers?.includes('google')||!accept(result))throw Error();
+      const seller=await api('rpc/gstore_is_admin',{method:'POST',auth:true,data:{}});
+      if(seller!==false)throw Error();
+      message='Signed in.';
+    }catch{clearAuthState();message='Google sign-in did not finish. Try again or use an email code.'}
+  }
   const authHTML=(what,customer=false,standalone=false)=>{
     const canRegister=customer&&settings.customer_auth_ready;
     const tag=standalone?'h1':'h2';
-    const wrap=(title,desc,form,actions)=>'<div class="panel maxwidth form-stack auth-panel"><'+tag+'>'+esc(title)+'</'+tag+'>'+(desc?'<p>'+esc(desc)+'</p>':'')+form+status()+'<div class="auth-actions">'+actions+'</div></div>';
+    const wrap=(title,desc,form,actions)=>'<div class="panel maxwidth form-stack auth-panel"><'+tag+'>'+esc(title)+'</'+tag+'>'+(desc?'<p>'+esc(desc)+'</p>':'')+(canRegister&&['signin','signup'].includes(authMode)?googleButton():'')+form+status()+'<div class="auth-actions">'+actions+'</div></div>';
     const back='<button type="button" class="button secondary" data-cloud="auth-signin">Back to sign in</button>';
     if(canRegister&&authMode==='email-code')return wrap('Sign in by email','We’ll email a one-time code. New buyers get a free account.','<form id="cloud-code-send" class="form-stack">'+emailField()+'<button type="submit" class="button">Email me a code</button></form>',back);
     if(canRegister&&authMode==='verify-code')return wrap('Check your email','Enter the latest code sent to '+esc(authEmail)+' or open the verification link in your email.','<form id="cloud-code-verify" class="form-stack"><label>One-time email code<input name="code" type="text" required autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" autofocus></label><button class="button">Verify and sign in</button></form>','<div class="code-actions"><button type="button" data-cloud="auth-code">Change email</button><button type="button" data-cloud="resend-code">Resend code</button></div>'+back);
@@ -634,6 +660,12 @@
       break;
     case 'auth-code':if(settings.customer_auth_ready&&parse().page!=='admin'){authMode='email-code';message='';render()}break;
     case 'auth-signup':if(settings.customer_auth_ready){authMode='signup';message='';render()}break;
+    case 'google':{
+      if(!googleEnabled||session||b.disabled)break;
+      const finish=pendingAction(b,'Connecting…');
+      googleStart().catch(()=>{finish();toast('Could not start Google sign-in. Use an email code.')});
+      break;
+    }
     case 'auth-signin':recoveryToken=null;authMode='signin';message='';render();break;
     case 'auth-forgot':recoveryToken=null;authMode='forgot';message='';render();break;
     case 'unsubscribe':run(async()=>{if(!customerAccount?.verified_at||!currentUser?.id)throw Error('Sign in to a verified customer account.');await api('gstore_customer_accounts?user_id=eq.'+encodeURIComponent(currentUser.id),{auth:true,method:'PATCH',data:{marketing_opt_in:false}});await loadAccount();if(customerAccount?.marketing_opt_in!==false)throw Error('Could not verify your email preference. Refresh your account before retrying.');message='Unsubscribed from optional email updates.';});break;
@@ -667,18 +699,26 @@
       const title=node.parentElement.querySelector('summary');if(title&&r&&!r.error&&Number.isSafeInteger(r.count)&&r.count>=0)title.textContent='Customer reviews ('+r.count+')';
     });
   });
-  async function directMail(sale,direct){
-    if(!admin)throw Error('Seller access required.');
-    const r=await fetch('/api/order-mail',{method:'POST',cache:'no-store',redirect:'error',headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({sale,direct})});
-    if(!r.ok||(await r.json()).sent!==1)throw Error('Email not confirmed. Check the saved buyer email and Gmail delivery before retrying.');
-  }
-  window.CloudStore={directMail,dispatchPrint,checkDelivery,offer,async setRazorpay(active){if(!admin)throw Error('Seller required');return gateway(active?'enable':'disable')},deliveryResult(p,fresh){return deliveryCache.get(p+':'+!!fresh)||{ok:false,message:'Check delivery availability for this PIN.',dates:[]}},asset,isAsset,adminHTML,requestHTML,trackHTML,accountHTML,previewImage:processImage,selectProduct(sku){if(!admin)return;activeSku=sku;activeJob='';clearPreviews();message=''},async sendOrderMail(){
+  window.CloudStore={async studioMail(request){
+    if(!admin)throw Error('Seller sign-in required.');
+    const response=await fetch('/api/order-mail',{method:'POST',headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify(request),cache:'no-store'});
+    if(!response.ok)throw Error(request.preview?'Preview unavailable. Check order eligibility.':'Send unconfirmed. Check history and Gmail before retrying.');
+    return response.json();
+  },dispatchPrint,checkDelivery,offer,async setRazorpay(active){if(!admin)throw Error('Seller required');return gateway(active?'enable':'disable')},deliveryResult(p,fresh){return deliveryCache.get(p+':'+!!fresh)||{ok:false,message:'Check delivery availability for this PIN.',dates:[]}},asset,isAsset,adminHTML,requestHTML,trackHTML,accountHTML,previewImage:processImage,selectProduct(sku){if(!admin)return;activeSku=sku;activeJob='';clearPreviews();message=''},async sendOrderMail(){
       if(!admin)throw Error('Administrator access required');
       const r=await fetch('/api/order-mail',{method:'POST',headers:{Authorization:'Bearer '+await token()},cache:'no-store'});
       if(!r.ok)throw Error('Order saved. Email queued. Check Gmail settings or retry in Orders.');
       return r.json();
     },async sellerAPI(path,opts={}){if(!admin)throw Error('Administrator access required');return api(path,{...opts,auth:true})},async sellerRefresh(){if(!admin)throw Error('Administrator access required');await reloadAdmin();await reloadCatalog(false);},live:false,booted:false,get ready(){return ready},get unavailable(){return !ready&&!!error},get settings(){return settings},hydrate(){try{const raw=JSON.parse(document.getElementById('gstore-initial')?.textContent||'null');if(raw?.ok){settings=raw.settings||settings;setCatalog(mapRows(raw.rows));ready=true}else if(raw){window.CloudStore.live=true;catalog=[];error='Collection temporarily unavailable';}}catch{}},async boot(){
     if(window.CloudStore.booted)return;window.CloudStore.booted=true;const needRender=!ready||!!session||!!linkSession;if(!ready)await reloadCatalog(false);
+    if(!session&&!linkSession&&settings.customer_auth_ready){
+      await googleReturn();
+      if(!session)fetch(base+'/auth/v1/settings',{headers:{apikey:key}}).then(response).then(data=>{
+        googleEnabled=data.external?.google===true;
+        const form=document.querySelector('#cloud-signin,#cloud-signup');
+        if(googleEnabled&&form&&parse().page!=='admin'&&!document.querySelector('[data-cloud=google]'))form.insertAdjacentHTML('beforebegin',googleButton());
+      }).catch(()=>{});
+    }
     if(linkSession){
       const candidate=linkSession;linkSession=null;
       try{

@@ -29,9 +29,9 @@
   ['Brand guidelines','A4 · colours, types and approved marks','brand-guide.pdf']
  ];
  const tPending=o=>o.status==='awaiting_payment'||o.payment==='refunded'||o.shipping_refunded;
- const types=[['thanks','Thank-you after purchase'],['tracking','Tracking link & status'],['confirmed','Recorded order confirmation'],['shipped','Dispatch update'],['paid','Payment acknowledgement'],['delivered','Delivery thank-you']];
+ const types=[['custom','Order note'],['review','Review request'],['cancel','Cancellation confirmation'],['refund','Refund confirmation'],['thanks','Thank-you after purchase'],['tracking','Tracking link & status'],['confirmed','Recorded order confirmation'],['shipped','Dispatch update'],['paid','Payment acknowledgement'],['delivered','Delivery thank-you']];
  let orders=[],selected='',active=false;
- const eligible=(o,t)=>!!o&&o.status!=='cancelled'&&!tPending(o)&&((t==='tracking'&&!!o.parcel_code)||t==='thanks'||t==='confirmed'||(t==='shipped'&&['shipped','delivered'].includes(o.status))||(t==='delivered'&&o.status==='delivered')||(t==='paid'&&o.payment==='paid'));
+ const eligible=(o,t)=>t==='cancel'?o?.status==='cancelled':t==='refund'?o?.payment==='refunded':!!o&&o.status!=='cancelled'&&!tPending(o)&&(t==='custom'||(t==='review'&&o.status==='delivered')||(t==='tracking'&&!!o.parcel_code)||t==='thanks'||t==='confirmed'||(t==='shipped'&&['shipped','delivered'].includes(o.status))||(t==='delivered'&&o.status==='delivered')||(t==='paid'&&o.payment==='paid'));
  function option(value,label,selected=false){return '<option value="'+E(value)+'"'+(selected?' selected':'')+'>'+E(label)+'</option>'}
  function printCard(name='',message=''){
   const recipient=String(name).trim().slice(0,80),note=String(message).trim().slice(0,220);
@@ -41,7 +41,7 @@
   const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+E(subject)+'</title></head><body style="margin:0;background:#FAF5EB;color:#292321;font-family:Arial,sans-serif"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#FAF5EB"><tr><td align="center" style="padding:20px 10px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:white;border:1px solid #e6d8c7"><tr><td align="center" style="background:#782E42;padding:24px;color:#FAF5EB;border-bottom:3px solid #C5A46D"><img src="'+SITE+LOGO+'" alt="G-store ribbon G logo" width="72" height="72" style="display:block;margin:0 auto 12px;border-radius:7px"><div style="font:29px Georgia,serif;letter-spacing:3px">G-store</div><p style="margin:8px 0 0;font-size:12px">Make every gift a little more you.</p></td></tr><tr><td style="padding:28px"><h1 style="color:#782E42;font:normal 28px Georgia,serif;margin:0 0 18px">'+E(heading)+'</h1><p style="font-size:15px">Hi '+E(first)+',</p><p style="font-size:15px;line-height:1.7">'+E(copy).replace(/\n/g,'<br>')+'</p>'+(photo?'<img width="440" style="display:block;width:100%;max-width:440px;border-radius:10px" src="'+E(photo)+'" alt="">':'')+'<table role="presentation" width="100%" cellspacing="0" cellpadding="8" style="margin:22px 0;background:#FAF5EB;font-size:13px">'+rows.map(r=>'<tr><td style="border-bottom:1px solid #e6d8c7">'+E(r[0])+'</td><td align="right" style="border-bottom:1px solid #e6d8c7;word-break:break-word;font-weight:bold">'+E(r[1])+'</td></tr>').join('')+'</table>'+links.filter(([,url])=>[SITE+'/track',SITE+'/shop',SITE+'/gifts/'].some(prefix=>url.startsWith(prefix))).map(([text,url],i)=>'<a href="'+E(url)+'" style="display:inline-block;margin:0 8px 10px 0;padding:12px 16px;border-radius:6px;background:'+(i?'#FAF5EB;color:#782E42':'#782E42;color:white')+';font:bold 14px Arial,sans-serif;text-decoration:none">'+E(text)+'</a>').join('')+'<p style="margin:18px 0 0">With love,<br><strong style="color:#782E42">G-store</strong></p></td></tr><tr><td style="background:#FAF5EB;border-top:1px solid #e6d8c7;padding:20px 28px;color:#68534F;font-size:12px;line-height:1.7"><strong>Thoughtfully made. Beautifully gifted.</strong><p><a style="color:#782E42" href="'+SITE+'/">Visit G-store</a> &nbsp;·&nbsp; <a style="color:#782E42" href="'+SITE+'/policies">Privacy &amp; support</a> &nbsp;·&nbsp; <a href="'+E(unsubscribe||SITE+'/account?email=preferences')+'" style="color:#782E42">'+(unsubscribe?'Unsubscribe':'Email preferences / unsubscribe')+'</a></p><p>'+(unsubscribe?'You received this email because you signed up for G-store news and offers.':'This is an essential order message, not a promotion. Manage optional gift updates in your account.')+'</p></td></tr></table></td></tr></table></body></html>';
   return html;
  }
- const campaigns={launch:{title:'New arrival',subject:'Something new to unwrap',body:'Meet the latest addition to our gift collection. Take a closer look and make it yours.'},offer:{title:'Special offer',subject:'A little extra for your next gift',body:'Explore our latest offers and find something special for someone you love.'},news:{title:'Store news',subject:'A note from G-store',body:'Discover fresh ideas for birthdays, milestones and everyday surprises.'}};
+ const campaigns={trending:{title:'Trending gifts',subject:'Gifts to explore',body:'Explore our latest gift picks.'},launch:{title:'New arrival',subject:'Something new to unwrap',body:'Meet the latest addition to our gift collection. Take a closer look and make it yours.'},offer:{title:'Special offer',subject:'A little extra for your next gift',body:'Explore our latest offers and find something special for someone you love.'},news:{title:'Store news',subject:'A note from G-store',body:'Discover fresh ideas for birthdays, milestones and everyday surprises.'}};
  function campaignMessage(c){
   const t=campaigns[c.template],prod=c.product,link=prod?SITE+'/gifts/'+encodeURIComponent(prod.slug):SITE+'/shop';
   const unsubscribe=c.token?SITE+'/api/unsubscribe?token='+encodeURIComponent(c.token):SITE+'/account?email=preferences';
@@ -50,11 +50,19 @@
   const html=brandedHTML({subject:c.subject,first:'there',heading:t.title,copy:c.body,rows,photo,unsubscribe,links:[[prod?'View gift':'Shop gifts',link]]});
   return {subject:c.subject,html,text:[c.subject,c.body,...rows.map(x=>x.join(' · ')),link,'Unsubscribe '+unsubscribe].join('\n\n'),unsubscribe};
  }
- function draft(o,type){
+ function draft(o,type,note=''){
+  if(type==='request'){
+   const subject='We received your G-store request',copy='We’ll check your delivery details. View My orders for the latest status and any payment required.';
+   return {subject,recipient:o.customer_snapshot.email,plain:copy+' '+SITE+'/track',html:brandedHTML({subject,first:'there',heading:subject,copy,rows:[],links:[['My orders',SITE+'/track']]})};
+  }
   if(!eligible(o,type))return null;
   const first=String(o.customer_snapshot?.name||'there').trim().split(/\s+/)[0]||'there',number=orderNo(o);
   let subject,heading,copy,details=[];
   switch(type){
+   case 'review':subject=number+' — how was your gift?';heading='How was your gift?';copy='Share your experience in My orders to help other shoppers.';break;
+   case 'custom':subject=number+' — a note about your order';heading='A note from G-store';copy='Here is an update about your order.';break;
+   case 'cancel':subject=number+' — cancellation';heading='Order cancelled';copy='Your order has been cancelled. Contact us if you need help.';break;
+   case 'refund':subject=number+' — refund recorded';heading='Refund recorded';copy='We recorded a refund for this order. Your bank may take time to post it.';break;
    case 'confirmed':subject=number+' — your G-store order';heading='Your gift order is recorded';copy='Thank you for choosing G-store. We have recorded your order and will be in touch with the next steps.';details=[['Order',number],['Recorded total',money(o.total)]];break;
    case 'paid':subject=number+' — payment received';heading='Payment recorded';copy='We have recorded payment for your G-store order. Thank you for trusting us with your special gift.';details=[['Order',number],['Amount',money(o.total)]];if(o.payment_reference)details.push(['Payment reference',o.payment_reference]);break;
    case 'shipped':subject=number+' — your gift has been dispatched';heading='Your gift is on its way';copy='Your G-store order is marked as dispatched. We hope it makes someone’s day a little brighter.';details=[['Order',number]];if(o.shipping_reference)details.push(['Dispatch reference',o.shipping_reference]);break;
@@ -62,11 +70,13 @@
    default:subject='Thank you for choosing G-store — '+number;heading='Thank you for choosing G-store';copy='We are grateful to be part of your gifting moment. We hope your thoughtful gift brings a little more joy.';details=[['Order',number]];
   }
   const items=type==='confirmed'&&Array.isArray(o.items)?o.items.map(i=>[String(i.name||i.sku)+' × '+String(i.qty),money(i.line_total)]):[];
-  if(tPending(o))return null;
+  if(tPending(o)&&!['cancel','refund'].includes(type))return null;
+  if(type==='review')details.push(['Order',number]);
   if(type==='tracking'){subject=number+' — track your gift';heading='Your delivery update';copy=o.parcel_message||'Check the latest delivery progress with your private tracking link.';details=[['Order',number],['Status',String(o.delivery_stage&&o.status==='shipped'?o.delivery_stage:o.status).replaceAll('_',' ')]]}
+  if(note)copy+=' '+note;
   const rows=[...details,...items];
-  const links=[];
-  if(o.parcel_code&&o.status!=='awaiting_payment'){
+  const links=type==='review'?[['Review your order',SITE+'/track']]:[];
+  if(!['cancel','refund'].includes(type)&&o.parcel_code&&o.status!=='awaiting_payment'){
    const commerce=root.GStoreCommerce||require('./customer-commerce.js');
    rows.push(['Tracking ID',commerce.parcelId(o.parcel_code)]);
    links.push(['Track parcel',commerce.parcelLink(o.parcel_code)]);
@@ -111,10 +121,7 @@
    if(action==='print'){refreshCard();document.body.classList.add('brand-print-card');try{window.print()}finally{document.body.classList.remove('brand-print-card')}return}
    const d=current();if(!d||d.example)return;
    if(action==='send'){
-    if(!confirm('Send '+d.subject+' to '+d.recipient+'?'))return;
-    b.disabled=true;
-    try{await root.CloudStore.directMail(document.querySelector('#brand-email-order').value,document.querySelector('#brand-email-type').value);b.textContent='Sent'}
-    catch(e){notice(e.message);b.disabled=false}
+    root.EmailDesk.preview(document.querySelector('#brand-email-order').value,document.querySelector('#brand-email-type').value,b);
     return;
    }
    if(action==='html'){const url=URL.createObjectURL(new Blob([d.html],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='g-store-'+d.number.toLowerCase()+'-email.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notice('Email HTML prepared for download.');return}
