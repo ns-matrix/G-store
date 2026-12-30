@@ -1,0 +1,32 @@
+@media screen {
+  :root{--visible-height:100vh;--view-top:0px;--view-bottom:0px}
+  @supports(height:100dvh){:root{--visible-height:100dvh}}
+  dialog.pay-window[open]{
+    position:fixed;inset-block:var(--view-top) var(--view-bottom);
+    max-height:calc(var(--visible-height) - 24px);overflow-y:auto;scroll-padding-block:12px;
+    overscroll-behavior:contain;margin-block:auto
+  }
+  body .gift-choice{max-height:calc(var(--visible-height) - var(--dock,0px) - 32px);overflow-y:auto;overscroll-behavior:contain}
+  html[data-editing] .gift-choice:not(:focus-within){visibility:hidden}
+  html[data-keyboard]{scroll-padding-block:12px;--dock:0px}
+  html[data-keyboard] body{padding-bottom:calc(var(--view-bottom) + 12px)!important}
+  html[data-keyboard] body .pocket-nav,html[data-keyboard] body .store-connection{display:none}
+  html[data-keyboard] body #toast{bottom:calc(var(--view-bottom) + 8px)}
+  html[data-keyboard] .gift-choice{bottom:calc(var(--view-bottom) + 12px)}
+  html[data-keyboard] :is(.header,.seller-shell .seller-sidebar,.summary){position:static}
+  :is(form:focus-within,dialog[open]) textarea,textarea:focus{min-height:48px;box-sizing:border-box;max-height:max(3rem,calc(var(--field-space,100vh) - 32px));overflow-y:auto}
+}
+@media screen and (max-width:1024px),screen and (pointer:coarse){
+  body :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),textarea,select){font-size:max(16px,1rem)!important;min-inline-size:0}
+  :is(input,textarea,select,button){scroll-margin-block:10px}
+  #global-search{gap:6px;padding-inline:4%;flex-wrap:wrap}
+  #global-search #search-input{flex:1 1 7rem;width:0}
+  #global-search [data-icon=search]{display:none}
+  #global-search button{min-height:44px}
+  .seller-auth{min-height:100dvh}
+  .seller-search input[type=search]{min-inline-size:0}
+}
+@media screen and (max-height:480px){
+  body .header,.seller-shell .seller-sidebar,.summary{position:static}
+  html[data-editing] .seller-shell .seller-sidebar{height:auto}
+}

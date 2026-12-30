@@ -56,7 +56,7 @@ function render(route,s,base){
  const schema={'@context':'https://schema.org','@graph':[{'@type':route==='/about.html'?'AboutPage':route==='/support.html'?'ContactPage':route==='/credits'?'CollectionPage':'WebPage',name:title,url:canonical,description:desc,inLanguage:'en-IN',publisher:{'@type':'OnlineStore','@id':base+'/#store',name:s.public_name||'G-store',url:base+'/',areaServed:'Mumbai Suburban district, Maharashtra, India',email,telephone:'+'+number}},{'@type':'BreadcrumbList',itemListElement:['Home',label].map((name,i)=>({'@type':'ListItem',name,position:i+1,item:i?canonical:base+'/'}))}]};
  return `<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title} | G-store</title><meta name="description" content="${desc}"><link rel="canonical" href="${canonical}"><meta property="og:title" content="${title} | G-store"><meta property="og:description" content="${desc}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${base+image}"><meta property="og:type" content="website">
-<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/info.css"><script type="application/ld+json">${JSON.stringify(schema).replace(/</g,'\\u003c')}</script></head>
+<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/info.css"><script type="application/ld+json">${JSON.stringify(schema).replace(/</g,'\\u003c')}</script><link rel="stylesheet" href="/mobile-forms.css"><script defer src="/mobile-forms.js"></script></head>
 <body><header><a href="/"><img src="/assets/editorial/wordmark.webp" width="180" alt="G-store home"></a><nav><a href="/shop">Shop gifts</a><a href="/builder">Build a hamper</a><a href="/tracking">Track parcel</a><a href="/support.html">Support</a></nav></header>
 <main><div class="crumb"><a href="/">Home</a>　/　${label}</div>
 <div class="intro"><div><small>G-store　 /　 Mumbai Suburban</small><h1>${title}</h1><p>${desc}</p><a class="btn" href="${url}">${action}　→</a></div><img src="${image}" width="300" height="300" alt=""></div>
@@ -67,3 +67,4 @@ ${/^\d{10,15}$/.test(number)?`<a class="btn" href="https://wa.me/${number}">What
 <footer><strong>© 2026 G-store</strong><nav><a href="/gift-guide">Gift guide</a>${links(Object.keys(pages).filter(r=>r!==route))}</nav></footer></body></html>`;
 }
 module.exports={pages,render};
+
