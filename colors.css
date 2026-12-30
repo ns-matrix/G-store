@@ -1,0 +1,60 @@
+/* Shared by the shop, seller studio, information pages and parcel tracker. */
+:root {
+  --background: #faf5eb;
+  --surface: #fff;
+  --surface-warm: #fffdf9;
+  --surface-subtle: #f6f0e9;
+  --text-primary: #292321;
+  --text-secondary: #68534f;
+  --border: #e6d8c7; /* decorative rules only */
+  --border-control: #82695f;
+  --brand: #782e42;
+  --brand-hover: #562032;
+  --on-brand: #fff;
+  --brand-soft: #f5e5e6;
+  --blush: #e7c2c6;
+  --gold: #c5a46d;
+  --focus: #782e42;
+  --focus-gap: #fff;
+  --success: #205c40;
+  --success-surface: #e7f3ea;
+  --warning: #754509;
+  --warning-surface: #fff0dc;
+  --error: #98213c;
+  --error-surface: #fce9ed;
+  --info: #315782;
+  --info-surface: #e5edf9;
+  --disabled-surface: #eee7df;
+  --disabled-text: #64534e;
+  --wine: var(--brand);
+  --rose: var(--brand);
+  --cream: var(--background);
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --leaf: var(--success);
+}
+
+/* A white gap keeps the outer burgundy ring legible on inverse surfaces. */
+:where(a,button,input,textarea,select,summary,[tabindex]):focus-visible {
+  outline: 3px solid var(--focus) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 3px var(--focus-gap) !important;
+}
+:where(input,textarea)::placeholder {color:var(--text-secondary);opacity:1}
+:where(input[type=radio],input[type=checkbox]) {accent-color:var(--brand)}
+:is(input,textarea,select):is([aria-invalid=true],:user-invalid) {
+  border-color:var(--error) !important;
+  border-inline-start:4px solid var(--error) !important;
+}
+:is(button,input:not([type=radio],[type=checkbox]),select,textarea):disabled {
+  background:var(--disabled-surface) !important;
+  color:var(--disabled-text) !important;
+  border-color:var(--border-control) !important;
+  border-style:dashed;
+  opacity:1 !important;
+  cursor:not-allowed;
+}
+@media (forced-colors: active) {
+  :focus-visible {outline-color:Highlight !important}
+  :is(button,input:not([type=radio],[type=checkbox]),select,textarea):disabled {color:GrayText !important}
+}
