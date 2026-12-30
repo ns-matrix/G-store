@@ -305,3 +305,6 @@ button[data-pending]::before{
 .flow-steps select,#email-desk input{width:100%;min-width:0;min-height:44px;font:inherit}
 .flow-palette button{touch-action:none;position:relative;user-select:none}
 .flow-steps .target-slot{outline:2px solid var(--brand);outline-offset:2px}
+#email-desk .seller-btn[aria-pressed=true]{background:var(--brand);color:var(--on-brand);text-decoration:underline;text-underline-offset:4px}
+#email-desk .desk-row>div{min-width:0;max-width:100%}
+#email-desk [data-desk^="archive:"]{color:var(--error)}
