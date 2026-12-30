@@ -194,6 +194,11 @@
     ${held.length?'<p class="seller-notice">Excluded from search. Check verification and replace test copy in the catalog for '+held.map(p=>E(p.name)).join(', ')+'.</p>':''}
     <p>Verify the store URL in Google Search Console and Bing Webmaster Tools. Submit the sitemap and inspect the home page. Review indexing before comparing results.</p>
     <div class="seller-actions">${[['Google Search Console','https://search.google.com/search-console/'],['Bing Webmaster Tools','https://www.bing.com/webmasters/'],['Sitemap','/sitemap.xml'],['Google Trends India','https://trends.google.com/trends/explore?geo=IN']].map(([name,url])=>'<a class="seller-btn secondary small" target="_blank" rel="noopener noreferrer" href="'+url+'">'+name+'</a>').join('')}</div>
+    <h3>Daily gift trends</h3>
+    <p>Compare the past day in India. Check rising queries against local delivery and actual stock before planning a story.</p>
+    <div class="seller-actions"><a class="seller-btn secondary" target="_blank" rel="noopener noreferrer" href="https://trends.google.com/trends/explore?date=now%201-d&amp;geo=IN&amp;q=gift%20hamper%2Cbirthday%20hamper%2Canniversary%20gift">Compare gifting searches</a></div>
+    <h3>Published gift guides</h3>
+    <ul>${['/gift-guide',...Object.keys(GiftSEO.topics)].map(route=>'<li><a class="seller-text-btn" href="'+route+'" target="_blank" rel="noopener">'+E(GiftSEO.page(route).heading)+'</a></li>').join('')}</ul>
     <h3>Searches with growth potential</h3>
     <p>Export Performance → Search results from Search Console. Unzip the report and choose Queries.csv in English. Results stay in this tab and clear when you leave the panel.</p>
     <label class="seller-label">Search Console queries<input type="file" accept=".csv,text/csv" data-query-file></label>

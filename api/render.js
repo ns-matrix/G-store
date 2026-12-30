@@ -38,7 +38,7 @@ function pageHTML(route,rows,settings,ok,query={}){
    body='<p>'+escape(page.text)+'</p>'+(message?'<p>'+message+'</p>':'')+
     (published.length?'<ul>'+published.map(p=>'<li><a href="'+href(p)+'">'+escape(p.name)+'</a><p>'+escape(p.description)+'</p></li>').join('')+'</ul>':'')+
     '<a href="/builder">Build your own gift hamper</a>';
-  }else if(route==='/gift-guide')body=seo.guide;
+  }else if(seo.isGuide(route)){body=seo.article(route);socialImage=base+seo.cover;}
   else if(route==='/policies'&&live)body=seo.policy;
   else body='<p>'+escape(page.text)+'</p><a href="/shop">Explore gifts</a>';
   body+=seo.answers(route,PACKAGES);
@@ -47,11 +47,12 @@ function pageHTML(route,rows,settings,ok,query={}){
  else{noindex=true;const names={'/account':'My account','/admin':'Secure administration','/cart':'Shopping bag','/checkout':'Order request','/track':'Your requests','/wishlist':'Wishlist','/credits':'Gift gallery','/payment':'Payment preview','/complete':'Order preview'};page={title:(names[route]||'Page not found')+' | G-store',description:'G-store gifts and order services.',heading:names[route]||'Page not found',text:'Open G-store to continue.'};if(!names[route])status=404;body='<p>'+escape(page.text)+'</p>'}
  if(route==='/shop'&&!ok)status=503;
  if(route==='/shop'&&Object.keys(query).some(k=>seo.filters.includes(k)))noindex=true;
- const canonical=base+route, title=escape(page.title),description=escape(page.description), robots=noindex?'noindex,nofollow':'index,follow';
+ const canonical=base+route, title=escape(page.title),description=escape(page.description), robots=noindex?'noindex,nofollow':'index,follow,max-image-preview:large';
  let template=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  template=template.replace(/<title>.*?<\/title>/s,()=>'<title>'+title+'</title>').replace(/<meta name="description" content="[^"]*">/,()=>'<meta name="description" content="'+description+'">').replace(/<meta name="robots" content="[^"]*">/,()=>'<meta name="robots" content="'+robots+'">').replace(/<meta property="og:title" content="[^"]*">/,()=>'<meta property="og:title" content="'+title+'">').replace(/<meta property="og:description" content="[^"]*">/,()=>'<meta property="og:description" content="'+description+'">');
  template=template.replace(/<!--seo:start-->[\s\S]*?<!--seo:end-->/,()=> (route==='/'?verification()+'<link rel="preload" href="/assets/brand/g-store-banner.webp" as="image" imagesrcset="/assets/brand/g-store-banner-480.webp 480w, /assets/brand/g-store-banner-768.webp 768w, /assets/brand/g-store-banner.webp 1024w" imagesizes="(max-width: 760px) 92vw, (max-width: 1500px) 52vw, 770px" fetchpriority="high">':'')+'<link rel="canonical" href="'+escape(canonical)+'"><meta property="og:url" content="'+escape(canonical)+'"><meta property="og:image" content="'+escape(socialImage)+'">'+(schema?'<script type="application/ld+json">'+jsonScript(schema)+'</script>':'')+'');
  template=template.replace(/<main id="main" tabindex="-1">[\s\S]*?<\/main>/,()=>'<main id="main" tabindex="-1"><div class="wrap seo-initial"><h1>'+escape(page.heading)+'</h1>'+body+'</div></main><script id="gstore-initial" type="application/json">'+jsonScript({rows,settings,ok})+'</script>');
+ if(seo.isGuide(route))template=template.replace('<meta property="og:type" content="website">','<meta property="og:type" content="article"><meta data-guide property="og:image:width" content="1280"><meta data-guide property="og:image:height" content="720"><meta data-guide property="og:image:alt" content="'+escape(seo.coverAlt)+'">');
  // Links remain crawlable without JavaScript.
  template=template.replace(/href="#(home|shop|builder|story|policies|bulk|track|wishlist|cart|admin|account|credits)"/g,(_,p)=>'href="'+(p==='home'?'/':'/'+p)+'"');
  return {template,status,noindex};

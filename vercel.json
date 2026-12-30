@@ -38,6 +38,14 @@
       "destination": "/api/render?route=/"
     },
     {
+      "source": "/birthday-hamper-ideas",
+      "destination": "/api/render?route=/birthday-hamper-ideas"
+    },
+    {
+      "source": "/anniversary-hamper-ideas",
+      "destination": "/api/render?route=/anniversary-hamper-ideas"
+    },
+    {
       "source": "/gift-guide",
       "destination": "/api/render?route=/gift-guide"
     },

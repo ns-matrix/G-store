@@ -308,3 +308,7 @@ button[data-pending]::before{
 #email-desk .seller-btn[aria-pressed=true]{background:var(--brand);color:var(--on-brand);text-decoration:underline;text-underline-offset:4px}
 #email-desk .desk-row>div{min-width:0;max-width:100%}
 #email-desk [data-desk^="archive:"]{color:var(--error)}
+.guide-cover,.guide-links{max-width:930px;margin:0 auto 2rem}
+.guide-cover img{display:block;width:100%;height:auto;border-radius:var(--radius-panel)}
+.guide-cover figcaption{color:var(--text-secondary);font-size:.875rem;margin-block-start:.6rem}
+.guide-links a{display:inline-block;padding-block:.65rem;color:var(--brand);text-decoration:underline}

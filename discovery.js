@@ -7,8 +7,35 @@
   '/story':['Our Story | Personalised Gifting in Mumbai | G-store','Meet G-store, a gifting studio serving Mumbai Suburban district. Learn how to plan a thoughtful present and preview your own hamper.','Our story','G-store helps you put together a personal gift, from choosing the contents to checking delivery.'],
   '/policies':['Delivery, Order Requests & Privacy | G-store Mumbai','Learn how to check delivery by PIN, request an order, follow your gift and manage your device storage and email preferences with G-store.','Delivery, support & privacy','Check your PIN for Mumbai Suburban delivery. Track confirmed orders and bills through your account.'],
   '/bulk':['Corporate & Bulk Gifting | G-store','Bulk ordering is currently closed. Browse individual gifts and plan a hamper with G-store.','Corporate & bulk gifting','Bulk ordering is currently closed.'],
-  '/gift-guide':['How to Build a Gift Hamper in Mumbai | G-store Guide','Plan a birthday, anniversary or thank-you hamper. Choose a budget, pair gifts, write a note and check delivery in Mumbai Suburban district.','How to build a gift hamper','Choose a starting point for the person you have in mind.']
+  '/gift-guide':['How to Build a Gift Hamper in Mumbai | G-store','Plan a birthday, anniversary or thank-you hamper. Choose a budget, pair gifts, write a note and check delivery in Mumbai Suburban district.','How to build a gift hamper in Mumbai','Choose a starting point for the person you have in mind.']
  };
+ const topics={
+  '/birthday-hamper-ideas':{
+   title:'3 Birthday Hamper Ideas for Mumbai Deliveries',description:'Plan a birthday hamper for a tea lover, a desk companion or a friend across town. Pick a personal note and check the delivery PIN.',
+   body:`<p>Start with the part of their day you know best. Here are three combinations to plan around. These are styling ideas, so check the current collection before choosing items.</p>
+   <h2>1. The afternoon tea break</h2><p>Choose a cup they can keep at work and a small packet of their favourite tea. Slip a card inside the empty cup with a time for your next call. For someone who avoids caffeine, swap the tea for a familiar snack and check the ingredients.</p>
+   <h2>2. A desk reset</h2><p>Pair a pocket notebook with a pen that clips inside the cover. Write a birthday wish on a removable card so the first page is theirs. Measure the notebook before picking the box and allow room for protective wrapping.</p>
+   <h2>3. A birthday from across town</h2><p>If you are unsure about colours or dietary preferences, consider a gift card with a specific plan. Try “Pick something for our Sunday picnic. I’ll bring the sandwiches.” Confirm the recipient can accept a parcel before arranging delivery.</p>
+   <h2>Before choosing a delivery date</h2><p>Check the six-digit PIN and the estimated window for Mumbai Suburban. For a surprise, give the courier a reachable contact and confirm building access. Choose prepaid delivery if you want to avoid asking the recipient for cash.</p>`
+  },
+  '/anniversary-hamper-ideas':{
+   title:'Anniversary Hamper Ideas for Two',description:'Turn a shared memory into a personalised anniversary hamper with a keepsake, a treat and a plan for your next day together.',
+   body:`<p>A good place to start is a small detail you both remember. A particular café, a rainy train ride or a favourite Sunday breakfast can guide the entire box.</p>
+   <h2>Recreate a first date</h2><p>For a café date, choose a tea or coffee that recalls your order. Add a small print from that day, protected inside a firm envelope. Put the date on the outside and one detail only the two of you know inside.</p>
+   <h2>Give the next date</h2><p>Write two invitations for the same weekend. One could be a walk and a picnic, the other an indoor breakfast if it rains. Include a treat you can share either way. Check dietary preferences before choosing it.</p>
+   <h2>Pack it in the order they should open it</h2><p>Place heavier items at the bottom and separate anything fragile. Lay the invitation on top. Close the lid gently to check that the contents fit without pressing on the photograph or card.</p>
+   <h2>Plan a surprise in Mumbai</h2><p>Verify the delivery PIN and estimated dates before committing to an anniversary evening. If the window is too late, give the invitation in person and save the box for the date itself.</p>`
+  }
+ };
+ for(const [route,t] of Object.entries(topics))pages[route]=[t.title+' | G-store',t.description,t.title,t.description];
+ const isGuide=route=>route==='/gift-guide'||Object.hasOwn(topics,route);
+ const cover='/assets/guide/hamper.webp';
+ const coverAlt='Open hamper with a cup, tea and a note on ivory linen';
+ function article(route){
+  const photo=`<figure class="guide-cover"><img src="${cover}" srcset="/assets/guide/hamper-small.webp 640w, ${cover} 1280w" sizes="(max-width:960px) 92vw,930px" width="1280" height="720" fetchpriority="high" alt="${coverAlt}"><figcaption>Illustrative hamper · G-store gifting guides</figcaption></figure>`;
+  const links=['/gift-guide',...Object.keys(topics)].filter(r=>r!==route).map(r=>'<li><a href="'+r+'">'+page(r).heading+'</a></li>').join('');
+  return photo+(route==='/gift-guide'?guide:'<article class="gift-guide">'+topics[route].body+'<a class="button" href="/builder">Build a hamper</a></article>')+'<nav class="guide-links" aria-label="Related guides"><h2>More gift ideas</h2><ul>'+links+'<li><a href="/delivery.html">Check delivery availability</a></li></ul></nav>';
+ }
  const guide=`<article class="gift-guide">
  <p class="eyebrow">G-store studio · Mumbai</p>
  <h2>Choose a gift they’ll use</h2>
@@ -64,8 +91,8 @@
  const filters=['search','category','occasion','budget','ready','sort'];
  function schema(route,p,settings,base,images=[]){
   const url=base+route,context='https://schema.org';
-  if(route==='/')return {'@context':context,'@type':'WebSite',name:'G-store',url,description:page('/').description,publisher:{'@type':'OnlineStore','@id':base+'/#store',name:settings?.public_name||'G-store',url,logo:base+'/assets/brand/g-store-mail-v2.png',areaServed:'Mumbai Suburban, Maharashtra, India'}};
-  if(route==='/gift-guide')return {'@context':context,'@type':'Article',headline:page(route).heading,description:page(route).description,mainEntityOfPage:url,url,inLanguage:'en-IN',author:{'@type':'Organization',name:'G-store',url:base+'/story'}};
+  if(route==='/')return {'@context':context,'@type':'WebSite',name:'G-store',alternateName:['G Store','GStore'],url,description:page('/').description,publisher:{'@type':'OnlineStore','@id':base+'/#store',name:settings?.public_name||'G-store',alternateName:['G Store','GStore'],url,logo:base+'/assets/brand/g-store-mail-v2.png',areaServed:'Mumbai Suburban, Maharashtra, India'}};
+  if(isGuide(route))return {'@context':context,'@type':'Article',image:base+cover,publisher:{'@type':'Organization',name:'G-store',url:base+'/'},headline:page(route).heading,description:page(route).description,mainEntityOfPage:url,url,inLanguage:'en-IN',author:{'@type':'Organization',name:'G-store',url:base+'/story'}};
   if(['/shop','/builder','/story','/policies'].includes(route)){
    const meta=page(route);
    return {'@context':context,'@type':route==='/shop'?'CollectionPage':route==='/story'?'AboutPage':'WebPage',
@@ -78,6 +105,6 @@
   if(settings.requests_open&&Number(p.price)>0)item.offers={'@type':'Offer',price:p.price,priceCurrency:'INR',availability:Number(p.stock)>0?'https://schema.org/InStock':'https://schema.org/OutOfStock',url};
   return [item,{'@context':context,'@type':'BreadcrumbList',itemListElement:['Home','Shop gifts',p.name].map((name,i)=>({'@type':'ListItem',position:i+1,name,item:[base+'/',base+'/shop',url][i]}))}];
  }
- const api={pages,page,eligible,schema,guide,filters,answers,policy};
+ const api={topics,article,isGuide,cover,coverAlt,pages,page,eligible,schema,guide,filters,answers,policy};
  if(typeof module!=='undefined')module.exports=api;else root.GiftSEO=api;
 })(globalThis);
