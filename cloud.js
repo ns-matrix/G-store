@@ -111,45 +111,26 @@
       if(!n?.text||n.sku&&!rows.some(p=>p.sku===n.sku&&p.stock>0))continue;
       slides.push({text:label+' · '+n.text,url:n.sku?link('product',{sku:n.sku}):link('shop')});
     }
-    if(slides.length===1)return;
-    const motion=matchMedia('(prefers-reduced-motion: reduce)');
-    let index=0,timer,paused=motion.matches,hover=false;
-    const track=document.createElement('div');
-    track.className='notice-track';
-    const controls=document.createElement('div');controls.className='notice-controls';
-    const buttons=['Previous announcement','Pause announcements','Next announcement'].map((name,i)=>{
-      const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',name);
-      b.textContent=['‹','Ⅱ','›'][i];controls.append(b);return b;
+    const track=document.createElement('div'),group=document.createElement('div');
+    track.className='notice-track';group.className='notice-group';
+    for(const {text,url} of slides){
+      const item=document.createElement(url?'a':'span');
+      item.textContent=text;
+      if(url)item.href=url;
+      group.append(item);
+    }
+    const repeat=group.cloneNode(true);
+    repeat.setAttribute('aria-hidden','true');
+    repeat.querySelectorAll('a').forEach(a=>a.tabIndex=-1);
+    track.append(group,repeat);
+    bar.replaceChildren(track);bar.classList.add('notice-bar');
+    const observer=new ResizeObserver(()=>{
+      const width=group.getBoundingClientRect().width;
+      if(width)track.style.setProperty('--travel-time',width/38+'s');
     });
-    const items=slides.map(({text,url})=>{
-      const el=document.createElement(url?'a':'span');el.textContent=text;
-      if(url)el.href=url;
-      track.append(el);return el;
-    });
-    function show(delta){
-      index=(index+delta+items.length)%items.length;
-      items.forEach((el,i)=>{el.classList.toggle('is-current',i===index);el.inert=i!==index});
-    }
-    function schedule(){
-      clearInterval(timer);
-      if(!paused&&(!hover||buttons[1]===document.activeElement)&&(!bar.contains(document.activeElement)||buttons[1]===document.activeElement)&&!document.hidden)timer=setInterval(()=>show(1),6000);
-    }
-    function pause(value){
-      paused=value;buttons[1].textContent=value?'▶':'Ⅱ';
-      buttons[1].setAttribute('aria-label',value?'Play announcements':'Pause announcements');
-      track.setAttribute('aria-live',paused?'polite':'off');schedule();
-    }
-    buttons[0].onclick=()=>{pause(true);show(-1)};
-    buttons[2].onclick=()=>{pause(true);show(1)};
-    buttons[1].onclick=()=>pause(!paused);
-    bar.replaceChildren(track,controls);bar.classList.add('notice-bar');
-    bar.onmouseenter=()=>{hover=true;schedule()};bar.onmouseleave=()=>{hover=false;schedule()};
-    bar.onfocusin=schedule;bar.onfocusout=()=>queueMicrotask(schedule);
-    document.addEventListener('visibilitychange',schedule);
-    show(0);pause(paused);
+    observer.observe(group);
     stopNotices=()=>{
-      clearInterval(timer);document.removeEventListener('visibilitychange',schedule);
-      bar.onmouseenter=bar.onmouseleave=bar.onfocusin=bar.onfocusout=null;
+      observer.disconnect();
       bar.classList.remove('notice-bar');stopNotices=()=>{};
     };
   }
