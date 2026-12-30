@@ -39,7 +39,7 @@
    <button class="seller-btn primary" disabled>Review & send</button><span role="status"></span>
   </form></section>
   <section class="seller-panel"><h2>Live preview</h2><iframe id="news-preview" title="Campaign preview" sandbox="" referrerpolicy="no-referrer"></iframe></section></div>
-  <section class="seller-panel"><div class="seller-panel-head"><h2>Recent campaigns</h2><button class="seller-text-btn" data-news-refresh>Refresh</button></div><div id="news-history"></div></section></div>`;
+  <section class="seller-panel"><div class="seller-panel-head"><h2>Recent campaigns</h2><button class="seller-text-btn" data-news-refresh>Refresh</button></div><div id="news-status" role="status"></div><div id="news-history"></div></section></div>`;
  }
  async function rpc(p_action,p_data={}){
   return root.CloudStore.sellerAPI('rpc/gstore_campaign',{method:'POST',data:{p_action,p_data}});
@@ -106,20 +106,34 @@
   imp.onsubmit=async e=>{
    e.preventDefault();const emails=addresses(y.raw.value);
    if(!emails.length||emails.length>1000){feedback.textContent='Use 1–1000 valid email addresses at a time.';return}
-   const btn=imp.querySelector('button');btn.disabled=true;
+   const btn=imp.querySelector('button');if(btn.disabled)return;const finish=pendingAction(btn,'Importing…');feedback.textContent='';
    try{
     const r=await rpc('import',{emails,permission:y.permission.checked});
     feedback.textContent=r.added+' added · '+(emails.length-r.added)+' already saved or excluded.';
     imp.reset();scan();await load();x.audience.value='imported';edit();
-   }catch(err){feedback.textContent=err.message}finally{btn.disabled=false}
+   }catch(err){feedback.textContent=actionError(err)}finally{finish()}
   };
-  el('[data-news-refresh]').onclick=load;
-  el('#news-history').onclick=async e=>{
-   const id=e.target.dataset.stop;
-   if(e.target.dataset.retry&&confirm('Retry failed deliveries? Check Gmail first to avoid duplicates.')){await rpc('retry',{id:e.target.dataset.retry});await load()}
-   if(id&&confirm('Stop unsent emails? Messages already in progress can still arrive.')){
-    try{await rpc('cancel',{id});await load()}catch(err){msg.textContent=err.message}
-   }
+  let historyBusy=false;
+  async function campaignAction(button,action,id){
+   if(historyBusy)return;
+   historyBusy=true;
+   const finish=pendingAction(button,{retry:'Retrying…',cancel:'Stopping…',refresh:'Refreshing…'}[action]);
+   const status=el('#news-status');
+   status.textContent='';
+   try{
+    if(id)await rpc(action,{id});
+    status.textContent=id?(action==='retry'?'Retry requested.':'Stop requested.'):'';
+    await load();
+   }catch(err){status.textContent=actionError(err)}
+   finally{historyBusy=false;finish()}
+  }
+  el('[data-news-refresh]').onclick=e=>campaignAction(e.currentTarget,'refresh');
+  el('#news-history').onclick=e=>{
+   const button=e.target.closest('button');
+   if(!button||historyBusy)return;
+   const {stop,retry}=button.dataset;
+   if(retry&&confirm('Retry failed deliveries? Check Gmail first to avoid duplicates.'))campaignAction(button,'retry',retry);
+   if(stop&&confirm('Stop unsent emails? Messages already in progress can still arrive.'))campaignAction(button,'cancel',stop);
   };
   load();
  }

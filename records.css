@@ -216,3 +216,24 @@ svg.gs-icon{width:20px;height:20px;flex:none;vertical-align:middle;pointer-event
 .spin-object img[hidden],#seller-spin-photo[hidden]{display:none}
 .seller-capture-thumb .missing-photo{font-size:.75rem;gap:2px}
 .seller-auth-aside img,.bill-brand-logo{aspect-ratio:1;object-fit:contain}
+
+/* Interaction feedback across storefront and seller controls */
+#action-progress{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+:where(button,.button,[role=button],nav a,summary){
+ transition:background-color 160ms,color 160ms,border-color 160ms,translate 120ms;
+}
+:where(button:enabled,.button[href],nav a,summary,[role=button]:not([aria-disabled=true])):active{
+ translate:0 1px;filter:brightness(.9);
+}
+.chip[aria-pressed=true],nav a[aria-current=page]{text-decoration:underline;text-underline-offset:.24em}
+button[data-pending]:disabled{cursor:progress!important;opacity:1!important;overflow-wrap:anywhere}
+button[data-pending]::before{
+ content:"";display:inline-block;box-sizing:border-box;inline-size:.95rem;block-size:.95rem;
+ margin-inline-end:.35rem;vertical-align:middle;border:2px solid currentColor;
+ border-inline-end-color:transparent;border-radius:50%;animation:action-spin .8s linear infinite;
+}
+@keyframes action-spin{to{rotate:360deg}}
+@media(prefers-reduced-motion:reduce){
+ :where(button,.button,nav a,summary,[role=button],input,label),button[data-pending]::before{
+ transition:none!important;animation:none!important;translate:none!important}
+}
