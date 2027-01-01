@@ -1,4 +1,5 @@
 // These are editorial examples only. Never derive offers or inventory from them.
+const {merchantPolicy}=require('../discovery.js');
 const artwork={
  35579570:'Teddy and truffles in a keepsake box',6657647:'Dark chocolate pralines',5713625:'Chocolate bark selection',36036190:'Rose and teddy basket',
  30592534:'Burgundy rose bouquet with a teddy',30592535:'Wrapped bouquet in profile',30592654:'Roses with a box of chocolates',34399027:'Rose brooch and pendant',
@@ -53,7 +54,7 @@ function render(route,s,base){
  '/credits':'<div class="gallery">'+Object.entries(artwork).map(([id,alt])=>`<figure><img loading="lazy" src="/assets/editorial/${id}.webp" width="300" height="300" alt="${alt}"><figcaption>${alt}</figcaption></figure>`).join('')+'</div>'
  };
  const canonical=base+route, image='/assets/editorial/'+photo+'.webp';
- const schema={'@context':'https://schema.org','@graph':[{'@type':route==='/about.html'?'AboutPage':route==='/support.html'?'ContactPage':route==='/credits'?'CollectionPage':'WebPage',name:title,url:canonical,description:desc,inLanguage:'en-IN',publisher:{'@type':'OnlineStore','@id':base+'/#store',name:s.public_name||'G-store',url:base+'/',areaServed:'Mumbai Suburban district, Maharashtra, India',email,telephone:'+'+number}},{'@type':'BreadcrumbList',itemListElement:['Home',label].map((name,i)=>({'@type':'ListItem',name,position:i+1,item:i?canonical:base+'/'}))}]};
+ const schema={'@context':'https://schema.org','@graph':[{'@type':route==='/about.html'?'AboutPage':route==='/support.html'?'ContactPage':route==='/credits'?'CollectionPage':'WebPage',name:title,url:canonical,description:desc,inLanguage:'en-IN',publisher:{'@type':'OnlineStore','@id':base+'/#store',name:s.public_name||'G-store',url:base+'/',areaServed:'Mumbai Suburban district, Maharashtra, India',email,telephone:'+'+number,...merchantPolicy(s,base)}},{'@type':'BreadcrumbList',itemListElement:['Home',label].map((name,i)=>({'@type':'ListItem',name,position:i+1,item:i?canonical:base+'/'}))}]};
  return `<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="index,follow,max-image-preview:large"><title>${title} | G-store</title><meta name="description" content="${desc}"><link rel="canonical" href="${canonical}"><meta property="og:title" content="${title} | G-store"><meta property="og:description" content="${desc}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${base+image}"><meta property="og:type" content="website">
 <link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/info.css"><script type="application/ld+json">${JSON.stringify(schema).replace(/</g,'\\u003c')}</script><link rel="stylesheet" href="/mobile-forms.css"><script defer src="/mobile-forms.js"></script></head>

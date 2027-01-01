@@ -21,6 +21,7 @@
     }
   },
   "rewrites": [
+    {"source": "/products.xml", "destination": "/api/render?route=/products.xml"},
     {"source": "/about.html", "destination": "/api/render?route=/about.html"},
     {"source": "/legal.html", "destination": "/api/render?route=/legal.html"},
     {"source": "/licenses.html", "destination": "/api/render?route=/licenses.html"},

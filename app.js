@@ -154,7 +154,7 @@ function syncSeo(page,q){
  if(GiftSEO.isGuide(route))for(const [key,value] of Object.entries({width:'1280',height:'720',alt:GiftSEO.coverAlt})){
   const tag=document.createElement('meta');tag.dataset.guide='';tag.setAttribute('property','og:image:'+key);tag.content=value;document.head.append(tag);
  }
- const entity=GiftSEO.schema(route,p,CloudStore.settings,GSTORE_CONFIG.origin,p?.images);
+ const entity=GiftSEO.schema(route,p,CloudStore.settings,GSTORE_CONFIG.origin,p?.images,catalog);
  let schema=document.querySelector('script[type="application/ld+json"]');
  if(entity){
   if(!schema){schema=document.createElement('script');schema.type='application/ld+json';document.head.append(schema)}

@@ -18,6 +18,19 @@ async function catalog(profileOnly=false){
  const get=async p=>{const r=await fetch(cfg.url+'/rest/v1/'+p,{headers:{apikey:cfg.key},signal:AbortSignal.timeout(4500),cache:'no-store'});if(!r.ok)throw Error('Catalog unavailable');return r.json()};
  try{const [rows,setting]=await Promise.all([profileOnly?[]:get('gstore_products?select=*&status=eq.published&verified=eq.true&order=updated_at.desc'),get('gstore_settings?select=*&id=eq.1')]);if(setting?.length!==1)throw Error('Store settings unavailable');return {rows:publicListings(rows.filter(p=>p?.verified&&p.status==='published')),settings:setting[0]||{},ok:true}}catch{return {rows:[],settings:{},ok:false}}
 }
+function merchantFeed(rows,settings){
+ const xml=value=>XML(String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,''));
+ const rowsXML=rows.map(p=>{
+  const link=base+href(p),offer=seo.offer(p,settings,base,link);
+  const photo=p.images.map(asset).find(Boolean);
+  if(!offer||!photo||!p.description.trim())return '';
+  const fields={id:p.sku,title:p.name,description:p.description,link,image_link:photo,
+   price:offer.price.toFixed(2)+' INR',availability:offer.availability.endsWith('/InStock')?'in_stock':'out_of_stock'};
+  return '<item>'+Object.entries(fields).map(([k,v])=>'<g:'+k+'>'+xml(v)+'</g:'+k+'>').join('')+'</item>';
+ }).join('');
+ return '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>'+
+  xml(settings.public_name||'G-store')+'</title><link>'+xml(base+'/shop')+'</link><description>Gifts for Mumbai Suburban delivery</description>'+rowsXML+'</channel></rss>';
+}
 function makeSitemap(rows){return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[...Object.keys(info.pages).map(p=>({p})),...Object.keys(staticPages).filter(p=>p!=="/bulk").map(p=>({p})),...rows.filter(seo.eligible).map(p=>({p:href(p),date:p.updated_at?.slice(0,10)}))].map(({p,date})=>'<url><loc>'+XML(base+p)+'</loc>'+(date?'<lastmod>'+XML(date)+'</lastmod>':'')+'</url>').join('')+'</urlset>'}
 const jsonScript=o=>JSON.stringify(o).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
 function pageHTML(route,rows,settings,ok,query={}){
@@ -42,7 +55,7 @@ function pageHTML(route,rows,settings,ok,query={}){
   else if(route==='/policies'&&live)body=seo.policy;
   else body='<p>'+escape(page.text)+'</p><a href="/shop">Explore gifts</a>';
   body+=seo.answers(route,PACKAGES);
-  schema=seo.schema(route,null,settings,base);
+  schema=seo.schema(route,null,settings,base,[],rows);
  }else if(route.startsWith('/gifts/')){status=ok?404:503;noindex=true;page={heading:'Gift not found',title:'Gift not found | G-store',description:'Explore G-store’s gift collection.',text:'This gift may not be available.'};body='<a href="/shop">Explore all gifts</a>'}
  else{noindex=true;const names={'/account':'My account','/admin':'Secure administration','/cart':'Shopping bag','/checkout':'Order request','/track':'Your requests','/wishlist':'Wishlist','/credits':'Gift gallery','/payment':'Payment preview','/complete':'Order preview'};page={title:(names[route]||'Page not found')+' | G-store',description:'G-store gifts and order services.',heading:names[route]||'Page not found',text:'Open G-store to continue.'};if(!names[route])status=404;body='<p>'+escape(page.text)+'</p>'}
  if(route==='/shop'&&!ok)status=503;
@@ -66,7 +79,14 @@ module.exports=async(req,res)=>{
   if(!ok){res.setHeader('Retry-After','60');return res.status(503).send('Store information is temporarily unavailable. Please try again shortly.')}
   return res.status(200).send(pageHTML(route,rows,settings,ok).template);
  }
+ if(route==='/products.xml'){
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('X-Robots-Tag','noindex');
+  if(!ok){res.setHeader('Retry-After','120');return res.status(503).send('Please retry shortly.')}
+  res.setHeader('Content-Type','application/xml; charset=utf-8');
+  return res.status(200).send(merchantFeed(rows,settings));
+ }
  if(route==='/sitemap.xml'){if(!ok){res.setHeader('Retry-After','120');return res.status(503).send('Please retry shortly.')}res.setHeader('Content-Type','application/xml; charset=utf-8');res.setHeader('Cache-Control','public, s-maxage=60, stale-while-revalidate=120');return res.status(200).send(makeSitemap(rows))}
- const {template,status,noindex}=pageHTML(route,rows,settings,ok,req.query||{});res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control',noindex||!ok||settings.sample_mode!==false?'no-store':'public, s-maxage=15, stale-while-revalidate=30');if(status===503)res.setHeader("Retry-After","120");if(noindex)res.setHeader('X-Robots-Tag','noindex, nofollow');return res.status(status).send(template);
+ const {template,status,noindex}=pageHTML(route,rows,settings,ok,req.query||{});res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control',noindex||!ok||route.startsWith('/gifts/')||settings.sample_mode!==false?'no-store':'public, s-maxage=15, stale-while-revalidate=30');if(status===503)res.setHeader("Retry-After","120");if(noindex)res.setHeader('X-Robots-Tag','noindex, nofollow');return res.status(status).send(template);
 };
 module.exports.pageHTML=pageHTML;module.exports.makeSitemap=makeSitemap;

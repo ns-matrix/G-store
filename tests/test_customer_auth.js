@@ -1,16 +1,16 @@
 const assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs');
 const listeners={},store=new Map();
-const context={URLSearchParams,URL,console,Date,JSON,encodeURIComponent,location:{pathname:'/account',hash:'',search:''},history:{replaceState(){}},window:{GSTORE_CONFIG:{url:'https://example.invalid',key:'public-test',origin:'https://store.example.invalid'}},document:{addEventListener(n,fn){listeners[n]=fn},getElementById(){return {textContent:JSON.stringify({ok:true,rows:[],settings:{customer_auth_ready:true,requests_open:false}})}},querySelector(){return null}},sessionStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},read:(k,v)=>v,save(){},catalog:[],CATALOG:[],ADDONS:[{}],cart:[],builder:{items:[]},heading:(h,d)=>'<h1>'+h+'</h1><p>'+d+'</p>',esc:s=>String(s??'').replaceAll('<','&lt;'),render(){},parse:()=>({page:'account'})};
-vm.createContext(context);vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../cloud.js'),'utf8'),context);
+const context={basketScope:"",updateCounts(){},publicListings:require('../catalog').publicListings,pendingAction:()=>()=>{},actionError:e=>e.message,toast:console.log,URLSearchParams,URL,console,Date,JSON,encodeURIComponent,location:{pathname:'/account',hash:'',search:''},history:{replaceState(){}},window:{GSTORE_CONFIG:{url:'https://example.invalid',key:'public-test',origin:'https://store.example.invalid'}},document:{addEventListener(n,fn){listeners[n]=fn},getElementById(){return {textContent:JSON.stringify({ok:true,rows:[],settings:{customer_auth_ready:true,requests_open:false}})}},querySelector(){return null}},sessionStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},read:(k,v)=>v,save(){},catalog:[],CATALOG:[],ADDONS:[{}],cart:[],builder:{items:[]},heading:(h,d)=>'<h1>'+h+'</h1><p>'+d+'</p>',esc:s=>String(s??'').replaceAll('<','&lt;'),render(){},parse:()=>({page:'account'})};
+context.window.addEventListener=()=>{};vm.createContext(context);vm.runInContext(fs.readFileSync(require.resolve("../icons.js"),"utf8"),context);context.GStoreIcon=context.window.GStoreIcon;vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../cloud.js'),'utf8'),context);
 const cloud=context.window.CloudStore;
 cloud.hydrate();
 const source=fs.readFileSync(require('node:path').join(__dirname,'../cloud.js'),'utf8');
 assert(source.includes("/session not found|session_not_found|invalid jwt|jwt expired|token has expired/i"));
 assert(source.includes("clearAuthState();throw Error('Your session expired. Sign in again.')"));
 assert(source.includes("Unable to sign in. Check your details and try again."));
-assert(cloud.accountHTML().includes('Create an account'));
-assert(!cloud.adminHTML().includes('Create an account'));
+assert(cloud.accountHTML().includes('Create account'));
+assert(!cloud.adminHTML().includes('Create account'));
 assert(!cloud.adminHTML().includes('WACAM'));
 function click(action){listeners.click({target:{closest:()=>({dataset:{cloud:action}})},preventDefault(){},stopImmediatePropagation(){}})}
 click('auth-signup');assert(cloud.accountHTML().includes('id="cloud-signup"'));assert(cloud.accountHTML().includes('autocomplete="new-password"'));
@@ -20,13 +20,13 @@ click('auth-forgot');assert(cloud.accountHTML().includes('id="cloud-forgot"'));
 assert(!cloud.settings.requests_open);
 console.log('PASS: customer registration, sign-in, resend, separate admin gate and closed order requests');
 click('auth-signin');
-assert.match(cloud.accountHTML(),/Continue with email OTP/);
+assert.match(cloud.accountHTML(),/Use an email code/);
 assert.doesNotMatch(cloud.adminHTML(),/auth-code/);
 click('auth-code');
 assert.match(cloud.accountHTML(),/cloud-code-send/);
 context.document.querySelectorAll=()=>[];
 const submit=(id,fields)=>new Promise(resolve=>{
- listeners.submit({target:{id,elements:fields},preventDefault(){},stopImmediatePropagation(){}});
+ listeners.submit({target:{id,elements:fields,querySelector:()=>null},preventDefault(){},stopImmediatePropagation(){}});
  setImmediate(resolve);
 });
 (async()=>{

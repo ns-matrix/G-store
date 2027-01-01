@@ -53,7 +53,7 @@
  <h2>Can I check delivery before ordering?</h2><p>Yes. <a href="/delivery.html">Check the recipient’s PIN</a> for a standard estimate. For returns or help with an order, visit <a href="/support.html">customer support</a>.</p>
  <a class="button" href="/builder">Build my hamper</a></article>`;
  // Exclude explicit test copy. Avoid blocking legitimate sample packs.
- const eligible=p=>!!p.cloud && !/^(test|dummy|placeholder|sample)( gift| product| listing)?$/i.test(p.name.trim()) &&
+ const eligible=p=>!!p.cloud && p.verified!==false && (!p.status||p.status==='published') && !/^(test|dummy|placeholder|sample)( gift| product| listing)?$/i.test(p.name.trim()) &&
    !/\b(?:dummy product|test product|placeholder text|sample.{0,60}\btest)\b/i.test(p.description);
  const page=route=>{
   if(!Object.hasOwn(pages,route))return null;
@@ -89,22 +89,49 @@
  }
  const policy=`<article class="panel policy maxwidth"><h2>Delivery in Mumbai</h2><p><a href="/delivery.html">Check your delivery PIN</a> · <a href="/legal.html">Returns and cancellations</a> · <a href="/support.html">Contact support</a></p><p>Enter your six-digit PIN to check eligibility in Mumbai Suburban district. Review the fee at checkout or wait for the seller’s quote in My orders.</p><h2>Payment and delivery</h2><p>Sign in or verify your email to order. For COD, prepay the delivery fee online and pay the remaining balance at handover. For prepaid orders, pay the full amount. Use Razorpay when offered. For direct UPI, scan the bank QR or use the app link in My orders and submit your reference. The seller verifies the credit before confirming your order. Share your delivery code only at handover and never share a login OTP or UPI PIN.</p><h2>Orders and changes</h2><p>Check <a href="/track">My orders</a> for progress and bills. See <a href="/legal.html#returns">how to request a return</a>. Use the contact on your bill and include the order number for help.</p><h2>Privacy and storage</h2><p>We use account and delivery details to process requests and manage orders. When you select Use current location, your browser sends rounded coordinates to Photon (Komoot) for nearby street and PIN suggestions. You can edit the address and clear the pin before submitting. The store uses browser storage for sign-in, your bag, wishlist and delivery preferences. With your permission, it also remembers up to four recently viewed gifts on this device.</p><button type="button" class="chip" data-privacy>Cookie settings</button><h2>Email preferences</h2><p>Manage optional promotions in <a href="/account?email=preferences">your account</a>. Essential account and order updates are separate.</p></article>`;
  const filters=['search','category','occasion','budget','ready','sort'];
- function schema(route,p,settings,base,images=[]){
+ // Shared by initial HTML, browser navigation and the merchant feed.
+ function merchantPolicy(settings,base){
+  const days=Number(settings?.return_days);
+  if(!Number.isInteger(days)||days<1||days>365)return {};
+  return {hasMerchantReturnPolicy:{
+   '@type':'MerchantReturnPolicy','@id':base+'/legal.html#returns',
+   applicableCountry:'IN',returnPolicyCategory:'https://schema.org/MerchantReturnFiniteReturnWindow',
+   merchantReturnDays:days,merchantReturnLink:base+'/legal.html#returns'
+  }};
+ }
+ function merchant(settings,base){
+  return {'@type':'OnlineStore','@id':base+'/#store',name:settings?.public_name||'G-store',
+   alternateName:['G Store','GStore'],url:base+'/',logo:base+'/assets/brand/g-store-mail-v2.png',
+   areaServed:'Mumbai Suburban district, Maharashtra, India',...merchantPolicy(settings,base)};
+ }
+ function offer(p,settings,base,url){
+  const price=Number(p.price);
+  if(!eligible(p)||!settings?.requests_open||!Number.isFinite(price)||price<1||price>1000000)return null;
+  return {'@type':'Offer',price,priceCurrency:'INR',url,
+   availability:Number(p.stock)>0?'https://schema.org/InStock':'https://schema.org/OutOfStock',
+   seller:merchant(settings,base)};
+ }
+ function schema(route,p,settings,base,images=[],rows=[]){
   const url=base+route,context='https://schema.org';
-  if(route==='/')return {'@context':context,'@type':'WebSite',name:'G-store',alternateName:['G Store','GStore'],url,description:page('/').description,publisher:{'@type':'OnlineStore','@id':base+'/#store',name:settings?.public_name||'G-store',alternateName:['G Store','GStore'],url,logo:base+'/assets/brand/g-store-mail-v2.png',areaServed:'Mumbai Suburban, Maharashtra, India'}};
+  if(route==='/')return {'@context':context,'@type':'WebSite',name:'G-store',alternateName:['G Store','GStore'],url,description:page('/').description,publisher:merchant(settings,base)};
   if(isGuide(route))return {'@context':context,'@type':'Article',image:base+cover,publisher:{'@type':'Organization',name:'G-store',url:base+'/'},headline:page(route).heading,description:page(route).description,mainEntityOfPage:url,url,inLanguage:'en-IN',author:{'@type':'Organization',name:'G-store',url:base+'/story'}};
   if(['/shop','/builder','/story','/policies'].includes(route)){
    const meta=page(route);
+   const links=route==='/shop'?rows.filter(eligible).map((row,i)=>({
+    '@type':'ListItem',position:i+1,name:row.name,url:base+'/gifts/'+encodeURIComponent(row.slug||row.sku.toLowerCase())
+   })):[];
+
    return {'@context':context,'@type':route==='/shop'?'CollectionPage':route==='/story'?'AboutPage':'WebPage',
     url,name:meta.heading,description:meta.description,inLanguage:'en-IN',
     isPartOf:{'@type':'WebSite',name:'G-store',url:base+'/'},
-    publisher:{'@type':'OnlineStore','@id':base+'/#store',name:settings?.public_name||'G-store',url:base+'/',areaServed:'Mumbai Suburban district, Maharashtra, India'}};
+    publisher:merchant(settings,base),
+    ...(links.length?{mainEntity:{'@type':'ItemList',numberOfItems:links.length,itemListElement:links}}:{})};
   }
   if(!p||!eligible(p))return null;
   const item={'@context':context,'@type':'Product',name:p.name,description:p.description,image:images,sku:p.sku,brand:{'@type':'Brand',name:'G-store'},url};
-  if(settings.requests_open&&Number(p.price)>0)item.offers={'@type':'Offer',price:p.price,priceCurrency:'INR',availability:Number(p.stock)>0?'https://schema.org/InStock':'https://schema.org/OutOfStock',url};
+  const current=offer(p,settings,base,url);if(current)item.offers=current;
   return [item,{'@context':context,'@type':'BreadcrumbList',itemListElement:['Home','Shop gifts',p.name].map((name,i)=>({'@type':'ListItem',position:i+1,name,item:[base+'/',base+'/shop',url][i]}))}];
  }
- const api={topics,article,isGuide,cover,coverAlt,pages,page,eligible,schema,guide,filters,answers,policy};
+ const api={merchantPolicy,offer,topics,article,isGuide,cover,coverAlt,pages,page,eligible,schema,guide,filters,answers,policy};
  if(typeof module!=='undefined')module.exports=api;else root.GiftSEO=api;
 })(globalThis);

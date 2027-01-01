@@ -22,7 +22,7 @@ for(const url of pages){
  assert(template.includes('property="og:url" content="'+url+'"'));
  assert(JSON.parse(template.match(/application\/ld\+json">(.+?)<\/script>/)[1]));
  titles.add(template.match(/<title>(.+?)<\/title>/)[1]);
- if(url.includes('birthday')){
+ if(url.endsWith('/gifts/birthday')){
   const [item,trail]=JSON.parse(template.match(/application\/ld\+json">(.+?)<\/script>/)[1]);
   assert.equal(item.offers.price,650);assert.equal(trail.itemListElement[2].item,url);
  }
@@ -35,6 +35,7 @@ const report=ctx.window.SellerPanel.queryReport;
 const results=report('Top queries,Clicks,Impressions,CTR,Position\r\n"gifts, <img>",1,33,3%,4.5\nother,0,50,0%,23');
 assert(results.includes('83 impressions')&&results.includes('&lt;img>')&&!results.includes('other'));
 assert.throws(()=>report('bad,csv'));
+const icons={window:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../icons.js'),'utf8'),icons);global.GStoreIcon=icons.window.GStoreIcon;
 const {ordersHTML}=require('../customer-commerce');
 const order={id:'test',payment:'unpaid',payment_method:'upi_manual',status:'confirmed',order_no:1,total:82.5,items:[],seller_upi_id:'store@example'};
 assert(ordersHTML([order]).includes('upi://pay?pa=store%40example&amp;pn=G-store&amp;cu=INR&amp;am=82.50'));
