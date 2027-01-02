@@ -328,13 +328,37 @@
   if(!opts.length)return '';
   return '<details class="work-fold mail-buyer no-print"><summary>Email buyer</summary><p>'+E(o.customer_snapshot.email)+'</p><div class="print-pick"><select aria-label="Email template">'+opts.map(([k,n])=>opt2(k,n,issued?'invoice':'tracking')).join('')+'</select>'+btn('Preview email','direct-mail','data-id="'+E(o.id)+'"','primary')+'</div><small role="status"></small></details>';
  }
+  function manualOptions(o){
+  if(!o||['cancelled','delivered'].includes(o.status)||o.payment==='refunded'||o.shipping_refunded||o.returned_at)return [];
+  const linked=!!o.website_request_id,atDoor=!linked||!o.auto_checkout||o.delivery_stage==='out_for_delivery';
+  const eligible=o.payment==='paid'||(o.payment_method==='cod'&&Number(o.shipping_paid)>=Number(o.shipping));
+  const opts=[];
+  if(o.payment==='unpaid'&&(!linked||(o.payment_method==='cod'?(o.auto_checkout&&o.status==='awaiting_payment'||o.status==='shipped'&&atDoor):o.payment_method==='upi_manual'||(o.status==='awaiting_payment'&&o.gateway_payment))))opts.push(['payment',o.payment_method==='cod'&&o.status==='awaiting_payment'?'Verify delivery fee':o.payment_method==='cod'?'Record cash collected':'Verify payment manually']);
+  if(o.status==='confirmed'&&(!o.auto_checkout||eligible))opts.push(['packing','Start packing']);
+  if(o.status==='packing'&&(!o.auto_checkout||eligible))opts.push([o.auto_checkout?'packed':'shipped',o.auto_checkout?'Mark ready to ship':'Mark shipped']);
+  if(o.status==='packed'&&eligible)opts.push(['shipped','Mark shipped']);
+  if(o.status==='shipped'&&linked&&o.delivery_stage!=='out_for_delivery')opts.push(['out_for_delivery','Mark out for delivery']);
+  if(o.status==='shipped'&&atDoor&&o.payment==='paid')opts.push(['delivered','Confirm actual delivery manually']);
+  return opts;
+ }
+ function manualOrderPanel(o){
+  const opts=manualOptions(o);if(!opts.length)return '';
+  const amount=o.payment_method==='cod'?(o.status==='awaiting_payment'?o.shipping:o.total-Number(o.shipping_paid||0)):o.total;
+  const fields=key=>{
+   if(key==='payment')return '<p class="seller-muted">Verify the actual credit or cash received before recording it. This does not charge the customer.</p>'+label('Verified amount (₹)',input('amount',amount,'type="number" step="0.01" min="0.01" required'))+label('Bank UTR / payment / cash receipt reference',input('reference',o.gateway_payment||claims.find(c=>c.sale_id===o.id)?.reference||'','required minlength="3" maxlength="180" autocomplete="off"'));
+   if(['shipped','out_for_delivery'].includes(key))return (o.website_request_id?label('Courier',input('courier',o.courier||'','required minlength="2" maxlength="80" placeholder="e.g. Local delivery"')):'')+label('Dispatch reference',input('reference',o.shipping_reference||'','required minlength="2" maxlength="180" placeholder="Actual dispatch reference"'));
+   if(key==='delivered')return '<p class="seller-notice">Only use this after confirmed handover when the normal delivery code process is unavailable. A proof reference is required.</p>'+label('Handover proof / courier confirmation reference',input('reference','','required minlength="5" maxlength="180"'));
+   return '';
+  };
+  return '<details class="work-fold" id="manual-order-status"><summary>Edit status / manual approval</summary><p class="seller-muted">Recover a missed automatic update. Select the next valid action; all changes are recorded in Activity &amp; references.</p><form class="seller-form" data-seller-form="manual-status" data-id="'+E(o.id)+'" data-expected="'+E(o.updated_at)+'">'+label('Action','<select name="action" data-manual-status-action required>'+opts.map(([key,name])=>opt2(key,name,opts[0][0])).join('')+'</select>')+'<div class="seller-form-grid">'+opts.map(([key])=>'<fieldset style="grid-column:1/-1;min-width:0;border:0;padding:0;margin:0" data-manual-fields="'+key+'" '+(key===opts[0][0]?'':'hidden disabled')+'>'+fields(key)+'</fieldset>').join('')+'</div>'+label('Reason for manual update',textarea('reason','','required minlength="5" maxlength="250" rows="2" placeholder="e.g. bank credit verified but automatic matching failed"'))+'<label><input type="checkbox" name="verified" required> I confirm the payment or fulfilment event actually occurred.</label><button class="seller-btn primary" type="submit">Save verified update</button></form></details>';
+ }
  function orderJourney(o){
  const steps=[['awaiting_payment','Payment'],['confirmed','Confirmed'],['packing','Packing'],['packed','Ready to ship'],['shipped','Shipped'],['out_for_delivery','Out for delivery'],['delivered','Delivered']];
  const current=o.status==='shipped'&&o.delivery_stage==='out_for_delivery'?'out_for_delivery':o.status;
  const index=steps.findIndex(x=>x[0]===current);
  if(o.status==='cancelled'||o.payment==='refunded'||o.shipping_refunded)return '<p class="seller-notice">Order closed · '+E(o.status==='cancelled'?'Cancelled':'Refund recorded')+'</p>';
  const next={awaiting_payment:'Verify payment or delivery fee',confirmed:'Start packing',packing:'Finish packing',packed:'Download label and dispatch',shipped:'Update delivery progress',out_for_delivery:o.payment==='paid'?'Confirm delivery with buyer code':'Record COD collection, then confirm delivery',delivered:'Order complete'}[current]||'Review order';
- return '<section class="seller-panel"><h2>Order progress</h2><p class="seller-muted">Next action: <strong>'+E(next)+'</strong></p><div class="order-progress" style="display:flex;flex-wrap:wrap;gap:8px">'+steps.map(([key,name],i)=>'<span style="border:1px solid currentColor;border-radius:8px;padding:8px 12px;'+(i===index?'font-weight:700;':'')+'" '+(i===index?'aria-current="step"':'')+'>'+E((index>=0&&i<index?'✓ ':i===index?'● ':'○ ')+name)+'</span>').join('')+'</div></section>';
+ return '<section class="seller-panel"><div class="seller-panel-head"><h2>Order progress</h2>'+ (manualOptions(o).length?btn('Edit status','edit-order-status'):'')+'</div><p class="seller-muted">Payment: <strong>'+E(pretty(o.payment))+'</strong>'+ (o.payment_method==='cod'?' · Delivery fee received: '+currency(o.shipping_paid||0):'')+'</p><p class="seller-muted">Next action: <strong>'+E(next)+'</strong></p><div class="order-progress" style="display:flex;flex-wrap:wrap;gap:8px">'+steps.map(([key,name],i)=>'<span style="border:1px solid currentColor;border-radius:8px;padding:8px 12px;'+(i===index?'font-weight:700;':'')+'" '+(i===index?'aria-current="step"':'')+'>'+E((index>=0&&i<index?'✓ ':i===index?'● ':'○ ')+name)+'</span>').join('')+'</div></section>';
  }
  function orderDetail(o){
   if(!o)return '';
@@ -354,7 +378,7 @@
   const needsRef=primary||advance&&['shipped','delivered'].includes(next);
   const labelReady=['confirmed','packing','packed','shipped'].includes(o.status)&&!o.shipping_refunded&&o.payment!=='refunded'&&(o.payment==='paid'||o.payment_method==='cod'&&o.shipping_paid>=o.shipping);
   return orderJourney(o)+panel('Order '+number(o.order_no),'<div class="seller-order-summary"><div><h3>'+E(c.name)+'</h3><p>'+E([c.phone,c.email].filter(Boolean).join(' · '))+'</p><p>'+E([c.address,c.city,c.pin].filter(Boolean).join(', '))+'</p></div><div>'+badge(o.status==='shipped'?o.delivery_stage||'shipped':o.status)+' '+badge(o.payment)+'<h3>'+currency(o.total)+'</h3><p>'+E(date(o.created_at))+'</p></div></div>'+locationLink(c)+'<details class="work-fold order-items"><summary>Items & totals · '+currency(o.total)+'</summary><div class="seller-table-scroll"><table class="seller-table"><thead><tr><th>Item</th><th>Quantity</th><th>Unit price</th><th>Subtotal</th></tr></thead><tbody>'+[...o.items,...(o.customer_snapshot?.packaging||[])].map(i=>'<tr><td>'+E(i.name)+'<small>'+E(i.sku)+'</small></td><td>'+i.qty+'</td><td>'+currency(i.unit_price)+'</td><td>'+currency(i.line_total)+'</td></tr>').join('')+'</tbody></table></div><div class="seller-totals"><div><span>Items</span><b>'+currency(o.subtotal)+'</b></div><div><span>Delivery</span><b>'+currency(o.shipping)+'</b></div><div><span>Discount</span><b>−'+currency(o.discount)+'</b></div><div><span>Total</span><b>'+currency(o.total)+'</b></div></div>'+'</details>'+
-   shipmentPanel(o)+(o.gateway_payment?'<p class="seller-notice">Razorpay captured · '+currency(o.payment_method==='cod'?o.shipping:o.total)+' · <b>'+E(o.gateway_payment)+'</b> · '+(captured?'Match in Razorpay, then enter the payment ID below.':o.status==='cancelled'?'Check for a late payment and reconcile externally.':'Recorded')+'</p>':'')+fulfilmentGuide(o)+claims.filter(u=>u.sale_id===o.id&&o.payment==='unpaid'&&o.status!=='cancelled').map(u=>'<p class="seller-notice">Unverified UPI reference <strong>'+E(u.reference)+'</strong> · '+currency(u.amount)+'. Check your bank statement for the exact credit and reference. Only then enter the reference below and record payment.</p>'+btn('Reject reference','reject-upi','data-id="'+E(o.id)+'"','danger')).join('')+
+   manualOrderPanel(o)+shipmentPanel(o)+(o.gateway_payment?'<p class="seller-notice">Razorpay captured · '+currency(o.payment_method==='cod'?o.shipping:o.total)+' · <b>'+E(o.gateway_payment)+'</b> · '+(captured?'Match in Razorpay, then enter the payment ID below.':o.status==='cancelled'?'Check for a late payment and reconcile externally.':'Recorded')+'</p>':'')+fulfilmentGuide(o)+claims.filter(u=>u.sale_id===o.id&&o.payment==='unpaid'&&o.status!=='cancelled').map(u=>'<p class="seller-notice">Unverified UPI reference <strong>'+E(u.reference)+'</strong> · '+currency(u.amount)+'. Check your bank statement for the exact credit and reference. Only then enter the reference below and record payment.</p>'+btn('Reject reference','reject-upi','data-id="'+E(o.id)+'"','danger')).join('')+
    '<div class="order-next">'+(needsRef?label(hint,input('action_reference','','id="seller-order-reference" maxlength="180" autocomplete="off"')):'')+
    (primary|| (advance?action(next,({packing:'Start packing',packed:'Mark packed',shipped:'Mark shipped',delivered:'Confirm delivery'})[next]):''))+'</div>'+
    parcelTools(o)+mailOptions(o,docs.length)+
@@ -490,7 +514,15 @@
     if(sales.find(x=>x.id===f.dataset.id)?.auto_checkout)await deliverMail();
     break;
    }
-   case 'shipment':{
+   case 'manual-status':{
+     const o=sales.find(x=>x.id===f.dataset.id);
+     if(!o||!manualOptions(o).some(([key])=>key===d.action)||!d.verified)throw Error('Review and confirm the current order action.');
+     await rpc('gstore_manual_order_update',{p_sale:o.id,p_action:d.action,p_expected:f.dataset.expected,p_reference:(d.reference||'').trim(),p_amount:d.action==='payment'?Number(d.amount):null,p_courier:(d.courier||'').trim(),p_reason:d.reason.trim()});
+     localNotice='Manual update saved.';
+     if(o.auto_checkout&&['payment','shipped','out_for_delivery','delivered'].includes(d.action))await deliverMail();
+     break;
+    }
+    case 'shipment':{
     const note=deliveryWindow(d);
     if(['delayed','attempted'].includes(d.step)&&d.note.trim().length<3)throw Error('Add a delivery note for the buyer.');
     await rpc('gstore_shipment_update',{p_sale:f.dataset.id,p_step:d.step,p_courier:d.courier.trim(),p_reference:d.tracking.trim(),p_eta:d.eta||null,p_note:note});
@@ -528,6 +560,7 @@
    case 'review-status':mutate(async()=>{const result=await api('gstore_reviews?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{Prefer:'return=representation'},data:{status:transition}});if(result?.length!==1)throw Error('Review could not be updated.');localNotice='Review '+transition+'.';});break;
    case 'return':if(confirm('Record returned goods? Refund and stock adjustments are separate.'))mutate(()=>rpc('gstore_seller_return',{p_sale:id}));break;
    case 'queue':orderFilter=id;filter='';selectedOrder=selectedPacking='';render();break;
+   case 'edit-order-status':{const panel=document.querySelector('#manual-order-status');if(panel){panel.open=true;panel.scrollIntoView({block:'nearest'});panel.querySelector('select')?.focus()}break;}
    case 'back-orders':selectedOrder=selectedPacking='';render();break;
    case 'eta-preset':{
     const f=b.closest('details,.seller-shipment').querySelector('form');
@@ -608,7 +641,8 @@
   if(el.matches('.seller-section-picker')){selectedOrder=selectedPacking=selectedBill='';orderFilter=payFilter='all';switchSection(el.value);render();window.scrollTo(0,0);return}
   if(el.matches('[data-seller-studio-select]')){switchSection('studio');CloudStore.selectProduct(el.value);render()}
   if(el.matches('[data-seller-catalog-status]')){catalogFilter=el.value;document.querySelector('#seller-catalog-results').innerHTML=catalogTable(catalogRows())}
-  if(el.matches('[data-payment-filter]')){payFilter=el.value;selectedOrder=selectedPacking='';render()}
+  if(el.matches('[data-manual-status-action]')){for(const field of el.form.querySelectorAll('[data-manual-fields]')){const active=field.dataset.manualFields===el.value;field.hidden=!active;field.disabled=!active;}}
+   if(el.matches('[data-payment-filter]')){payFilter=el.value;selectedOrder=selectedPacking='';render()}
   if(el.closest('[data-seller-form=sale]'))estimate();
   if(el.matches('[data-seller-model-input]')){const f=el.files[0];if(!f)return;const info=document.querySelector('#seller-file-meta'),root=document.querySelector('[data-seller-model-root]');if(info)info.textContent='Validating model…';try{const blob=await validateGLB(f);if(!el.isConnected)return;if(info)info.textContent=f.name+' · '+(blob.size/1024/1024).toFixed(2)+' MB · Valid GLB';if(root){root.dataset.modelUrl='';root._pendingModel=blob;if(window.GStoreModel)window.GStoreModel.mount(root,blob);else root.querySelector('[data-model-status]').textContent='GLB validated. Waiting for the WebGL viewer.'}}catch(err){el.value='';if(info)info.textContent=err.message}}
   if(el.matches('[data-seller-photo]')){const f=el.files[0],thumb=el.closest('.seller-capture')?.querySelector('.seller-capture-thumb');if(!f||!thumb)return;const nonce=previewNonce;thumb.textContent='Processing…';try{const blob=await CloudStore.previewImage(f,el.form.elements.remove_bg.checked);if(!el.isConnected||nonce!==previewNonce)return;const u=URL.createObjectURL(blob);photoURLs.push(u);thumb.innerHTML='<img src="'+E(u)+'" alt="Processed photo preview">'}catch(err){el.value='';thumb.textContent=err.message}}
